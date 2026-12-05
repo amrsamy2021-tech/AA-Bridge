@@ -1,5 +1,9 @@
 package dev.caraalink.hub.ui.theme
 
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.Modifier
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.geometry.Offset
@@ -54,5 +58,17 @@ fun TextStyle.numerals(hot: Boolean = false): TextStyle =
 
 /** A soft coloured glow behind text (the clock uses accent two at 30%, blur 24). */
 fun TextStyle.glow(color: Color, blur: Float = 24f): TextStyle = copy(shadow = Shadow(color, Offset.Zero, blur))
+
+/**
+ * Cairo's ascent and descent add up to about 1.9 em, and a line height below that does not shrink the text
+ * box, so a big number takes almost twice its size in a column (dates and labels under it get pushed out).
+ * This reports [height] instead and centres the glyphs in it; they still draw in full, outside the box if
+ * needed. Use it on big numerals: about 0.9 x font size for clocks, 1.1 x for numbers.
+ */
+fun Modifier.tightLine(height: Dp): Modifier = layout { m, c ->
+    val p = m.measure(c.copy(minHeight = 0, maxHeight = Constraints.Infinity))
+    val h = height.roundToPx().coerceAtMost(if (c.hasBoundedHeight) c.maxHeight else Int.MAX_VALUE)
+    layout(p.width, h) { p.place(0, (h - p.height) / 2) }
+}
 
 val LocalHubType = staticCompositionLocalOf { HubTypography() }
