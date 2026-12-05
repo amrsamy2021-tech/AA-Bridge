@@ -47,3 +47,4 @@
 - Now playing from the phone's media apps and Google Maps' next turn, after the user allows notification access (one phone notification asks).
 - Hub Home button and car HOME keep the Android Auto session alive; the AA tile brings it straight back.
 - Home's next-turn card is the lit green turn card used on the AA screens.
+- AA bar after the design review: bold 40 sp speed leads, 600-weight clock, prayer chip reads name + time ("المغرب 4:57"), Home is neutral glass with a 58 dp minimum touch height.

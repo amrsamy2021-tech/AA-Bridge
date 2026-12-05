@@ -87,7 +87,7 @@ fun NavStepCard(step: NavStep, modifier: Modifier = Modifier, compact: Boolean =
                         style = Hub.type.number.copy(fontSize = if (compact) 30.sp else 40.sp, lineHeight = if (compact) 34.sp else 44.sp))
                 }
                 Text(
-                    step.street ?: step.instruction, color = Color.White.copy(alpha = 0.88f),
+                    localDigits(step.street ?: step.instruction), color = Color.White.copy(alpha = 0.88f),
                     style = (if (compact) Hub.type.caption else Hub.type.body).copy(fontWeight = FontWeight.SemiBold),
                     maxLines = if (compact) 1 else 2, overflow = TextOverflow.Ellipsis,
                 )
