@@ -27,3 +27,12 @@
 - Moving/parked detection that ignores red lights; speed-limit alert that beeps once and re-arms 5 km/h under the limit; 0–100 km/h timer with best time kept.
 - Trips recorded from link up or first movement to unplug or 10 minutes parked, with route, max/average speed and fuel cost; parking spot saved on unplug.
 - Hub database (Room): trips, fuel fills (L/100 km between full fills), maintenance items, parking.
+
+### WS4 — Secondary screens and phone settings
+- Trips: list with the current trip on top and the route drawn from the saved path.
+- Fuel: monthly spend bars, L/100 km, last fill and a "فوّلت دلوقتي" quick add (litres and price).
+- Maintenance: progress bars with due colours and a "done" button per item.
+- Speedometer: big gauge, max speed, speed-limit −/+ and best 0–100 km/h time.
+- Parked: "عربيتك هنا" card with the spot, plus a phone notification that opens the map at the spot.
+- Video (parked only): YouTube's mobile site; locked while moving, paused at once if the car starts moving, never plays by itself.
+- Phone Settings → Car Hub: on/off, colours with live preview, name, speed limit, alert sound, AA layout, adhan, Hijri adjustment, fuel price, welcome logo, waiting photo, travel dua voice, notification access.
