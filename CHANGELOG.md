@@ -13,6 +13,7 @@
 - Live data: prayer times offline with the Adhan library (Egyptian authority method, checked against the official Cairo table), Hijri date with your day offset, qibla bearing, weather from Open-Meteo every 30 minutes (last forecast and its age shown when offline). Adhan plays at prayer time only when turned on, lowering other audio.
 
 ### Hub theme — "Night cockpit" (PLAN §9)
+- Dock icons: Amr's matte clay 3D set in brown shades (PLAN §8 row 15).
 - Layered background (light pools, faint dot grid), glass panels with gradient rim and deep shadow, active "hot" panels with a coloured glow.
 - Cairo Light / ExtraLight numerals with a gradient fill; one line-icon set (no emoji); glossy icon chips whose glyphs can be swapped for PNGs (`hub_ic_<name>`).
 - Instrument speed gauge (ticks, labels, glowing arc, limit tick, startup sweep once per link-up), compass dial, glossy primary button with a slow sheen, breathing live dot. Reduced-motion setting respected.
