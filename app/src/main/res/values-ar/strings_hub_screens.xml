@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hub_km_value">%1$s كم</string>
+    <string name="hub_kmh_value">%1$s كم/س</string>
+    <string name="hub_min_value">%1$s د</string>
+    <string name="hub_egp_value">%1$s ج</string>
+    <string name="hub_today">النهارده</string>
+    <string name="hub_yesterday">امبارح</string>
+    <string name="hub_cancel">إلغاء</string>
+    <string name="hub_save">حفظ</string>
+
+    <string name="hub_trips_empty">لسه مفيش رحلات. مشاويرك هتظهر هنا لوحدها.</string>
+    <string name="hub_trip_route">%1$s ← %2$s</string>
+    <string name="hub_trip_untitled">مشوار</string>
+    <string name="hub_trip_line">%1$s كم · %2$s · متوسط %3$s</string>
+    <string name="hub_trip_line_cost">%1$s كم · %2$s · متوسط %3$s · %4$s ج</string>
+    <string name="hub_trip_now">دلوقتي</string>
+    <string name="hub_trip_current">ماشي دلوقتي</string>
+    <string name="hub_trip_max">أقصى %1$s</string>
+    <string name="hub_trip_hours">%1$s س %2$s د</string>
+    <string name="hub_trip_no_route">مفيش مسار متسجل</string>
+
+    <string name="hub_fuel_per100">لتر / ١٠٠ كم</string>
+    <string name="hub_fuel_monthly">صرف البنزين كل شهر</string>
+    <string name="hub_fuel_last">آخر تفويلة</string>
+    <string name="hub_fuel_last_line">%1$s لتر · %2$s ج</string>
+    <string name="hub_fuel_none">لسه مفيش تفويلات</string>
+    <string name="hub_fuel_add">فوّلت دلوقتي</string>
+    <string name="hub_fuel_liters">لتر</string>
+    <string name="hub_fuel_price_l">جنيه للتر</string>
+    <string name="hub_fuel_total">الإجمالي %1$s ج</string>
+    <string name="hub_fuel_full">فوّلت فول</string>
+    <string name="hub_fuel_unknown">—</string>
+
+    <string name="hub_maint_km_left">فاضل %1$s كم</string>
+    <string name="hub_maint_km_over">متأخر %1$s كم</string>
+    <string name="hub_maint_days_left">فاضل %1$s يوم</string>
+    <string name="hub_maint_days_over">متأخر %1$s يوم</string>
+    <string name="hub_maint_done">اتعمل</string>
+    <string name="hub_maint_unknown">لسه متحددش</string>
+    <string name="hub_maint_odometer">العداد حوالي %1$s كم</string>
+
+    <string name="hub_speedo_max">أقصى سرعة</string>
+    <string name="hub_speedo_limit">الحد</string>
+    <string name="hub_speedo_best">أحسن ٠–١٠٠</string>
+    <string name="hub_speedo_seconds">%1$s ث</string>
+    <string name="hub_speedo_running">بنحسب ٠–١٠٠…</string>
+    <string name="hub_speedo_no_fix">مستني الـ GPS</string>
+    <string name="hub_speedo_trip">المشوار ده</string>
+
+    <string name="hub_parked_here">عربيتك هنا</string>
+    <string name="hub_parked_since">راكنة من %1$s</string>
+    <string name="hub_parked_none">لسه مفيش مكان ركنة متسجل</string>
+    <string name="hub_parked_hint">المكان بيتسجل لما تفصل الكابل، وهيظهرلك في إشعار على الموبايل.</string>
+    <string name="hub_parked_ago_min">%1$s دقيقة</string>
+    <string name="hub_parked_ago_h">%1$s ساعة</string>
+    <string name="hub_parked_ago_now">لسه حالا</string>
+    <string name="hub_parked_notif_title">عربيتك هنا</string>
+    <string name="hub_parked_notif_text">دوس عشان تفتح المكان على خرائط جوجل</string>
+    <string name="hub_parked_channel">مكان الركنة</string>
+
+    <string name="hub_video_locked_title">الفيديو وقت الركنة بس</string>
+    <string name="hub_video_locked_text">اقف بالعربية وهيفتح لوحده.</string>
+    <string name="hub_video_paused_moving">وقفناه: العربية بتتحرك</string>
+
+    <string name="hub_set_title">شاشة العربية (Hub)</string>
+    <string name="hub_set_enabled">اعرض الـ Hub على شاشة العربية</string>
+    <string name="hub_set_enabled_off">مقفول: التطبيق شغال زي الأول بالظبط</string>
+    <string name="hub_set_theme">الألوان</string>
+    <string name="hub_set_owner">اسمك</string>
+    <string name="hub_set_owner_hint">بيظهر في الترحيب</string>
+    <string name="hub_set_limit">تنبيه السرعة</string>
+    <string name="hub_set_alert_sound">صوت التنبيه</string>
+    <string name="hub_set_aa_layout">شكل Android Auto</string>
+    <string name="hub_set_aa_full_bar">ملء الشاشة + شريط</string>
+    <string name="hub_set_aa_split">شاشة مقسومة</string>
+    <string name="hub_set_aa_plain">عادي</string>
+    <string name="hub_set_adhan">الأذان في وقت الصلاة</string>
+    <string name="hub_set_hijri">تظبيط التاريخ الهجري</string>
+    <string name="hub_set_fuel_price">سعر البنزين (جنيه للتر)</string>
+    <string name="hub_set_photo">صورة شاشة الانتظار</string>
+    <string name="hub_set_photo_pick">اختار صورة</string>
+    <string name="hub_set_photo_clear">شيلها</string>
+    <string name="hub_set_photo_none">مفيش صورة</string>
+    <string name="hub_set_listener">الأغاني والملاحة على الـ Hub</string>
+    <string name="hub_set_listener_on">مسموح</string>
+    <string name="hub_set_listener_off">دوس عشان تسمح بقراية الإشعارات</string>
+    <string name="hub_set_days">%1$s يوم</string>
+    <string name="hub_set_theme_0">أزرق</string>
+    <string name="hub_set_theme_1">أخضر</string>
+    <string name="hub_set_theme_2">بنفسجي</string>
+    <string name="hub_set_logo">لوجو الترحيب</string>
+    <string name="hub_set_logo_hint">أي صورة من موبايلك، بتظهر أول ما العربية تدور</string>
+    <string name="hub_set_dua_voice">قول دعاء السفر أول ما تتحرك</string>
+    <string name="hub_set_dua_source">صوت الدعاء</string>
+    <string name="hub_set_dua_tts">صوت الموبايل</string>
+    <string name="hub_set_dua_file">تسجيل من عندي</string>
+    <string name="hub_set_dua_pick">اختار ملف صوت</string>
+    <string name="hub_set_pick_failed">مش قادر أقرا الملف ده</string>
+</resources>

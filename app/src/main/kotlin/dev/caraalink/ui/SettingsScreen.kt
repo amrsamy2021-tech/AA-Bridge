@@ -55,6 +55,7 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.LayoutDirection
 import dev.caraalink.R
 import dev.caraalink.settings.SettingsActivity
+import dev.caraalink.hub.ui.phone.HubSettingsSection
 import dev.caraalink.update.UpdateChecker
 
 /** Page with a back arrow and a title; Settings, Help and About share it. */
@@ -89,6 +90,7 @@ fun SettingsScreen(onBack: () -> Unit, onHelp: () -> Unit, onAbout: () -> Unit, 
                 context.startActivity(Intent(context, SettingsActivity::class.java))
             }
         }
+        HubSettingsSection() // WS4: phone-side Hub settings
         Byline(Modifier.padding(horizontal = 24.dp, vertical = 16.dp))
     }
 }

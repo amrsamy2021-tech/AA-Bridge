@@ -1,0 +1,74 @@
+package dev.caraalink.hub.ui.phone
+
+import android.content.Context
+import android.content.SharedPreferences
+import android.net.Uri
+import dev.caraalink.hub.core.HubSettings
+import java.io.File
+import java.util.Locale
+
+/**
+ * Writes the Hub settings from the phone. Formats match [HubSettings.read] exactly
+ * (numbers as strings, like the v1.3.0 EditText/List preferences), so the Hub reads back what was written.
+ */
+class HubSettingsStore(private val p: SharedPreferences) {
+
+    fun read(): HubSettings.Values = HubSettings.read(p)
+
+    fun setEnabled(on: Boolean) = p.edit().putBoolean(HubSettings.HUB_ENABLED, on).apply()
+    fun setTheme(index: Int) = p.edit().putString(HubSettings.THEME, index.coerceIn(0, 2).toString()).apply()
+    fun setOwnerName(name: String) = p.edit().putString(HubSettings.OWNER_NAME, name.trim().take(MAX_NAME)).apply()
+    fun setSpeedLimit(kmh: Int) = p.edit().putString(HubSettings.SPEED_LIMIT_KMH, kmh.coerceIn(20, 220).toString()).apply()
+    fun setAlertSound(on: Boolean) = p.edit().putBoolean(HubSettings.SPEED_ALERT_SOUND, on).apply()
+    fun setAaLayout(layout: HubSettings.AaLayout) = p.edit().putString(HubSettings.AA_LAYOUT, layout.key).apply()
+    fun setAdhan(on: Boolean) = p.edit().putBoolean(HubSettings.ADHAN_ENABLED, on).apply()
+    fun setHijriOffset(days: Int) = p.edit().putString(HubSettings.HIJRI_OFFSET_DAYS, days.coerceIn(-2, 2).toString()).apply()
+    fun setFuelPrice(egpPerL: Float) =
+        p.edit().putString(HubSettings.FUEL_PRICE_EGP_PER_L, String.format(Locale.US, "%.2f", egpPerL.coerceIn(1f, 100f))).apply()
+
+    // Keys agreed with WS2 (Ws2Prefs mirrors the same strings).
+    fun welcomeLogo(): String = p.getString(HubPhoneKeys.WELCOME_LOGO, null).orEmpty()
+    fun setWelcomeLogo(path: String?) = p.edit().putString(HubPhoneKeys.WELCOME_LOGO, path.orEmpty()).apply()
+    fun waitingPhoto(): String = p.getString(HubPhoneKeys.WAITING_PHOTO, null).orEmpty()
+    fun setWaitingPhoto(path: String?) = p.edit().putString(HubPhoneKeys.WAITING_PHOTO, path.orEmpty()).apply()
+    fun duaVoice(): Boolean = p.getBoolean(HubPhoneKeys.DUA_VOICE, true)
+    fun setDuaVoice(on: Boolean) = p.edit().putBoolean(HubPhoneKeys.DUA_VOICE, on).apply()
+    fun duaSource(): String = p.getString(HubPhoneKeys.DUA_SOURCE, null) ?: HubPhoneKeys.DUA_SOURCE_TTS
+    fun setDuaTts() = p.edit().putString(HubPhoneKeys.DUA_SOURCE, HubPhoneKeys.DUA_SOURCE_TTS).apply()
+    fun setDuaFile(path: String) = p.edit().putString(HubPhoneKeys.DUA_SOURCE, HubPhoneKeys.DUA_SOURCE_FILE_PREFIX + path).apply()
+    /** Path of the user's recording, or null when the phone voice is used. */
+    fun duaFile(): String? = duaSource().takeIf { it.startsWith(HubPhoneKeys.DUA_SOURCE_FILE_PREFIX) }
+        ?.removePrefix(HubPhoneKeys.DUA_SOURCE_FILE_PREFIX)?.takeIf { it.isNotEmpty() }
+
+    companion object {
+        const val MAX_NAME = 24
+        private const val MAX_BYTES = 20L * 1024 * 1024
+
+        /** Copies a picked file into filesDir/hub/[name] and returns its absolute path, or null if it can't be read. */
+        fun copyIn(context: Context, uri: Uri, name: String): String? = runCatching {
+            val dir = File(context.filesDir, "hub").apply { mkdirs() }
+            val tmp = File(dir, "$name.tmp")
+            context.contentResolver.openInputStream(uri)?.use { input ->
+                tmp.outputStream().use { out ->
+                    val buf = ByteArray(64 * 1024)
+                    var total = 0L
+                    while (true) {
+                        val n = input.read(buf)
+                        if (n < 0) break
+                        total += n
+                        check(total <= MAX_BYTES) { "too big" }
+                        out.write(buf, 0, n)
+                    }
+                }
+            } ?: return null
+            val dest = File(dir, name)
+            dest.delete()
+            check(tmp.renameTo(dest))
+            dest.absolutePath
+        }.getOrNull()
+
+        fun deleteCopy(context: Context, name: String) {
+            File(File(context.filesDir, "hub"), name).delete()
+        }
+    }
+}

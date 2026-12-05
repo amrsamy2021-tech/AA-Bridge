@@ -1,0 +1,117 @@
+package dev.caraalink.hub.ui.ws4
+
+import android.app.Application
+import android.content.Context
+import android.net.Uri
+import androidx.preference.PreferenceManager
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.caraalink.hub.core.HubSettings
+import dev.caraalink.hub.core.ParkingSpot
+import dev.caraalink.hub.ui.parked.ParkedNotifier
+import dev.caraalink.hub.ui.phone.HubPhoneKeys
+import dev.caraalink.hub.ui.phone.HubSettingsStore
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import org.robolectric.Shadows.shadowOf
+import java.io.ByteArrayInputStream
+import java.io.File
+
+/** Settings persistence: what the phone writes, HubSettings.read() (the car side) reads back. */
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [34], application = Application::class)
+class HubSettingsStoreTest {
+
+    private val context: Context = ApplicationProvider.getApplicationContext()
+    private val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+    private lateinit var store: HubSettingsStore
+
+    @Before fun clean() {
+        prefs.edit().clear().commit()
+        store = HubSettingsStore(prefs)
+    }
+
+    @Test fun defaultsWhenNothingWritten() {
+        assertEquals(HubSettings.Values(), store.read())
+        assertTrue(store.duaVoice())
+        assertEquals(HubPhoneKeys.DUA_SOURCE_TTS, store.duaSource())
+        assertEquals("", store.welcomeLogo())
+    }
+
+    @Test fun everyHubSettingRoundTrips() {
+        store.setEnabled(false)
+        store.setTheme(2)
+        store.setOwnerName("  عمرو  ")
+        store.setSpeedLimit(110)
+        store.setAlertSound(false)
+        store.setAaLayout(HubSettings.AaLayout.SPLIT)
+        store.setAdhan(true)
+        store.setHijriOffset(-1)
+        store.setFuelPrice(19.25f)
+
+        // A fresh reader of the same prefs (as the car side would be).
+        val v = HubSettings.read(PreferenceManager.getDefaultSharedPreferences(context))
+        assertFalse(v.hubEnabled)
+        assertEquals(2, v.theme)
+        assertEquals("عمرو", v.ownerName)
+        assertEquals(110, v.speedLimitKmh)
+        assertFalse(v.speedAlertSound)
+        assertEquals(HubSettings.AaLayout.SPLIT, v.aaLayout)
+        assertTrue(v.adhanEnabled)
+        assertEquals(-1, v.hijriOffsetDays)
+        assertEquals(19.25f, v.fuelPriceEgpPerL, 0f)
+        assertTrue(v.videoParkedOnly)
+    }
+
+    @Test fun numbersStoredAsStringsLikeV13() {
+        store.setSpeedLimit(95)
+        store.setFuelPrice(17.5f)
+        assertEquals("95", prefs.getString(HubSettings.SPEED_LIMIT_KMH, null))
+        assertEquals("17.50", prefs.getString(HubSettings.FUEL_PRICE_EGP_PER_L, null))
+    }
+
+    @Test fun valuesAreClamped() {
+        store.setSpeedLimit(5); assertEquals(20, store.read().speedLimitKmh)
+        store.setSpeedLimit(999); assertEquals(220, store.read().speedLimitKmh)
+        store.setHijriOffset(7); assertEquals(2, store.read().hijriOffsetDays)
+        store.setTheme(9); assertEquals(2, store.read().theme)
+        store.setOwnerName("x".repeat(80)); assertEquals(HubSettingsStore.MAX_NAME, store.read().ownerName.length)
+    }
+
+    @Test fun duaSourceAndPictureKeys() {
+        store.setDuaVoice(false)
+        assertFalse(store.duaVoice())
+        store.setDuaFile("/data/x/hub/dua_audio")
+        assertEquals("file:/data/x/hub/dua_audio", prefs.getString("hub_dua_source", null))
+        assertEquals("/data/x/hub/dua_audio", store.duaFile())
+        store.setDuaTts()
+        assertNull(store.duaFile())
+
+        store.setWelcomeLogo("/p/logo"); assertEquals("/p/logo", prefs.getString("hub_welcome_logo", null))
+        store.setWelcomeLogo(null); assertEquals("", store.welcomeLogo())
+        store.setWaitingPhoto("/p/photo"); assertEquals("/p/photo", store.waitingPhoto())
+    }
+
+    @Test fun copyInPutsFileUnderFilesDirHub() {
+        val uri = Uri.parse("content://media/picked/1")
+        shadowOf(context.contentResolver).registerInputStream(uri, ByteArrayInputStream(byteArrayOf(1, 2, 3, 4)))
+        val path = HubSettingsStore.copyIn(context, uri, HubPhoneKeys.FILE_WELCOME_LOGO)!!
+        assertEquals(File(File(context.filesDir, "hub"), "welcome_logo").absolutePath, path)
+        assertEquals(4, File(path).length().toInt())
+        HubSettingsStore.deleteCopy(context, HubPhoneKeys.FILE_WELCOME_LOGO)
+        assertFalse(File(path).exists())
+    }
+
+    @Test fun parkedNotificationOpensMapsAtTheSpot() {
+        val uri = ParkedNotifier.mapsUri(ParkingSpot(30.0444, 31.2357, 0, "شارع التسعين"))
+        assertEquals("geo", uri.scheme)
+        assertTrue(uri.toString().startsWith("geo:30.044400,31.235700?q="))
+        assertTrue(Uri.decode(uri.toString()).contains("(شارع التسعين)"))
+    }
+}
