@@ -11,4 +11,7 @@
     <string name="hub_aa_access_title">اعرض الأغنية واتجاهات الخرائط على العربية</string>
     <string name="hub_aa_access_text">اسمح بالوصول للإشعارات عشان شاشة العربية تعرض اللي شغال ولفّة Google Maps الجاية. مفيش حاجة بتتحفظ أو بتتبعت لأي مكان.</string>
     <string name="hub_aa_access_allow">اسمح</string>
+    <string name="hub_aa_in_min">بعد %1$s د</string>
+    <string name="hub_aa_in_h_min">بعد %1$s س %2$s د</string>
+    <string name="hub_aa_limit_label">الحد</string>
 </resources>

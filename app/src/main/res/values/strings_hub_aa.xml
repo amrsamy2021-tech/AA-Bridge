@@ -12,4 +12,7 @@
     <string name="hub_aa_access_title">Show your music and Maps turns on the car</string>
     <string name="hub_aa_access_text">Allow notification access so the car Hub can show what is playing and Google Maps\' next turn. Nothing is stored or sent anywhere.</string>
     <string name="hub_aa_access_allow">Allow</string>
+    <string name="hub_aa_in_min">in %1$s min</string>
+    <string name="hub_aa_in_h_min">in %1$s h %2$s min</string>
+    <string name="hub_aa_limit_label">Limit</string>
 </resources>
