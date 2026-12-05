@@ -24,4 +24,11 @@ object FuelStats {
 
     /** Price per litre on the quick-add card: steps of 0.25 EGP, 1 to 100. */
     fun clampPrice(p: Float): Float = (Math.round(p * 4f) / 4f).coerceIn(1f, 100f)
+
+    /** Average spend of the months that had any, leaving out the month in progress (last entry) when others exist. */
+    fun average(months: List<Pair<YearMonth, Float>>): Float? {
+        val done = months.dropLast(1).map { it.second }.filter { it > 0f }
+        val use = done.ifEmpty { months.map { it.second }.filter { it > 0f } }
+        return if (use.isEmpty()) null else use.average().toFloat()
+    }
 }

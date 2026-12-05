@@ -25,12 +25,19 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import dev.caraalink.R
 import dev.caraalink.hub.core.HubNavigator
 import dev.caraalink.hub.core.HubServices
 import dev.caraalink.hub.ui.theme.Hub
 import dev.caraalink.hub.ui.theme.HubDimens
+import dev.caraalink.hub.ui.theme.HubChip
+import dev.caraalink.hub.ui.theme.HubGlass
+import dev.caraalink.hub.ui.theme.HubIcon
+import dev.caraalink.hub.ui.theme.HubIcons
+import dev.caraalink.hub.ui.theme.HubThemes
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.width
 import dev.caraalink.hub.ui.trips.ScreenHeader
 
 /**
@@ -53,8 +60,12 @@ fun VideoScreen(nav: HubNavigator) {
     }
 
     Column(Modifier.fillMaxSize().padding(HubDimens.ScreenPadding).testTag("hub_video")) {
-        ScreenHeader(stringResource(R.string.hub_title_video), onBack = { nav.back() })
-        Box(Modifier.fillMaxSize().padding(top = 14.dp).clip(RoundedCornerShape(HubDimens.CardRadius)).background(Color.Black)) {
+        ScreenHeader(null, onBack = { nav.back() }) {
+            ParkedPill(moving = drive.moving)
+        }
+        Box(
+            Modifier.fillMaxSize().padding(top = 16.dp).clip(RoundedCornerShape(HubDimens.CardRadius)).background(Color(0xFF05070A)),
+        ) {
             if (unlocked) {
                 host.Player(Modifier.fillMaxSize().testTag("video_player")) { player = it }
             }
@@ -63,23 +74,42 @@ fun VideoScreen(nav: HubNavigator) {
     }
 }
 
+/** "شغال لإن العربية واقفة" in green, or the lock reason in amber while moving. Sits on the reading side. */
+@Composable
+private fun ParkedPill(moving: Boolean) {
+    val color = if (moving) Hub.colors.warn else Hub.colors.accent1
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
+        HubGlass(radius = 30.dp) {
+            Row(Modifier.padding(horizontal = 22.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                HubIcon(HubIcons.Lock, tint = color, size = 20.dp)
+                Text(stringResource(if (moving) R.string.hub_video_locked_title else R.string.hub_video_parked_pill),
+                    style = Hub.type.body, color = color)
+            }
+        }
+    }
+}
+
 @Composable
 private fun MovingCover(locked: Boolean) {
     val c = Hub.colors
     Box(
-        Modifier.fillMaxSize().background(c.background.copy(alpha = if (locked) 1f else 0.92f))
+        Modifier.fillMaxSize().background(Color(0xFF05070A).copy(alpha = if (locked) 1f else 0.9f))
             // Swallow every touch so nothing under the cover can start the video.
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
             .testTag(if (locked) "video_locked" else "video_paused_moving"),
         contentAlignment = Alignment.Center,
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("🔒", fontSize = 72.sp)
-            Text(
-                stringResource(if (locked) R.string.hub_video_locked_title else R.string.hub_video_paused_moving),
-                style = Hub.type.headline, color = c.textStrong, textAlign = TextAlign.Center,
-            )
-            Text(stringResource(R.string.hub_video_locked_text), style = Hub.type.heading, color = c.warn)
+        HubGlass(Modifier.width(620.dp)) {
+            Column(Modifier.fillMaxWidth().padding(36.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                HubChip(HubIcons.Lock, HubThemes.TileVideo, size = 76.dp)
+                Text(
+                    stringResource(if (locked) R.string.hub_video_locked_title else R.string.hub_video_paused_moving),
+                    style = Hub.type.headline, color = c.textStrong, textAlign = TextAlign.Center,
+                )
+                Text(stringResource(R.string.hub_video_locked_text), style = Hub.type.body, color = c.label, textAlign = TextAlign.Center)
+            }
         }
     }
 }

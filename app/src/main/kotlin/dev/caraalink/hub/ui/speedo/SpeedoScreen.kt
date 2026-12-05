@@ -34,12 +34,17 @@ import dev.caraalink.hub.ui.LocalHubClock
 import dev.caraalink.hub.ui.LocalHubSettings
 import dev.caraalink.hub.ui.phone.HubPhoneKeys
 import dev.caraalink.hub.ui.theme.Hub
-import dev.caraalink.hub.ui.theme.HubCard
+import dev.caraalink.hub.ui.theme.HubChip
+import dev.caraalink.hub.ui.theme.HubGlass
+import dev.caraalink.hub.ui.theme.HubIcons
+import dev.caraalink.hub.ui.trips.BigValue
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.foundation.layout.height
 import dev.caraalink.hub.ui.theme.HubDimens
 import dev.caraalink.hub.ui.theme.SpeedGauge
 import dev.caraalink.hub.ui.theme.localDigits
 import dev.caraalink.hub.ui.trips.ScreenHeader
-import dev.caraalink.hub.ui.trips.duration
 import dev.caraalink.hub.ui.trips.km
 import dev.caraalink.hub.ui.trips.whole
 import java.util.Locale
@@ -72,53 +77,62 @@ fun SpeedoScreen(nav: HubNavigator) {
     }
 
     Column(Modifier.fillMaxSize().padding(HubDimens.ScreenPadding).testTag("hub_speedo")) {
-        ScreenHeader(stringResource(R.string.hub_title_speedo), onBack = { nav.back() }) {
+        ScreenHeader(null, onBack = { nav.back() }) {
             if (!drive.hasFix) Text(stringResource(R.string.hub_speedo_no_fix), style = Hub.type.body, color = c.warn)
         }
-        Row(Modifier.fillMaxSize().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(HubDimens.Gap)) {
-            Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
-                SpeedGauge(drive.speedKmh, limit, 560.dp)
+        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(HubDimens.Gap), verticalAlignment = Alignment.CenterVertically) {
+            // RTL: the gauge on the reading side, the stat cards on the far side (prototype).
+            Box(Modifier.weight(1f).fillMaxHeight().padding(bottom = 40.dp), contentAlignment = Alignment.Center) {
+                SpeedGauge(drive.speedKmh, limit, 500.dp, intro = true)
             }
-            Column(Modifier.width(380.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(HubDimens.Gap)) {
-                Stat(stringResource(R.string.hub_speedo_max), stringResource(R.string.hub_kmh_value, whole(drive.tripMaxKmh)), "speedo_max")
-                HubCard(Modifier.fillMaxWidth().weight(1f).testTag("speedo_limit")) {
-                    Column(Modifier.padding(horizontal = 22.dp, vertical = 14.dp)) {
-                        Text(stringResource(R.string.hub_speedo_limit), style = Hub.type.label, color = c.muted)
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.width(330.dp).padding(bottom = 40.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Stat(HubIcons.Flag, Color(0xFF3B82F6), stringResource(R.string.hub_speedo_max), whole(drive.tripMaxKmh),
+                    stringResource(R.string.hub_kmh_unit), "speedo_max")
+                Stat(
+                    HubIcons.Timer, Color(0xFF8B5CF6), stringResource(R.string.hub_speedo_best),
+                    when {
+                        running -> stringResource(R.string.hub_speedo_running)
+                        best != null -> localDigits(String.format(Locale.US, "%.1f", best!! / 1000f))
+                        else -> "—"
+                    },
+                    if (best != null && !running) stringResource(R.string.hub_speedo_sec_unit) else null, "speedo_best",
+                )
+                Stat(HubIcons.Route, Color(0xFF22C55E), stringResource(R.string.hub_speedo_trip), km(drive.tripKm),
+                    stringResource(R.string.hub_km_unit), "speedo_trip")
+                HubGlass(Modifier.fillMaxWidth().height(120.dp).testTag("speedo_limit"), radius = HubDimens.CardRadiusSmall) {
+                    Column(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(stringResource(R.string.hub_speedo_limit), style = Hub.type.caption, color = c.label)
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             LimitButton("−", "speedo_limit_minus") { setLimit(limit - 5) }
-                            Text(localDigits(limit.toString()), style = Hub.type.display, color = c.hot,
-                                modifier = Modifier.weight(1f).testTag("speedo_limit_value"),
-                                textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                            Box(Modifier.weight(1f).testTag("speedo_limit_value"), contentAlignment = Alignment.Center) {
+                                BigValue(localDigits(limit.toString()), null, size = 38, hot = true)
+                            }
                             LimitButton("+", "speedo_limit_plus") { setLimit(limit + 5) }
                         }
                     }
                 }
-                Stat(
-                    stringResource(R.string.hub_speedo_best),
-                    if (running) stringResource(R.string.hub_speedo_running)
-                    else best?.let { stringResource(R.string.hub_speedo_seconds, localDigits(String.format(Locale.US, "%.1f", it / 1000f))) } ?: "—",
-                    "speedo_best",
-                )
-                Stat(stringResource(R.string.hub_speedo_trip),
-                    stringResource(R.string.hub_km_value, km(drive.tripKm)) + " • " + duration(drive.tripMinutes.toLong()), "speedo_trip")
             }
         }
     }
 }
 
 @Composable
-private fun androidx.compose.foundation.layout.ColumnScope.Stat(label: String, value: String, tag: String) {
-    HubCard(Modifier.fillMaxWidth().weight(1f).testTag(tag)) {
-        Column(Modifier.padding(horizontal = 22.dp, vertical = 12.dp)) {
-            Text(label, style = Hub.type.label, color = Hub.colors.muted)
-            Text(value, style = Hub.type.heading, color = Hub.colors.textStrong, maxLines = 1)
+private fun Stat(icon: ImageVector, color: Color, label: String, value: String, unit: String?, tag: String) {
+    HubGlass(Modifier.fillMaxWidth().height(120.dp).testTag(tag), radius = HubDimens.CardRadiusSmall) {
+        Row(Modifier.fillMaxSize().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            HubChip(icon, color, size = 48.dp)
+            Column(Modifier.weight(1f)) {
+                Text(label, style = Hub.type.caption, color = Hub.colors.label)
+                BigValue(value, unit, size = 36)
+            }
         }
     }
 }
 
 @Composable
 private fun LimitButton(text: String, tag: String, onClick: () -> Unit) {
-    HubCard(Modifier.size(HubDimens.MinTouch).testTag(tag), onClick = onClick, contentAlignment = Alignment.Center) {
+    HubGlass(Modifier.size(52.dp).testTag(tag), onClick = onClick, radius = 16.dp, contentAlignment = Alignment.Center) {
         Text(text, style = Hub.type.title, color = Hub.colors.textStrong)
     }
 }

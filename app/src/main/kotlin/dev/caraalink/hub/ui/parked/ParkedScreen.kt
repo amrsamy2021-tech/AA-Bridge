@@ -5,10 +5,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -16,10 +18,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.caraalink.R
 import dev.caraalink.hub.core.HubNavigator
@@ -27,34 +28,66 @@ import dev.caraalink.hub.core.HubServices
 import dev.caraalink.hub.core.ParkingSpot
 import dev.caraalink.hub.ui.rememberHubNow
 import dev.caraalink.hub.ui.theme.Hub
-import dev.caraalink.hub.ui.theme.HubCard
+import dev.caraalink.hub.ui.theme.HubChip
 import dev.caraalink.hub.ui.theme.HubDimens
+import dev.caraalink.hub.ui.theme.HubGlass
+import dev.caraalink.hub.ui.theme.HubIcon
+import dev.caraalink.hub.ui.theme.HubIcons
+import dev.caraalink.hub.ui.theme.HubThemes
 import dev.caraalink.hub.ui.theme.localDigits
-import dev.caraalink.hub.ui.trips.ScreenHeader
-import java.util.Locale
+import dev.caraalink.hub.ui.trips.darkStreets
 
-/** Where the car was left: a pin card with the place and how long ago. The phone gets the same as a notification. */
+/**
+ * Shown when the car is unplugged: the whole screen is the dark map with the spot's pin, and a glass card
+ * says the place was saved. The phone gets the same as a notification that opens Maps.
+ */
 @Composable
-fun ParkedScreen(nav: HubNavigator) {
+fun ParkedScreen(@Suppress("UNUSED_PARAMETER") nav: HubNavigator) {
     val spot by HubServices.parking.last.collectAsState(initial = null)
-    Column(Modifier.fillMaxSize().padding(HubDimens.ScreenPadding).testTag("hub_parked")) {
-        ScreenHeader(stringResource(R.string.hub_title_parked), onBack = { nav.back() })
-        Row(Modifier.fillMaxSize().padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(HubDimens.Gap)) {
-            HubCard(Modifier.weight(1f).fillMaxHeight().testTag("parked_map")) { PinMap(spot != null) }
-            HubCard(Modifier.width(470.dp).fillMaxHeight(), contentAlignment = Alignment.Center) {
-                val s = spot
-                Column(Modifier.padding(28.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    val c = Hub.colors
+    val red = HubThemes.TileVideo
+    Box(Modifier.fillMaxSize().testTag("hub_parked")) {
+        Canvas(Modifier.fillMaxSize().testTag("parked_map")) {
+            darkStreets(parks = true)
+            // Soft vignette toward the edges.
+            drawRect(Brush.radialGradient(
+                listOf(androidx.compose.ui.graphics.Color.Transparent, androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.55f)),
+                center = Offset(size.width / 2, size.height * 0.4f), radius = size.width * 0.75f,
+            ))
+            if (spot != null) {
+                val p = Offset(size.width * 0.48f, size.height * 0.36f)
+                drawCircle(red.copy(alpha = 0.10f), 120.dp.toPx(), p.copy(y = p.y - 40.dp.toPx()))
+                drawCircle(red.copy(alpha = 0.16f), 70.dp.toPx(), p.copy(y = p.y - 40.dp.toPx()))
+            }
+        }
+        if (spot != null) {
+            // The pin icon, centred on the spot drawn above (48 % across, 36 % down; icon tip at the spot).
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+                // absoluteOffset: the canvas is never mirrored, so place the icon in the same left-to-right space.
+                HubIcon(
+                    HubIcons.Pin, tint = red, size = 96.dp,
+                    modifier = Modifier.absoluteOffset(x = maxWidth * 0.48f - 48.dp, y = maxHeight * 0.36f - 82.dp),
+                )
+            }
+        }
+        HubGlass(
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(HubDimens.ScreenPadding).height(142.dp),
+        ) {
+            val s = spot
+            Row(Modifier.fillMaxSize().padding(horizontal = 28.dp), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(22.dp)) {
+                HubChip(HubIcons.Pin, red, size = 70.dp)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     if (s == null) {
-                        Text(stringResource(R.string.hub_parked_none), style = Hub.type.heading, color = Hub.colors.text)
+                        Text(stringResource(R.string.hub_parked_none), style = Hub.type.title, color = c.textStrong)
                     } else {
-                        Text("🅿  " + stringResource(R.string.hub_parked_here), style = Hub.type.title, color = Hub.colors.textStrong)
-                        s.label?.let { Text(it, style = Hub.type.heading, color = Hub.colors.accent2, modifier = Modifier.testTag("parked_label")) }
-                        Text(stringResource(R.string.hub_parked_since, ago(s)), style = Hub.type.body, color = Hub.colors.text)
-                        Text(localDigits(String.format(Locale.US, "%.5f, %.5f", s.lat, s.lon)), style = Hub.type.label,
-                            color = Hub.colors.muted)
+                        Text(stringResource(R.string.hub_parked_saved), style = Hub.type.title, color = c.textStrong)
+                        Text(
+                            localDigits(listOfNotNull(s.label, stringResource(R.string.hub_parked_since, ago(s))).joinToString(" • ")),
+                            style = Hub.type.body, color = c.accent2, modifier = Modifier.testTag("parked_label"),
+                        )
                     }
-                    Text(stringResource(R.string.hub_parked_hint), style = Hub.type.label, color = Hub.colors.subtle,
-                        textAlign = TextAlign.Start)
+                    Text(stringResource(R.string.hub_parked_hint), style = Hub.type.caption, color = c.label)
                 }
             }
         }
@@ -68,30 +101,5 @@ private fun ago(s: ParkingSpot): String {
         min < 2 -> stringResource(R.string.hub_parked_ago_now)
         min < 60 -> stringResource(R.string.hub_parked_ago_min, localDigits(min.toString()))
         else -> stringResource(R.string.hub_parked_ago_h, localDigits((min / 60).toString()))
-    }
-}
-
-/** Street-grid card with a big pin in the middle. */
-@Composable
-private fun PinMap(hasSpot: Boolean) {
-    val c = Hub.colors
-    Box(Modifier.fillMaxSize()) {
-        Canvas(Modifier.fillMaxSize()) {
-            val grid = c.textStrong.copy(alpha = 0.05f)
-            for (i in 1..4) drawLine(grid, Offset(size.width * i / 5f, 0f), Offset(size.width * i / 5f + 30f, size.height), 16f)
-            for (i in 1..2) drawLine(grid, Offset(0f, size.height * i / 3f), Offset(size.width, size.height * i / 3f - 26f), 16f)
-            if (!hasSpot) return@Canvas
-            val cx = size.width / 2; val cy = size.height / 2
-            drawCircle(c.accent2.copy(alpha = 0.15f), 120f, Offset(cx, cy + 40f))
-            drawCircle(c.accent2.copy(alpha = 0.25f), 60f, Offset(cx, cy + 40f))
-            val pin = Path().apply {
-                moveTo(cx, cy + 40f)
-                cubicTo(cx - 70f, cy - 30f, cx - 60f, cy - 120f, cx, cy - 120f)
-                cubicTo(cx + 60f, cy - 120f, cx + 70f, cy - 30f, cx, cy + 40f)
-                close()
-            }
-            drawPath(pin, c.hot)
-            drawCircle(c.background, 22f, Offset(cx, cy - 66f))
-        }
     }
 }

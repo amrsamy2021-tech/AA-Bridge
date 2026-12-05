@@ -49,3 +49,8 @@ fun dayLabel(atMs: Long, today: LocalDate, zone: ZoneId, withTime: Boolean = fal
     if (!withTime) return localDigits(day)
     return localDigits("$day • " + at.format(DateTimeFormatter.ofPattern("h:mm a", locale)))
 }
+
+/** Whole number with thousands grouping: "1,630" / "١٬٦٣٠". */
+@Composable
+fun grouped(value: Float): String =
+    localDigits(String.format(Locale.US, "%,d", value.roundToInt())).let { s -> if (s.any { it in '٠'..'٩' }) s.replace(',', '٬') else s }

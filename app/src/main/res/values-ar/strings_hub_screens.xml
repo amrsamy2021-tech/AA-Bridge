@@ -15,13 +15,13 @@
     <string name="hub_trip_line">%1$s كم • %2$s • متوسط %3$s</string>
     <string name="hub_trip_line_cost">%1$s كم • %2$s • متوسط %3$s • %4$s ج</string>
     <string name="hub_trip_now">دلوقتي</string>
-    <string name="hub_trip_current">ماشي دلوقتي</string>
+    <string name="hub_trip_current">الرحلة الحالية</string>
     <string name="hub_trip_max">أقصى %1$s</string>
     <string name="hub_trip_hours">%1$s س %2$s د</string>
     <string name="hub_trip_no_route">مفيش مسار متسجل</string>
 
-    <string name="hub_fuel_per100">لتر / ١٠٠ كم</string>
-    <string name="hub_fuel_monthly">صرف البنزين كل شهر</string>
+    <string name="hub_fuel_per100">لتر لكل ١٠٠ كم</string>
+    <string name="hub_fuel_monthly">المصروف كل شهر</string>
     <string name="hub_fuel_last">آخر تفويلة</string>
     <string name="hub_fuel_last_line">%1$s لتر • %2$s ج</string>
     <string name="hub_fuel_none">لسه مفيش تفويلات</string>
@@ -32,17 +32,17 @@
     <string name="hub_fuel_full">فوّلت فول</string>
     <string name="hub_fuel_unknown">—</string>
 
-    <string name="hub_maint_km_left">فاضل %1$s كم</string>
+    <string name="hub_maint_km_left">باقي %1$s كم</string>
     <string name="hub_maint_km_over">متأخر %1$s كم</string>
-    <string name="hub_maint_days_left">فاضل %1$s يوم</string>
+    <string name="hub_maint_days_left">باقي %1$s يوم</string>
     <string name="hub_maint_days_over">متأخر %1$s يوم</string>
     <string name="hub_maint_done">اتعمل</string>
     <string name="hub_maint_unknown">لسه متحددش</string>
-    <string name="hub_maint_odometer">العداد حوالي %1$s كم</string>
+    <string name="hub_maint_odometer">العداد %1$s كم</string>
 
-    <string name="hub_speedo_max">أقصى سرعة</string>
-    <string name="hub_speedo_limit">الحد</string>
-    <string name="hub_speedo_best">أحسن ٠–١٠٠</string>
+    <string name="hub_speedo_max">أعلى سرعة</string>
+    <string name="hub_speedo_limit">حد التنبيه</string>
+    <string name="hub_speedo_best">من ٠ لـ ١٠٠</string>
     <string name="hub_speedo_seconds">%1$s ث</string>
     <string name="hub_speedo_running">بنحسب ٠–١٠٠…</string>
     <string name="hub_speedo_no_fix">مستني الـ GPS</string>
@@ -51,7 +51,7 @@
     <string name="hub_parked_here">عربيتك هنا</string>
     <string name="hub_parked_since">راكنة من %1$s</string>
     <string name="hub_parked_none">لسه مفيش مكان ركنة متسجل</string>
-    <string name="hub_parked_hint">المكان بيتسجل لما تفصل الكابل، وهيظهرلك في إشعار على الموبايل.</string>
+    <string name="hub_parked_hint">هيوصلك على الموبايل \"عربيتك هنا\" • اشبك تاني عشان ترجع</string>
     <string name="hub_parked_ago_min">%1$s دقيقة</string>
     <string name="hub_parked_ago_h">%1$s ساعة</string>
     <string name="hub_parked_ago_now">لسه حالا</string>
@@ -97,4 +97,15 @@
     <string name="hub_set_dua_file">تسجيل من عندي</string>
     <string name="hub_set_dua_pick">اختار ملف صوت</string>
     <string name="hub_set_pick_failed">مش قادر أقرا الملف ده</string>
+    <string name="hub_trips_subtitle">آخر ٣٠ يوم • %1$s كم</string>
+    <string name="hub_trip_now_line">دلوقتي • %1$s • أعلى %2$s</string>
+    <string name="hub_km_unit">كم</string>
+    <string name="hub_kmh_unit">كم/س</string>
+    <string name="hub_egp_unit">ج</string>
+    <string name="hub_fuel_subtitle">%1$s لحد دلوقتي</string>
+    <string name="hub_fuel_avg">ج متوسط</string>
+    <string name="hub_fuel_last_when">آخر تفويلة • %1$s</string>
+    <string name="hub_speedo_sec_unit">ثانية</string>
+    <string name="hub_parked_saved">مكان العربية اتحفظ</string>
+    <string name="hub_video_parked_pill">شغال لإن العربية واقفة</string>
 </resources>

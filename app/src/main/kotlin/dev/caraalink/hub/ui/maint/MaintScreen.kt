@@ -7,11 +7,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -20,11 +19,14 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import dev.caraalink.R
 import dev.caraalink.hub.core.HubNavigator
@@ -33,15 +35,27 @@ import dev.caraalink.hub.core.MaintItem
 import dev.caraalink.hub.ui.LocalHubClock
 import dev.caraalink.hub.ui.fuel.FuelStats
 import dev.caraalink.hub.ui.theme.Hub
-import dev.caraalink.hub.ui.theme.HubCard
+import dev.caraalink.hub.ui.theme.HubChip
 import dev.caraalink.hub.ui.theme.HubColors
 import dev.caraalink.hub.ui.theme.HubDimens
+import dev.caraalink.hub.ui.theme.HubGlass
+import dev.caraalink.hub.ui.theme.HubIcons
 import dev.caraalink.hub.ui.theme.localDigits
+import dev.caraalink.hub.ui.trips.BigValue
 import dev.caraalink.hub.ui.trips.ScreenHeader
+import dev.caraalink.hub.ui.trips.grouped
 import kotlinx.coroutines.launch
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
-/** Service reminders: one bar per item, coloured by how due it is, and "اتعمل" to reset it. */
+/** Status colours from the prototype: fine, soon, now. */
+object MaintColors {
+    val Ok = Color(0xFF22C55E)
+    val Warn = Color(0xFFF59E0B)
+    val Due = Color(0xFFF43F5E)
+}
+
+/** Service reminders: a glass card per item with its progress bar, coloured by how due it is, and "اتعمل" to reset it. */
 @Composable
 fun MaintScreen(nav: HubNavigator) {
     val items by HubServices.maint.items.collectAsState(initial = emptyList())
@@ -52,20 +66,30 @@ fun MaintScreen(nav: HubNavigator) {
     val sorted = items.map { it to MaintStatus.of(it, odometer, now) }.sortedByDescending { it.second.used }
 
     Column(Modifier.fillMaxSize().padding(HubDimens.ScreenPadding).testTag("hub_maint")) {
-        ScreenHeader(stringResource(R.string.hub_title_maint), onBack = { nav.back() }) {
-            if (odometer != null) Text(
-                stringResource(R.string.hub_maint_odometer, localDigits(Math.round(odometer).toString())),
-                style = Hub.type.body, color = Hub.colors.muted,
-            )
-        }
-        LazyColumn(Modifier.fillMaxSize().padding(top = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        ScreenHeader(
+            stringResource(R.string.hub_title_maint), onBack = { nav.back() },
+            subtitle = odometer?.let { stringResource(R.string.hub_maint_odometer, grouped(it)) },
+        )
+        LazyVerticalGrid(
+            GridCells.Fixed(2), Modifier.fillMaxSize().padding(top = 18.dp),
+            horizontalArrangement = Arrangement.spacedBy(HubDimens.Gap), verticalArrangement = Arrangement.spacedBy(HubDimens.Gap),
+        ) {
             items(sorted, key = { it.first.id }) { (item, status) ->
-                MaintRow(item, status) { scope.launch { HubServices.maint.markDone(item.id, odometer) } }
+                MaintCard(item, status) { scope.launch { HubServices.maint.markDone(item.id, odometer) } }
             }
         }
     }
 }
 
+/** Red when due or under a tenth of the interval left, amber when the status says warn, else green. */
+fun MaintStatus.color(): Color = when {
+    level == MaintStatus.Level.DUE || (level == MaintStatus.Level.WARN && used >= 0.9f) -> MaintColors.Due
+    level == MaintStatus.Level.WARN -> MaintColors.Warn
+    level == MaintStatus.Level.OK -> MaintColors.Ok
+    else -> Color(0xFF64748B)
+}
+
+/** Kept for other screens that colour by level with the theme. */
 fun HubColors.forLevel(level: MaintStatus.Level): Color = when (level) {
     MaintStatus.Level.OK -> accent1
     MaintStatus.Level.WARN -> warn
@@ -74,34 +98,47 @@ fun HubColors.forLevel(level: MaintStatus.Level): Color = when (level) {
 }
 
 @Composable
-private fun MaintRow(item: MaintItem, status: MaintStatus, onDone: () -> Unit) {
+private fun MaintCard(item: MaintItem, status: MaintStatus, onDone: () -> Unit) {
     val c = Hub.colors
-    val color = c.forLevel(status.level)
-    HubCard(Modifier.fillMaxWidth().heightIn(min = 110.dp).testTag("maint_${item.id}")) {
-        Row(Modifier.padding(horizontal = 24.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(22.dp)) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(item.name, style = Hub.type.heading, color = c.textStrong, modifier = Modifier.weight(1f),
-                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+    val color = status.color()
+    HubGlass(Modifier.fillMaxWidth().height(270.dp).testTag("maint_${item.id}")) {
+        Column(Modifier.fillMaxSize().padding(horizontal = 26.dp, vertical = 24.dp)) {
+            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                HubChip(if (item.everyKm == null) HubIcons.Cal else HubIcons.Wrench, color)
+                Column(Modifier.weight(1f)) {
+                    Text(item.name, style = Hub.type.heading, color = c.textStrong, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(statusText(status), style = Hub.type.body, color = color, modifier = Modifier.testTag("maint_status_${item.id}"))
                 }
-                Canvas(Modifier.fillMaxWidth().height(14.dp)) {
-                    drawRoundRect(c.track, cornerRadius = CornerRadius(7f * density, 7f * density))
-                    // Bars fill from the reading side: right in Arabic.
-                    val w = size.width * status.used.coerceIn(0f, 1f)
-                    val rtl = layoutDirection == androidx.compose.ui.unit.LayoutDirection.Rtl
-                    if (w > 0f) drawRoundRect(color, topLeft = androidx.compose.ui.geometry.Offset(if (rtl) size.width - w else 0f, 0f),
-                        size = Size(w, size.height), cornerRadius = CornerRadius(7f * density, 7f * density))
+                if (status.level != MaintStatus.Level.UNKNOWN) {
+                    BigValue(localDigits("٪" + (status.used.coerceIn(0f, 9.99f) * 100).roundToInt()).let(::fixPercent), null, size = 40)
                 }
             }
-            HubCard(Modifier.size(width = 150.dp, height = HubDimens.MinTouch).testTag("maint_done_${item.id}"), onClick = onDone,
-                contentAlignment = Alignment.Center, borderColor = color.copy(alpha = 0.5f)) {
-                Text("✓ " + stringResource(R.string.hub_maint_done), style = Hub.type.body, color = c.textStrong)
+            Canvas(Modifier.fillMaxWidth().height(10.dp)) {
+                val r = CornerRadius(size.height / 2)
+                drawRoundRect(Color.White.copy(alpha = 0.07f), cornerRadius = r)
+                val w = size.width * status.used.coerceIn(0f, 1f)
+                if (w <= 0f) return@Canvas
+                // Bars fill from the reading side: right in Arabic.
+                val rtl = layoutDirection == LayoutDirection.Rtl
+                val x = if (rtl) size.width - w else 0f
+                val faint = color.copy(alpha = 0.25f)
+                val brush = Brush.horizontalGradient(if (rtl) listOf(faint, color) else listOf(color, faint), x, x + w)
+                drawRoundRect(color.copy(alpha = 0.18f), Offset(x - 3f, -3f), Size(w + 6f, size.height + 6f), CornerRadius(r.x + 3f))
+                drawRoundRect(brush, Offset(x, 0f), Size(w, size.height), r)
+            }
+            Row(Modifier.fillMaxWidth().padding(top = 16.dp)) {
+                HubGlass(Modifier.height(52.dp).testTag("maint_done_${item.id}"), onClick = onDone, radius = 26.dp,
+                    contentAlignment = Alignment.Center) {
+                    Text(stringResource(R.string.hub_maint_done), style = Hub.type.body, color = c.textStrong,
+                        modifier = Modifier.padding(horizontal = 26.dp))
+                }
             }
         }
     }
 }
+
+/** "٪84" in Latin digits reads "84%"; keep the sign on the number's left in both scripts. */
+private fun fixPercent(s: String): String = if (s.any { it in '0'..'9' }) s.removePrefix("٪") + "%" else s
 
 @Composable
 private fun statusText(s: MaintStatus): String {

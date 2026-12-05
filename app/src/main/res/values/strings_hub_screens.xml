@@ -13,19 +13,19 @@
 
     <!-- Trips -->
     <string name="hub_trips_empty">No trips yet. Your drives show up here by themselves.</string>
-    <string name="hub_trip_route">%1$s ← %2$s</string>
+    <string name="hub_trip_route">%1$s → %2$s</string>
     <string name="hub_trip_untitled">Drive</string>
     <string name="hub_trip_line">%1$s km • %2$s • avg %3$s</string>
     <string name="hub_trip_line_cost">%1$s km • %2$s • avg %3$s • %4$s EGP</string>
     <string name="hub_trip_now">Now</string>
-    <string name="hub_trip_current">On the road now</string>
+    <string name="hub_trip_current">Current trip</string>
     <string name="hub_trip_max">Top %1$s</string>
     <string name="hub_trip_hours">%1$s h %2$s min</string>
     <string name="hub_trip_no_route">No route recorded</string>
 
     <!-- Fuel -->
-    <string name="hub_fuel_per100">L / 100 km</string>
-    <string name="hub_fuel_monthly">Monthly spend</string>
+    <string name="hub_fuel_per100">litres per 100 km</string>
+    <string name="hub_fuel_monthly">Spend per month</string>
     <string name="hub_fuel_last">Last fill</string>
     <string name="hub_fuel_last_line">%1$s L • %2$s EGP</string>
     <string name="hub_fuel_none">No fills yet</string>
@@ -43,12 +43,12 @@
     <string name="hub_maint_days_over">%1$s days overdue</string>
     <string name="hub_maint_done">Done</string>
     <string name="hub_maint_unknown">Not set yet</string>
-    <string name="hub_maint_odometer">Odometer about %1$s km</string>
+    <string name="hub_maint_odometer">Odometer %1$s km</string>
 
     <!-- Speedometer -->
     <string name="hub_speedo_max">Top speed</string>
-    <string name="hub_speedo_limit">Limit</string>
-    <string name="hub_speedo_best">Best 0–100</string>
+    <string name="hub_speedo_limit">Alert limit</string>
+    <string name="hub_speedo_best">0 to 100</string>
     <string name="hub_speedo_seconds">%1$s s</string>
     <string name="hub_speedo_running">0–100 running…</string>
     <string name="hub_speedo_no_fix">Waiting for GPS</string>
@@ -58,7 +58,7 @@
     <string name="hub_parked_here">Your car is here</string>
     <string name="hub_parked_since">Parked %1$s</string>
     <string name="hub_parked_none">No parking spot saved yet</string>
-    <string name="hub_parked_hint">The spot is saved when you unplug. Your phone shows it in a notification.</string>
+    <string name="hub_parked_hint">Your phone gets \"Your car is here\" • plug in again to come back</string>
     <string name="hub_parked_ago_min">%1$s min ago</string>
     <string name="hub_parked_ago_h">%1$s h ago</string>
     <string name="hub_parked_ago_now">just now</string>
@@ -106,4 +106,15 @@
     <string name="hub_set_dua_file">My recording</string>
     <string name="hub_set_dua_pick">Choose audio file</string>
     <string name="hub_set_pick_failed">Could not read that file</string>
+    <string name="hub_trips_subtitle">Last 30 days • %1$s km</string>
+    <string name="hub_trip_now_line">Now • %1$s • top %2$s</string>
+    <string name="hub_km_unit">km</string>
+    <string name="hub_kmh_unit">km/h</string>
+    <string name="hub_egp_unit">EGP</string>
+    <string name="hub_fuel_subtitle">%1$s so far</string>
+    <string name="hub_fuel_avg">EGP average</string>
+    <string name="hub_fuel_last_when">Last fill • %1$s</string>
+    <string name="hub_speedo_sec_unit">s</string>
+    <string name="hub_parked_saved">Parking spot saved</string>
+    <string name="hub_video_parked_pill">Playing because the car is parked</string>
 </resources>
