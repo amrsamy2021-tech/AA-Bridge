@@ -142,7 +142,7 @@ fun SpeedGauge(
             val r = this.size.minDimension / 2
             val ctr = center
             // Dial and bezel.
-            drawCircle(Brush.radialGradient(0f to Color(0xFF16222E), 0.6f to Color(0xFF070B10), 1f to Color(0xFF030508), ctr, r), r * 0.98f, ctr)
+            drawCircle(Brush.radialGradient(0f to Color(0xFF16222E), 0.6f to Color(0xFF070B10), 1f to Color(0xFF030508), center = ctr, radius = r), r * 0.98f, ctr)
             drawCircle(
                 Brush.sweepGradient(listOf(Color.White.copy(alpha = 0.22f), Color.White.copy(alpha = 0.04f), Color.White.copy(alpha = 0.16f), Color.White.copy(alpha = 0.03f), Color.White.copy(alpha = 0.22f)), ctr),
                 r * 0.98f, ctr, style = Stroke(r * 0.012f),
@@ -227,7 +227,7 @@ fun CompassDial(bearingDeg: Double, size: Dp, modifier: Modifier = Modifier) {
     Canvas(modifier.size(size).testTag("compass_dial")) {
         val r = this.size.minDimension / 2
         val ctr = center
-        drawCircle(Brush.radialGradient(0f to Color(0xFF16222E), 0.6f to Color(0xFF070B10), 1f to Color(0xFF030508), ctr, r), r * 0.98f, ctr)
+        drawCircle(Brush.radialGradient(0f to Color(0xFF16222E), 0.6f to Color(0xFF070B10), 1f to Color(0xFF030508), center = ctr, radius = r), r * 0.98f, ctr)
         drawCircle(Brush.sweepGradient(listOf(Color.White.copy(alpha = 0.22f), Color.White.copy(alpha = 0.04f), Color.White.copy(alpha = 0.22f)), ctr), r * 0.98f, ctr, style = Stroke(r * 0.015f))
         for (i in 0 until 72) {
             val ang = Math.toRadians(i * 5.0 - 90)
