@@ -39,6 +39,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.caraalink.hub.ui.LocalHubTicks
@@ -178,21 +179,22 @@ fun HubChip(icon: ImageVector, color: Color, modifier: Modifier = Modifier, size
 }
 
 /**
- * A dock/button chip whose glyph can be swapped without code: if `res/drawable-nodpi/hub_ic_<name>.png`
- * exists (Amr's own icons), it is drawn; otherwise the line icon [HubGlyph.fallback].
+ * A dock/button icon whose art can be swapped without code: if `res/drawable-nodpi/hub_ic_<name>.png` exists
+ * (Amr's own 3D icons, shipped), it is drawn on its own; otherwise the line icon in a glossy chip.
  */
 @Composable
 fun HubChip(glyph: HubGlyph, color: Color, modifier: Modifier = Modifier, size: Dp = 52.dp) {
     val ctx = LocalContext.current
     val res = remember(glyph) { glyphRes(ctx, glyph) }
-    HubChipFrame(color, modifier, size) {
-        if (res != 0) {
+    if (res != 0) {
+        // Amr's own icons are full 3D objects: drawn as they are, a little larger, without the colour chip.
+        Box(modifier.size(size), contentAlignment = Alignment.Center) {
             androidx.compose.foundation.Image(
-                androidx.compose.ui.res.painterResource(res), null, Modifier.size(size * 0.62f),
+                androidx.compose.ui.res.painterResource(res), null, Modifier.size(size * 1.15f).testTag("hub_ic_${glyph.key}"),
             )
-        } else {
-            HubIcon(glyph.fallback, tint = Color.White, size = size * 0.5f)
         }
+    } else {
+        HubChipFrame(color, modifier, size) { HubIcon(glyph.fallback, tint = Color.White, size = size * 0.5f) }
     }
 }
 
