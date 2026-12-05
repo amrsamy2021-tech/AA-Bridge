@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
@@ -32,14 +33,15 @@ import dev.caraalink.hub.core.HubServices
 import dev.caraalink.hub.core.PrayerTime
 import dev.caraalink.hub.ui.LocalHubSettings
 import dev.caraalink.hub.ui.rememberHubNow
-import dev.caraalink.hub.ui.theme.tightLine
 import dev.caraalink.hub.ui.theme.Hub
+import dev.caraalink.hub.ui.theme.HubGlass
 import dev.caraalink.hub.ui.theme.HubIcon
 import dev.caraalink.hub.ui.theme.HubIcons
 import dev.caraalink.hub.ui.theme.HubPrimaryButton
 import dev.caraalink.hub.ui.theme.localDigits
 import dev.caraalink.hub.ui.theme.numerals
 import dev.caraalink.hub.ui.theme.softShadow
+import dev.caraalink.hub.ui.theme.tightLine
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -84,27 +86,31 @@ fun HubOverlayBarContent(
         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp),
             modifier = Modifier.testTag("aa_bar_speed")) {
             Text(localDigits(speedKmh.roundToInt().toString()),
-                style = Hub.type.number.copy(fontSize = 38.sp, lineHeight = 40.sp).numerals(hot = over),
-                modifier = Modifier.tightLine(42.dp))
+                style = Hub.type.number.copy(fontSize = 40.sp, lineHeight = 42.sp, fontWeight = FontWeight.Bold).numerals(hot = over),
+                modifier = Modifier.tightLine(44.dp))
             Text(stringResource(R.string.hub_aa_kmh), style = Hub.type.label.copy(fontSize = 14.sp),
                 color = c.label, modifier = Modifier.padding(bottom = 4.dp))
         }
         Divider()
         Text(
-            now.format(DateTimeFormatter.ofPattern("h:mm", Locale.US)),
-            style = Hub.type.number.copy(fontSize = 34.sp, lineHeight = 36.sp, fontWeight = FontWeight.ExtraLight).numerals(),
-            modifier = Modifier.tightLine(31.dp),
+            // Same digit system as the rest of the Hub (Arabic-Indic unless the phone picks Latin).
+            localDigits(now.format(DateTimeFormatter.ofPattern("h:mm", Locale.US))),
+            style = Hub.type.number.copy(fontSize = 30.sp, lineHeight = 32.sp, fontWeight = FontWeight.SemiBold),
+            color = c.textStrong,
+            modifier = Modifier.tightLine(30.dp).testTag("aa_bar_clock"),
         )
         if (next != null) {
             Divider()
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            // Prayer chip: name + time in one run, e.g. "المغرب ٤:٥٧".
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.testTag("aa_bar_prayer")) {
                 HubIcon(HubIcons.Mosque, tint = c.accent2, size = 22.dp)
-                Text(prayerLabel(next.name), style = Hub.type.label.copy(fontSize = 16.sp), color = c.label)
-                Text(localDigits(next.at.format(DateTimeFormatter.ofPattern("h:mm", Locale.US))),
-                    style = Hub.type.label.copy(fontSize = 18.sp), color = c.accent2)
+                Text(prayerLabel(next.name) + " " + localDigits(next.at.format(DateTimeFormatter.ofPattern("h:mm", Locale.US))),
+                    style = Hub.type.label.copy(fontSize = 17.sp, fontWeight = FontWeight.SemiBold), color = c.text, maxLines = 1)
             }
         }
-        HomeButton(onHome, Modifier.height(60.dp), radius = 30.dp)
+        // Neutral glass, no accent glow: speed stays the loudest thing on the bar.
+        HomeButton(onHome, Modifier.heightIn(min = 58.dp).height(60.dp), radius = 30.dp, neutral = true)
     }
 }
 
@@ -132,7 +138,23 @@ private fun Divider() {
 
 /** Home around Android Auto: the theme's glossy AA tile with a house icon. */
 @Composable
-fun HomeButton(onClick: () -> Unit, modifier: Modifier = Modifier, radius: androidx.compose.ui.unit.Dp = 26.dp) {
+fun HomeButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    radius: androidx.compose.ui.unit.Dp = 26.dp,
+    neutral: Boolean = false,
+) {
+    if (neutral) {
+        HubGlass(modifier.testTag("aa_home"), onClick = onClick, radius = radius, contentAlignment = Alignment.Center) {
+            Row(Modifier.padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                HubIcon(HubIcons.Home, tint = Hub.colors.textStrong, size = 22.dp)
+                Text(stringResource(R.string.hub_aa_home), style = Hub.type.body.copy(fontWeight = FontWeight.Bold, fontSize = 19.sp),
+                    color = Hub.colors.textStrong)
+            }
+        }
+        return
+    }
     HubPrimaryButton(onClick, Hub.colors.aaTile, modifier.testTag("aa_home"), radius = radius) {
         HubIcon(HubIcons.Home, tint = Color.White, size = 24.dp)
         Text(stringResource(R.string.hub_aa_home), style = Hub.type.body.copy(fontWeight = FontWeight.Bold, fontSize = 20.sp),
