@@ -19,7 +19,6 @@
     <string name="hub_trip_line_cost">%1$s km • %2$s • avg %3$s • %4$s EGP</string>
     <string name="hub_trip_now">Now</string>
     <string name="hub_trip_current">Current trip</string>
-    <string name="hub_trip_max">Top %1$s</string>
     <string name="hub_trip_hours">%1$s h %2$s min</string>
     <string name="hub_trip_no_route">No route recorded</string>
 

@@ -16,7 +16,6 @@
     <string name="hub_trip_line_cost">%1$s كم • %2$s • متوسط %3$s • %4$s ج</string>
     <string name="hub_trip_now">دلوقتي</string>
     <string name="hub_trip_current">الرحلة الحالية</string>
-    <string name="hub_trip_max">أقصى %1$s</string>
     <string name="hub_trip_hours">%1$s س %2$s د</string>
     <string name="hub_trip_no_route">مفيش مسار متسجل</string>
 
