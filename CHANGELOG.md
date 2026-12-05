@@ -3,6 +3,7 @@
 ## 2.0.0-alpha1 (unreleased)
 
 ### WS2 — Home, Welcome, Waiting, Prayer
+- All numbers on the car screens use Western digits (0-9), Arabic UI included: `localDigits` now returns 0-9 and turns any system-localised digits back; `hubLocale()` / `Digits.latnLocale` give formatters Latin numbering.
 - Home laid out like the prototype: speed gauge with speed-alert chip, big clock, Gregorian and Hijri dates, next prayer with time left, trip strip (km, minutes, top speed, fuel cost), weather, qibla (next turn while navigating), dock of six tiles.
 - Welcome: logo circle with its intro animation (neutral steering-wheel mark unless you pick an image on the phone, `hub_welcome_logo`), good morning / good evening with your name, and the full travel dua (seven lines, shown one at a time) said through the phone's media audio (`hub_dua_voice`, `hub_dua_source`, optional trim `hub_dua_trim_start` / `hub_dua_trim_end` in ms). With a car clip picked on the phone (`hub_welcome_car`, an MP4) the logo moves up and your car turns on a turntable (forward loop); drag to turn it. Stays until you touch the screen, and goes to Home on its own once you drive faster than 10 km/h.
 - The Saudia travel-dua recording ships in the app and plays by default (`hub_dua_source` = `bundled`); text-to-speech or your own recording still override it.
