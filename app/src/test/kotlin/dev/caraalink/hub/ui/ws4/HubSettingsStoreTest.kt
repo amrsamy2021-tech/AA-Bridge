@@ -102,6 +102,31 @@ class HubSettingsStoreTest {
         store.setWaitingPhoto("/p/photo"); assertEquals("/p/photo", store.waitingPhoto())
     }
 
+    @Test fun adhanPerPrayerKeys() {
+        assertEquals(HubPhoneKeys.ADHAN_MENSHAWY, store.adhanVoice("fajr"))
+        assertEquals(HubPhoneKeys.ADHAN_REFAAT, store.adhanVoice("dhuhr"))
+        assertEquals(HubPhoneKeys.ADHAN_REFAAT, store.adhanVoice("asr"))
+        assertEquals(HubPhoneKeys.ADHAN_MENSHAWY, store.adhanVoice("maghrib"))
+        assertEquals(HubPhoneKeys.ADHAN_REFAAT, store.adhanVoice("isha"))
+        assertTrue(store.adhanDuaAfter())
+        assertEquals("", store.adhanFile(HubPhoneKeys.ADHAN_FILE_REFAAT))
+
+        store.setAdhanVoice("asr", HubPhoneKeys.ADHAN_BEEP)
+        store.setAdhanVoice("fajr", HubPhoneKeys.ADHAN_OFF)
+        store.setAdhanDuaAfter(false)
+        store.setAdhanFile(HubPhoneKeys.ADHAN_FILE_MENSHAWY, "/data/x/files/hub/adhan_menshawy")
+        // Exact strings WS2 reads.
+        assertEquals("beep", prefs.getString("hub_adhan_asr", null))
+        assertEquals("off", prefs.getString("hub_adhan_fajr", null))
+        assertFalse(prefs.getBoolean("hub_adhan_dua_after", true))
+        assertEquals("/data/x/files/hub/adhan_menshawy", prefs.getString("hub_adhan_file_menshawy", null))
+        store.setAdhanFile(HubPhoneKeys.ADHAN_FILE_MENSHAWY, null)
+        assertEquals("", prefs.getString("hub_adhan_file_menshawy", null))
+
+        prefs.edit().putString("hub_adhan_isha", "garbage").commit()
+        assertEquals(HubPhoneKeys.ADHAN_REFAAT, store.adhanVoice("isha"))
+    }
+
     @Test fun welcomeCarAndDuaTrim() {
         assertEquals("", store.welcomeCar())
         store.setWelcomeCar("/f/hub/welcome_car.mp4")

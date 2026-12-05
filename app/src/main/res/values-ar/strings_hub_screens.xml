@@ -116,4 +116,14 @@
     <string name="hub_set_dua_preview">اسمع المقطع</string>
     <string name="hub_set_dua_stop">وقّف</string>
     <string name="hub_set_dua_bundled">تسجيل السعودية</string>
+    <string name="hub_set_adhan_refaat">رفعت</string>
+    <string name="hub_set_adhan_menshawy">المنشاوي</string>
+    <string name="hub_set_adhan_beep">تنبيه</string>
+    <string name="hub_set_adhan_off">بدون</string>
+    <string name="hub_set_adhan_dua_after">دعاء الشعراوي بعد الأذان</string>
+    <string name="hub_set_adhan_advanced">متقدم: استخدم ملفاتي</string>
+    <string name="hub_set_adhan_file_refaat">أذان رفعت</string>
+    <string name="hub_set_adhan_file_menshawy">أذان المنشاوي</string>
+    <string name="hub_set_adhan_file_dua">دعاء الشعراوي</string>
+    <string name="hub_set_adhan_builtin">المدمج في التطبيق</string>
 </resources>

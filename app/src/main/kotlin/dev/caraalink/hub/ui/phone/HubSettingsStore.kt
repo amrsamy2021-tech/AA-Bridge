@@ -52,7 +52,24 @@ class HubSettingsStore(private val p: SharedPreferences) {
         p.edit().putLong(HubPhoneKeys.DUA_TRIM_START, s).putLong(HubPhoneKeys.DUA_TRIM_END, e).apply()
     }
 
+    // Adhan per prayer (PLAN 8 #9-10), keys agreed with WS2.
+    fun adhanVoice(prayer: String): String =
+        p.getString(HubPhoneKeys.ADHAN_PREFIX + prayer, null)?.takeIf { it in HubPhoneKeys.ADHAN_VOICES } ?: defaultAdhan(prayer)
+    fun setAdhanVoice(prayer: String, voice: String) {
+        require(prayer in HubPhoneKeys.ADHAN_PRAYERS && voice in HubPhoneKeys.ADHAN_VOICES)
+        p.edit().putString(HubPhoneKeys.ADHAN_PREFIX + prayer, voice).apply()
+    }
+    fun adhanDuaAfter(): Boolean = p.getBoolean(HubPhoneKeys.ADHAN_DUA_AFTER, true)
+    fun setAdhanDuaAfter(on: Boolean) = p.edit().putBoolean(HubPhoneKeys.ADHAN_DUA_AFTER, on).apply()
+    /** Own-file override for an adhan key ([HubPhoneKeys.ADHAN_FILE_REFAAT] etc.); empty = bundled. */
+    fun adhanFile(key: String): String = p.getString(key, null).orEmpty()
+    fun setAdhanFile(key: String, path: String?) = p.edit().putString(key, path.orEmpty()).apply()
+
     companion object {
+        /** Fajr and Maghrib default to Menshawy, the other prayers to Refaat. */
+        fun defaultAdhan(prayer: String): String =
+            if (prayer == "fajr" || prayer == "maghrib") HubPhoneKeys.ADHAN_MENSHAWY else HubPhoneKeys.ADHAN_REFAAT
+
         const val MAX_NAME = 24
         private const val MAX_BYTES = 80L * 1024 * 1024 // a 1080p 8 s turntable MP4 fits
 

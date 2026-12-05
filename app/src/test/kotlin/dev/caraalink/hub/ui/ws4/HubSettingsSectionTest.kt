@@ -16,6 +16,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
 import dev.caraalink.hub.core.HubSettings
+import dev.caraalink.hub.ui.phone.HubPhoneKeys
 import dev.caraalink.hub.ui.phone.HubSettingsSection
 import dev.caraalink.hub.ui.phone.HubSettingsStore
 import dev.caraalink.ui.theme.Dash
@@ -72,6 +73,31 @@ class HubSettingsSectionTest {
         compose.waitForIdle()
         assertFalse(HubSettings.read(prefs).hubEnabled)
         compose.onNodeWithTag("hubset_theme_preview").assertDoesNotExist()
+    }
+
+    @Test fun adhanPerPrayerIsSaved() {
+        store.setAdhan(true)
+        show()
+        compose.onNodeWithTag("hubset_adhan_fajr_beep").performScrollTo().performClick()
+        compose.onNodeWithTag("hubset_adhan_isha_off").performScrollTo().performClick()
+        compose.onNodeWithTag("hubset_adhan_dua_after").performScrollTo().performClick()
+        compose.waitForIdle()
+        assertEquals(HubPhoneKeys.ADHAN_BEEP, store.adhanVoice("fajr"))
+        assertEquals(HubPhoneKeys.ADHAN_OFF, store.adhanVoice("isha"))
+        assertEquals(HubPhoneKeys.ADHAN_MENSHAWY, store.adhanVoice("maghrib"))
+        assertFalse(store.adhanDuaAfter())
+        compose.onNodeWithTag("hubset_adhan_isha_play").assertDoesNotExist()
+        compose.onNodeWithTag("hubset_adhan_refaat_pick").assertDoesNotExist()
+        compose.onNodeWithTag("hubset_adhan_advanced").performScrollTo().performClick()
+        compose.onNodeWithTag("hubset_adhan_refaat_pick").assertExists()
+    }
+
+    @Test fun phoneAdhanGolden() {
+        store.setAdhan(true)
+        show()
+        compose.onNodeWithTag("hubset_adhan_maghrib_off").performScrollTo()
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("src/test/screenshots/ws4_phone_adhan.png")
     }
 
     @Test fun phoneSettingsGolden() {

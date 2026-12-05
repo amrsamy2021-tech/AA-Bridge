@@ -125,4 +125,14 @@
     <string name="hub_set_dua_preview">Play the clip</string>
     <string name="hub_set_dua_stop">Stop</string>
     <string name="hub_set_dua_bundled">Saudia (built in)</string>
+    <string name="hub_set_adhan_refaat">Refaat</string>
+    <string name="hub_set_adhan_menshawy">Menshawy</string>
+    <string name="hub_set_adhan_beep">Beep</string>
+    <string name="hub_set_adhan_off">Off</string>
+    <string name="hub_set_adhan_dua_after">Sharawi\'s dua after the adhan</string>
+    <string name="hub_set_adhan_advanced">Advanced: use my own files</string>
+    <string name="hub_set_adhan_file_refaat">Refaat adhan</string>
+    <string name="hub_set_adhan_file_menshawy">Menshawy adhan</string>
+    <string name="hub_set_adhan_file_dua">Sharawi dua</string>
+    <string name="hub_set_adhan_builtin">Built in</string>
 </resources>

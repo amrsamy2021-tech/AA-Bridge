@@ -4,7 +4,9 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.BitmapFactory
 import android.media.MediaMetadataRetriever
+import android.media.AudioManager
 import android.media.MediaPlayer
+import android.media.ToneGenerator
 import android.net.Uri
 import android.provider.Settings
 import android.widget.Toast
@@ -144,6 +146,7 @@ fun HubSettingsSection(store: HubSettingsStore? = null) {
     }
     Group {
         SwitchRow(stringResource(R.string.hub_set_adhan), null, v.adhanEnabled, "hubset_adhan") { on -> update { s.setAdhan(on) } }
+        if (v.adhanEnabled) AdhanSettings(s)
         Divider()
         StepperRow(
             stringResource(R.string.hub_set_hijri), signed(v.hijriOffsetDays), "hubset_hijri",
@@ -258,6 +261,156 @@ private fun PreviewRow(path: String, startMs: Long, endMs: Long) {
                 }.getOrElse { failed(context); null }
             }
         }
+    }
+}
+
+private val PRAYER_NAMES = mapOf(
+    "fajr" to R.string.hub_prayer_fajr, "dhuhr" to R.string.hub_prayer_dhuhr, "asr" to R.string.hub_prayer_asr,
+    "maghrib" to R.string.hub_prayer_maghrib, "isha" to R.string.hub_prayer_isha,
+)
+private val VOICE_NAMES = mapOf(
+    HubPhoneKeys.ADHAN_REFAAT to R.string.hub_set_adhan_refaat, HubPhoneKeys.ADHAN_MENSHAWY to R.string.hub_set_adhan_menshawy,
+    HubPhoneKeys.ADHAN_BEEP to R.string.hub_set_adhan_beep, HubPhoneKeys.ADHAN_OFF to R.string.hub_set_adhan_off,
+)
+
+/**
+ * Adhan per prayer (PLAN 8 #9-10): a voice for each prayer with a play button, the Sharawi dua after the adhan,
+ * and under "Advanced" an own recording for each bundled voice (empty = the bundled res/raw file).
+ */
+@Composable
+private fun AdhanSettings(s: HubSettingsStore) {
+    val context = LocalContext.current
+    val preview = remember { SoundPreview(context.applicationContext) }
+    DisposableEffect(Unit) { onDispose { preview.stop() } }
+    fun play(id: String, voice: String) {
+        when (voice) {
+            HubPhoneKeys.ADHAN_REFAAT -> preview.toggle(id, s.adhanFile(HubPhoneKeys.ADHAN_FILE_REFAAT), HubPhoneKeys.RAW_ADHAN_REFAAT)
+            HubPhoneKeys.ADHAN_MENSHAWY -> preview.toggle(id, s.adhanFile(HubPhoneKeys.ADHAN_FILE_MENSHAWY), HubPhoneKeys.RAW_ADHAN_MENSHAWY)
+            HubPhoneKeys.ADHAN_BEEP -> preview.beep()
+        }
+    }
+
+    HubPhoneKeys.ADHAN_PRAYERS.forEach { prayer ->
+        var voice by remember { mutableStateOf(s.adhanVoice(prayer)) }
+        val id = "adhan_$prayer"
+        Row(
+            Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(stringResource(PRAYER_NAMES.getValue(prayer)), color = Dash.Text, fontSize = 16.sp, modifier = Modifier.weight(1f))
+            if (voice != HubPhoneKeys.ADHAN_OFF) {
+                RoundButton(if (preview.playing == id) "■" else "▶", "hubset_${id}_play") { play(id, voice) }
+            }
+        }
+        Row(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            HubPhoneKeys.ADHAN_VOICES.forEach { option ->
+                Chip(stringResource(VOICE_NAMES.getValue(option)), voice == option, "hubset_${id}_$option", Modifier.weight(1f)) {
+                    s.setAdhanVoice(prayer, option); voice = option
+                    if (preview.playing == id) preview.stop()
+                }
+            }
+        }
+    }
+    Divider()
+    var duaAfter by remember { mutableStateOf(s.adhanDuaAfter()) }
+    Row64 {
+        Text(stringResource(R.string.hub_set_adhan_dua_after), color = Dash.Text, fontSize = 16.sp, modifier = Modifier.weight(1f))
+        if (duaAfter) {
+            RoundButton(if (preview.playing == "adhan_dua") "■" else "▶", "hubset_adhan_dua_play") {
+                preview.toggle("adhan_dua", s.adhanFile(HubPhoneKeys.ADHAN_DUA_FILE), HubPhoneKeys.RAW_ADHAN_DUA)
+            }
+            Spacer(Modifier.width(8.dp))
+        }
+        Switch(checked = duaAfter, onCheckedChange = { on -> s.setAdhanDuaAfter(on); duaAfter = on }, modifier = Modifier.testTag("hubset_adhan_dua_after"))
+    }
+    Divider()
+    var advanced by remember { mutableStateOf(listOf(HubPhoneKeys.ADHAN_FILE_REFAAT, HubPhoneKeys.ADHAN_FILE_MENSHAWY, HubPhoneKeys.ADHAN_DUA_FILE).any { s.adhanFile(it).isNotEmpty() }) }
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable { advanced = !advanced }.padding(horizontal = 16.dp).testTag("hubset_adhan_advanced"),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(stringResource(R.string.hub_set_adhan_advanced), color = Dash.Muted, fontSize = 14.sp, modifier = Modifier.weight(1f))
+        Text(if (advanced) "▴" else "▾", color = Dash.Muted, fontSize = 16.sp)
+    }
+    if (advanced) {
+        listOf(
+            Triple(HubPhoneKeys.ADHAN_FILE_REFAAT, HubPhoneKeys.FILE_ADHAN_REFAAT, R.string.hub_set_adhan_file_refaat),
+            Triple(HubPhoneKeys.ADHAN_FILE_MENSHAWY, HubPhoneKeys.FILE_ADHAN_MENSHAWY, R.string.hub_set_adhan_file_menshawy),
+            Triple(HubPhoneKeys.ADHAN_DUA_FILE, HubPhoneKeys.FILE_ADHAN_DUA, R.string.hub_set_adhan_file_dua),
+        ).forEach { (key, fileName, label) ->
+            AudioFileRow(stringResource(label), s.adhanFile(key), fileName, "hubset_${fileName}") { path ->
+                s.setAdhanFile(key, path); preview.stop()
+            }
+        }
+    }
+}
+
+/** Own recording that replaces a bundled one: shows "built in" or the picked file, with pick and remove. */
+@Composable
+private fun AudioFileRow(label: String, initialPath: String, fileName: String, tag: String, save: (String?) -> Unit) {
+    val context = LocalContext.current
+    var path by remember { mutableStateOf(initialPath) }
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+        if (uri != null) {
+            val copied = HubSettingsStore.copyIn(context, uri, fileName)
+            if (copied == null) failed(context) else { save(copied); path = copied }
+        }
+    }
+    Row64 {
+        Column(Modifier.weight(1f)) {
+            Text(label, color = Dash.Text, fontSize = 15.sp)
+            Text(
+                if (path.isEmpty()) stringResource(R.string.hub_set_adhan_builtin) else stringResource(R.string.hub_set_dua_file),
+                color = Dash.Muted, fontSize = 13.sp,
+            )
+        }
+        if (path.isNotEmpty()) {
+            TextButton(onClick = { HubSettingsStore.deleteCopy(context, fileName); save(null); path = "" },
+                modifier = Modifier.testTag("${tag}_clear")) { Text(stringResource(R.string.hub_set_photo_clear), color = Dash.Amber) }
+        }
+        TextButton(onClick = { pick.launch("audio/*") }, modifier = Modifier.testTag("${tag}_pick")) {
+            Text(stringResource(R.string.hub_set_dua_pick), color = Dash.Teal, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+/** One sound at a time for the settings play buttons: an own file if set, else the bundled raw resource by name. */
+private class SoundPreview(private val context: Context) {
+    var playing by mutableStateOf<String?>(null)
+        private set
+    private var player: MediaPlayer? = null
+
+    fun toggle(id: String, filePath: String, rawName: String) {
+        val wasThis = playing == id
+        stop()
+        if (wasThis) return
+        player = runCatching {
+            if (filePath.isNotEmpty() && File(filePath).exists()) {
+                MediaPlayer().apply { setDataSource(filePath); prepare() }
+            } else {
+                @Suppress("DiscouragedApi")
+                val res = context.resources.getIdentifier(rawName, "raw", context.packageName)
+                check(res != 0) { "missing $rawName" }
+                checkNotNull(MediaPlayer.create(context, res))
+            }
+        }.getOrElse { failed(context); null }?.apply {
+            setOnCompletionListener { stop() }
+            start()
+        }
+        if (player != null) playing = id
+    }
+
+    fun beep() {
+        stop()
+        runCatching {
+            val tone = ToneGenerator(AudioManager.STREAM_MUSIC, 90)
+            tone.startTone(ToneGenerator.TONE_PROP_BEEP2, 700)
+            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ tone.release() }, 900)
+        }
+    }
+
+    fun stop() {
+        player?.release(); player = null; playing = null
     }
 }
 
