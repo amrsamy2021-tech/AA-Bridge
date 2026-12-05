@@ -2,6 +2,11 @@
 
 ## 2.0.0-alpha1 (unreleased)
 
+### Hub theme — "Night cockpit" (PLAN §9)
+- Layered background (light pools, faint dot grid), glass panels with gradient rim and deep shadow, active "hot" panels with a coloured glow.
+- Cairo Light / ExtraLight numerals with a gradient fill; one line-icon set (no emoji); glossy icon chips whose glyphs can be swapped for PNGs (`hub_ic_<name>`).
+- Instrument speed gauge (ticks, labels, glowing arc, limit tick, startup sweep once per link-up), compass dial, glossy primary button with a slow sheen, breathing live dot. Reduced-motion setting respected.
+
 ### WS0 — Foundation
 - New app id `io.github.amrsamy.aabridgeplus` and name "AA Bridge+", so it installs beside AA Bridge. Updates come from `amrsamy2021-tech/AA-Bridge`.
 - Car Hub on the car screen: shown when the phone connects (Settings → Car Hub), car HOME opens Hub Home, car BACK goes back, the Android Auto tile opens AA. Android Auto keeps running behind the Hub.
