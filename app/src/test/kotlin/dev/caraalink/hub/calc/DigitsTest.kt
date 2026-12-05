@@ -11,6 +11,7 @@ class DigitsTest {
         assertEquals("47.3", Digits.latinDigits("٤٧٫٣"))
         assertEquals("1,290 كم", Digits.latinDigits("١٬٢٩٠ كم"))
         assertEquals("300 م", Digits.latinDigits("۳۰۰ م"))
+        assertEquals("بعد 23 د · 4:57 م", Digits.latinDigits("بعد ٢٣ د · ٤:٥٧ م"))
         val plain = "72 كم/س"
         assertSame(plain, Digits.latinDigits(plain))
     }
