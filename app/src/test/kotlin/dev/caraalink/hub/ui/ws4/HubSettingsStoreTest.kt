@@ -132,6 +132,11 @@ class HubSettingsStoreTest {
         store.setSpeedoStyle(SpeedoStyle.HUD)
         assertEquals("hud", prefs.getString("hub_speedo_style", null))
         assertEquals(SpeedoStyle.HUD, store.speedoStyle())
+        assertEquals(0.75f, store.gaugeNightDim(), 0f)
+        store.setGaugeNightDim(0.9f)
+        assertEquals(0.9f, prefs.getFloat("hub_gauge_night_dim", 0f), 1e-6f)
+        store.setGaugeNightDim(0f)
+        assertEquals(0.4f, store.gaugeNightDim(), 0f)
     }
 
     @Test fun adhanPerPrayerKeys() {

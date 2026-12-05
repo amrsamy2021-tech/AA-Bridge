@@ -6,6 +6,7 @@ import android.net.Uri
 import dev.caraalink.hub.core.HubSettings
 import dev.caraalink.hub.ui.fuel.FuelGrade
 import dev.caraalink.hub.ui.fuel.Refuel
+import dev.caraalink.hub.ui.speedo.GaugeNight
 import dev.caraalink.hub.ui.speedo.SpeedoStyle
 import java.io.File
 import java.util.Locale
@@ -58,6 +59,10 @@ class HubSettingsStore(private val p: SharedPreferences) {
     // Big speedometer style (PLAN 8 #12).
     fun speedoStyle(): SpeedoStyle = SpeedoStyle.of(p.getString(SpeedoStyle.PREF, null))
     fun setSpeedoStyle(style: SpeedoStyle) = p.edit().putString(SpeedoStyle.PREF, style.key).apply()
+
+    /** Face brightness from Maghrib to Fajr (0.4..1 in 0.05 steps, default 0.75; 1 = never dim). */
+    fun gaugeNightDim(): Float = GaugeNight.clamp(p.getFloat(GaugeNight.PREF, GaugeNight.DEFAULT))
+    fun setGaugeNightDim(v: Float) = p.edit().putFloat(GaugeNight.PREF, GaugeNight.clamp(v)).apply()
 
     // Fuel grades (PLAN 8 #11): price per litre of 92 and 95.
     fun fuelPrice(g: FuelGrade): Float = Refuel.price(p, g)

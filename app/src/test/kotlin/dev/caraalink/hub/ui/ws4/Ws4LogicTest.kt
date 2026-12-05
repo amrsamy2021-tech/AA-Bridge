@@ -8,7 +8,11 @@ import dev.caraalink.hub.ui.fuel.FuelStats
 import dev.caraalink.hub.ui.fuel.Refuel
 import dev.caraalink.hub.ui.fuel.RefuelDraft
 import dev.caraalink.hub.ui.maint.MaintStatus
+import dev.caraalink.hub.core.PrayerDay
+import dev.caraalink.hub.core.PrayerName
+import dev.caraalink.hub.core.PrayerTime
 import dev.caraalink.hub.ui.speedo.FaceGeometry
+import dev.caraalink.hub.ui.speedo.GaugeNight
 import dev.caraalink.hub.ui.speedo.SpeedoStyle
 import dev.caraalink.hub.ui.speedo.ZeroToHundred
 import dev.caraalink.hub.ui.trips.LatLon
@@ -194,5 +198,23 @@ class Ws4LogicTest {
         assertEquals(130f, FaceGeometry.angle(160f, FaceGeometry.RACE_SPAN), 1e-4f)
         assertEquals(0f, FaceGeometry.angle(80f, FaceGeometry.LUX_SPAN), 1e-4f)
         assertEquals(119f, FaceGeometry.angle(250f, FaceGeometry.HUD_SPAN), 1e-4f) // clamped
+    }
+
+    @Test fun facesDimFromMaghribToFajr() {
+        val zone = ZoneId.of("Africa/Cairo")
+        val at = { h: Int, m: Int -> ZonedDateTime.of(2026, 12, 5, h, m, 0, 0, zone) }
+        val day = PrayerDay(
+            at(0, 0).toLocalDate(),
+            listOf(PrayerTime(PrayerName.FAJR, at(5, 10)), PrayerTime(PrayerName.DHUHR, at(11, 50)), PrayerTime(PrayerName.MAGHRIB, at(16, 58))),
+            135.4, "",
+        )
+        assertEquals(1f, GaugeNight.brightness(day, at(12, 0), 0.75f), 0f)
+        assertEquals(0.75f, GaugeNight.brightness(day, at(16, 58), 0.75f), 0f)
+        assertEquals(0.75f, GaugeNight.brightness(day, at(23, 0), 0.75f), 0f)
+        assertEquals(0.75f, GaugeNight.brightness(day, at(4, 0), 0.75f), 0f)
+        assertEquals(1f, GaugeNight.brightness(day, at(5, 10), 0.75f), 0f)
+        assertEquals(1f, GaugeNight.brightness(null, at(23, 0), 0.75f), 0f) // no prayer times yet: never dim
+        assertEquals(0.4f, GaugeNight.clamp(0.1f), 0f)
+        assertEquals(0.8f, GaugeNight.clamp(0.79f), 1e-6f)
     }
 }

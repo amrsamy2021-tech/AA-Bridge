@@ -153,4 +153,5 @@
     <string name="hub_set_speedo_race">سباق</string>
     <string name="hub_set_speedo_lux">فخم</string>
     <string name="hub_set_speedo_hud">HUD</string>
+    <string name="hub_set_gauge_night">إضاءة العداد بعد المغرب</string>
 </resources>

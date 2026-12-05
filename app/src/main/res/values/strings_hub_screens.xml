@@ -162,4 +162,5 @@
     <string name="hub_set_speedo_race">Race</string>
     <string name="hub_set_speedo_lux">Luxury</string>
     <string name="hub_set_speedo_hud">HUD</string>
+    <string name="hub_set_gauge_night">Dial brightness after Maghrib</string>
 </resources>

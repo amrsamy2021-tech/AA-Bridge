@@ -4,6 +4,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -38,6 +39,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.caraalink.R
+import dev.caraalink.hub.core.PrayerDay
+import dev.caraalink.hub.core.PrayerName
+import java.time.ZonedDateTime
 import dev.caraalink.hub.ui.LocalHubTicks
 import dev.caraalink.hub.ui.theme.GaugeIntro
 import dev.caraalink.hub.ui.theme.Hub
@@ -60,6 +64,27 @@ enum class SpeedoStyle(val key: String) {
     }
 }
 
+/**
+ * Night dimming of the photoreal faces (PLAN 8 #13): from Maghrib until Fajr the face is shown at
+ * `hub_gauge_night_dim` brightness (0.4..1, default 0.75; 1 = never dim).
+ */
+object GaugeNight {
+    const val PREF = "hub_gauge_night_dim"
+    const val DEFAULT = 0.75f
+    const val MIN = 0.4f
+
+    fun clamp(v: Float): Float = (Math.round(v * 20f) / 20f).coerceIn(MIN, 1f)
+
+    fun isNight(day: PrayerDay?, now: ZonedDateTime): Boolean {
+        val times = day?.times ?: return false
+        val fajr = times.firstOrNull { it.name == PrayerName.FAJR }?.at ?: return false
+        val maghrib = times.firstOrNull { it.name == PrayerName.MAGHRIB }?.at ?: return false
+        return !now.isBefore(maghrib) || now.isBefore(fajr)
+    }
+
+    fun brightness(day: PrayerDay?, now: ZonedDateTime, setting: Float): Float = if (isNight(day, now)) clamp(setting) else 1f
+}
+
 /** Geometry of the photoreal faces, on a 1000-unit square, angles clockwise from 12 o'clock. */
 internal object FaceGeometry {
     const val MAX_KMH = 160f
@@ -76,7 +101,10 @@ internal object FaceGeometry {
  * (res/drawable-nodpi/hub_gauge_*.jpg) with the speed drawn live on top. All sweep 0 → 160 → speed on first show.
  */
 @Composable
-fun StyledSpeedGauge(style: SpeedoStyle, speedKmh: Float, limitKmh: Int, size: Dp, modifier: Modifier = Modifier, intro: Boolean = false) {
+fun StyledSpeedGauge(
+    style: SpeedoStyle, speedKmh: Float, limitKmh: Int, size: Dp, modifier: Modifier = Modifier, intro: Boolean = false,
+    faceBrightness: Float = 1f,
+) {
     if (style == SpeedoStyle.COCKPIT) {
         SpeedGauge(speedKmh, limitKmh, size, modifier, intro = intro)
         return
@@ -89,6 +117,9 @@ fun StyledSpeedGauge(style: SpeedoStyle, speedKmh: Float, limitKmh: Int, size: D
     }
     Box(modifier.size(size).testTag("speed_gauge_${style.key}"), contentAlignment = Alignment.Center) {
         Image(painterResource(face), null, Modifier.fillMaxSize().clip(CircleShape), contentScale = ContentScale.Crop)
+        // HUD face sits at 50 % under its arc (PLAN 8 #13); every face also dims at night.
+        val faceDim = 1f - faceBrightness.coerceIn(0.2f, 1f) * (if (style == SpeedoStyle.HUD) 0.5f else 1f)
+        if (faceDim > 0f) Box(Modifier.fillMaxSize().clip(CircleShape).background(Color.Black.copy(alpha = faceDim)).testTag("speed_gauge_dim"))
         Canvas(Modifier.fillMaxSize()) {
             val u = this.size.minDimension / 1000f
             when (style) {
@@ -141,23 +172,21 @@ private fun CentreReadout(kmh: String, size: Dp, numberSize: Float, offsetY: Flo
     }
 }
 
-/** Lux: digital speed in a small pill below the hub. */
+/** Lux: digital speed in a pill below the hub, 260×120 units, numerals 96 units (PLAN 8 #13). */
 @Composable
 private fun LuxPill(kmh: String, size: Dp) {
-    val s = size.value
-    Column(Modifier.offset(y = (s * 0.17f).dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(
-            Modifier.size(width = (s * 0.16f).dp, height = (s * 0.075f).dp).clip(CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
+    val s = size.value / 1000f
+    Column(Modifier.offset(y = (s * 190f).dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.size(width = (s * 260f).dp, height = (s * 120f).dp), contentAlignment = Alignment.Center) {
             Canvas(Modifier.fillMaxSize()) {
-                drawRoundRect(Color(0xFF0B0E12).copy(alpha = 0.85f), cornerRadius = CornerRadius(this.size.height / 2))
-                drawRoundRect(Color.White.copy(alpha = 0.22f), cornerRadius = CornerRadius(this.size.height / 2), style = Stroke(1.dp.toPx()))
+                val cr = CornerRadius(this.size.height / 2)
+                drawRoundRect(Color(0xFF07090C).copy(alpha = 0.9f), cornerRadius = cr)
+                drawRoundRect(Color.White.copy(alpha = 0.22f), cornerRadius = cr, style = Stroke(1.5.dp.toPx()))
             }
-            Text(kmh, style = TextStyle(fontSize = (s * 0.042f).sp, fontWeight = FontWeight.Light, color = Color.White),
-                modifier = Modifier.tightLine((s * 0.05f).dp).testTag("speed_gauge_value"))
+            Text(kmh, style = TextStyle(fontSize = (s * 96f).sp, fontWeight = FontWeight.Normal, color = Color.White),
+                modifier = Modifier.tightLine((s * 110f).dp).testTag("speed_gauge_value"))
         }
-        Text("km/h", style = TextStyle(fontSize = (s * 0.022f).sp, color = Color(0xFF9AA4AE)))
+        Text("km/h", style = TextStyle(fontSize = (s * 26f).sp, color = Color(0xFF9AA4AE)))
     }
 }
 
@@ -176,8 +205,11 @@ private fun DrawScope.arc(color: Brush, r: Float, from: Float, to: Float, width:
 private fun DrawScope.arc(color: Color, r: Float, from: Float, to: Float, width: Float, u: Float, cap: StrokeCap = StrokeCap.Butt) =
     arc(Brush.linearGradient(listOf(color, color)), r, from, to, width, u, cap)
 
-private fun DrawScope.limitTick(limit: Int, span: Float, rIn: Float, rOut: Float, color: Color, u: Float) {
+private fun DrawScope.limitTick(limit: Int, span: Float, rIn: Float, rOut: Float, color: Color, u: Float, glow: Boolean = false) {
     val a = FaceGeometry.angle(limit.toFloat(), span)
+    if (glow) for (k in 4 downTo 1) {
+        drawLine(color.copy(alpha = 0.10f), polar(rIn, a, u, center), polar(rOut, a, u, center), (10f + k * 9f) * u, StrokeCap.Round)
+    }
     drawLine(color.copy(alpha = 0.35f), polar(rIn, a, u, center), polar(rOut, a, u, center), 12f * u, StrokeCap.Round)
     drawLine(color, polar(rIn, a, u, center), polar(rOut, a, u, center), 5f * u, StrokeCap.Round)
 }
@@ -189,7 +221,7 @@ private fun DrawScope.race(kmh: Float, limit: Int, u: Float) {
     arc(Color.Black.copy(alpha = 0.80f), 342f, a, span, 64f, u)
     // A little glow on the lit part so it reads as LEDs that are on.
     arc(Color(0xFF7CFF6B).copy(alpha = 0.10f), 342f, -span, a, 70f, u)
-    limitTick(limit, span, 300f, 384f, Color.White, u)
+    limitTick(limit, span, 300f, 384f, Color(0xFFFF3B3B), u, glow = true)
 }
 
 /** Lux: amber glow trail (r 352), red-tipped needle, hub r 60. */
@@ -215,8 +247,9 @@ private fun DrawScope.hud(kmh: Float, limit: Int, u: Float) {
     val span = FaceGeometry.HUD_SPAN
     val a = FaceGeometry.angle(kmh, span)
     val cyan = Color(0xFF38D9F5)
-    for (k in 5 downTo 1) arc(cyan.copy(alpha = 0.06f), 392f, -span, a, 8f + k * 10f, u)
-    arc(Brush.sweepGradient(listOf(cyan, Color(0xFFB6F4FF), cyan)), 392f, -span, a, 8f, u, StrokeCap.Round)
+    for (k in 6 downTo 1) arc(cyan.copy(alpha = 0.09f), 392f, -span, a, 10f + k * 11f, u, StrokeCap.Round)
+    arc(cyan, 392f, -span, a, 16f, u, StrokeCap.Round)
+    arc(Color.White, 392f, -span, a, 7f, u, StrokeCap.Round)
     // Bright head at the current speed.
     val head = polar(392f, a, u, center)
     drawCircle(Color.White.copy(alpha = 0.25f), 18f * u, head)

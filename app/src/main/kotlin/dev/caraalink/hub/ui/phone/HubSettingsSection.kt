@@ -511,6 +511,12 @@ private fun SpeedoStylePicker(s: HubSettingsStore, theme: Int, limit: Int) {
             }
         }
     }
+    var night by remember { mutableStateOf(s.gaugeNightDim()) }
+    StepperRow(
+        stringResource(R.string.hub_set_gauge_night), String.format(Locale.US, "%d%%", Math.round(night * 100)), "hubset_gauge_night",
+        onMinus = { s.setGaugeNightDim(night - 0.05f); night = s.gaugeNightDim() },
+        onPlus = { s.setGaugeNightDim(night + 0.05f); night = s.gaugeNightDim() },
+    )
 }
 
 private fun failed(context: Context) =

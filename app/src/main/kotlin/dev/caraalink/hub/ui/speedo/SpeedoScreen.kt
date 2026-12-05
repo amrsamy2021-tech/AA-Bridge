@@ -47,6 +47,7 @@ import dev.caraalink.hub.ui.theme.localDigits
 import dev.caraalink.hub.ui.trips.ScreenHeader
 import dev.caraalink.hub.ui.trips.km
 import dev.caraalink.hub.ui.trips.whole
+import java.time.ZonedDateTime
 import java.util.Locale
 
 /** Big GPS speedometer: top speed, speed-limit alert with +/-, best 0-100 time, this drive's numbers. */
@@ -63,6 +64,10 @@ fun SpeedoScreen(nav: HubNavigator) {
     val timer = remember { ZeroToHundred() }
     var running by remember { mutableStateOf(false) }
     var style by remember { mutableStateOf(SpeedoStyle.of(prefs.getString(SpeedoStyle.PREF, null))) }
+    val prayerDay by HubServices.prayer.today.collectAsState()
+    val faceBrightness = GaugeNight.brightness(
+        prayerDay, ZonedDateTime.now(clock), prefs.getFloat(GaugeNight.PREF, GaugeNight.DEFAULT),
+    )
 
     LaunchedEffect(drive.speedKmh) {
         timer.feed(drive.speedKmh, clock.millis())?.let { ms ->
@@ -89,7 +94,7 @@ fun SpeedoScreen(nav: HubNavigator) {
                     style = style.next()
                     prefs.edit().putString(SpeedoStyle.PREF, style.key).apply()
                 }.testTag("speedo_gauge")) {
-                    StyledSpeedGauge(style, drive.speedKmh, limit, 500.dp, intro = true)
+                    StyledSpeedGauge(style, drive.speedKmh, limit, 500.dp, intro = true, faceBrightness = faceBrightness)
                 }
             }
             Column(Modifier.width(330.dp).padding(bottom = 40.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
