@@ -1,0 +1,163 @@
+package dev.caraalink.hub.ui.ws2
+
+import android.app.Application
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.hasAnyDescendant
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.preference.PreferenceManager
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.caraalink.hub.calc.Ws2Prefs
+import dev.caraalink.hub.core.HubBackStack
+import dev.caraalink.hub.core.HubScreen
+import dev.caraalink.hub.core.HubServices
+import dev.caraalink.hub.core.HubSettings
+import dev.caraalink.hub.core.fakes.HubFakes
+import dev.caraalink.hub.ui.HubRoot
+import dev.caraalink.hub.ui.theme.HubDimens
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** C-4, C-5, C-6 and touch targets for the WS2 screens. */
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], application = Application::class, qualifiers = "ar-w1280dp-h720dp-land-mdpi")
+class Ws2ScreensTest {
+    @get:Rule val compose = createComposeRule()
+    private val fakes = HubFakes.fixed()
+    private val settings = HubSettings.Values(ownerName = "عمرو")
+
+    @Before fun setUp() {
+        HubServices.installFakes(fakes)
+        // No text-to-speech in unit tests: Welcome paces the dua with its own timer.
+        PreferenceManager.getDefaultSharedPreferences(ApplicationProvider.getApplicationContext())
+            .edit().putBoolean(Ws2Prefs.DUA_VOICE, false).commit()
+    }
+
+    private fun render(nav: HubBackStack, ticking: Boolean = false) {
+        compose.setContent { HubRoot(nav, settings = settings, clock = fakes.clock, ticking = ticking) }
+        compose.waitForIdle()
+    }
+
+    // C-5: owner name in the greeting; Home after the dua (~8.5 s), not before.
+    @Test fun welcomeGreetsOwnerAndMovesHomeAfterDua() {
+        compose.mainClock.autoAdvance = false
+        val nav = HubBackStack(HubScreen.WELCOME)
+        render(nav, ticking = true)
+        compose.mainClock.advanceTimeBy(100)
+        compose.onNodeWithTag("welcome_greeting", useUnmergedTree = true).assertTextContains("مساء الخير يا عمرو")
+        compose.mainClock.advanceTimeBy(4_000)
+        assertEquals(HubScreen.WELCOME, nav.current.value)
+        compose.mainClock.advanceTimeBy(5_000)
+        assertEquals(HubScreen.HOME, nav.current.value)
+    }
+
+    @Test fun welcomeTapGoesHome() {
+        val nav = HubBackStack(HubScreen.WELCOME)
+        render(nav)
+        compose.onNodeWithTag("hub_welcome").performClick()
+        compose.waitForIdle()
+        assertEquals(HubScreen.HOME, nav.current.value)
+        assertEquals(listOf(HubScreen.HOME), nav.screens)
+    }
+
+    @Test fun welcomeShowsNeutralLogoWithoutPickedImage() {
+        render(HubBackStack(HubScreen.WELCOME))
+        compose.onNodeWithTag("welcome_neutral_logo", useUnmergedTree = true).assertExists()
+    }
+
+    // C-6: each tile opens its screen; BACK returns Home.
+    @Test fun everyTileOpensItsScreenAndBackReturns() {
+        val tiles = mapOf(
+            "tile_trips" to HubScreen.TRIPS, "tile_prayer" to HubScreen.PRAYER, "tile_video" to HubScreen.VIDEO,
+            "tile_maint" to HubScreen.MAINT, "tile_fuel" to HubScreen.FUEL,
+            "home_speed" to HubScreen.SPEEDO, "home_next_prayer" to HubScreen.PRAYER, "home_qibla" to HubScreen.PRAYER,
+        )
+        fakes.nav.set(null)
+        val nav = HubBackStack()
+        render(nav)
+        for ((tag, screen) in tiles) {
+            compose.onNodeWithTag(tag).performClick()
+            compose.waitForIdle()
+            assertEquals(tag, screen, nav.current.value)
+            assertTrue(nav.back())
+            compose.waitForIdle()
+            assertEquals(HubScreen.HOME, nav.current.value)
+        }
+    }
+
+    @Test fun prayerBackButtonReturnsHome() {
+        val nav = HubBackStack()
+        render(nav)
+        nav.go(HubScreen.PRAYER)
+        compose.waitForIdle()
+        compose.onNodeWithTag("hub_back").performClick()
+        compose.waitForIdle()
+        assertEquals(HubScreen.HOME, nav.current.value)
+    }
+
+    @Test fun navStepReplacesQiblaWhileNavigating() {
+        render(HubBackStack())
+        compose.onNodeWithTag("home_nav").assertExists()
+        compose.onNodeWithTag("home_qibla").assertDoesNotExist()
+        fakes.nav.set(null)
+        compose.waitForIdle()
+        compose.onNodeWithTag("home_qibla").assertExists()
+    }
+
+    @Test fun prayerScreenHighlightsNextAndTogglesAdhan() {
+        val nav = HubBackStack(HubScreen.PRAYER)
+        render(nav)
+        compose.onNode(hasTestTag("prayer_next") and hasAnyDescendant(hasText("المغرب")), useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag("adhan_toggle").performClick()
+        compose.waitForIdle()
+        val prefs = PreferenceManager.getDefaultSharedPreferences(ApplicationProvider.getApplicationContext<Application>())
+        assertTrue(prefs.getBoolean(HubSettings.ADHAN_ENABLED, false))
+    }
+
+    @Test fun waitingTapGoesHome() {
+        val nav = HubBackStack(HubScreen.WAITING)
+        render(nav)
+        compose.onNodeWithTag("waiting_now_playing", useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag("hub_waiting").performClick()
+        compose.waitForIdle()
+        assertEquals(HubScreen.HOME, nav.current.value)
+    }
+
+    // C-4: red edge and banner over each WS2 screen while over the limit; gone after.
+    @Test fun overLimitEdgeOnHome() = edgeOn(HubScreen.HOME)
+    @Test fun overLimitEdgeOnPrayer() = edgeOn(HubScreen.PRAYER)
+    @Test fun overLimitEdgeOnWaiting() = edgeOn(HubScreen.WAITING)
+
+    private fun edgeOn(screen: HubScreen) {
+        render(HubBackStack(screen))
+        fakes.drive.setSpeed(120f)
+        compose.waitForIdle()
+        compose.onNodeWithTag("over_limit_banner").assertExists()
+        fakes.drive.setSpeed(40f)
+        compose.waitForIdle()
+        compose.onNodeWithTag("over_limit_banner").assertDoesNotExist()
+    }
+
+    // PLAN 5.2: every touch target on Home is at least 64 dp.
+    @Test fun homeTouchTargetsAreBigEnough() {
+        fakes.nav.set(null)
+        render(HubBackStack())
+        for (tag in listOf("tile_aa", "tile_trips", "tile_prayer", "tile_video", "tile_maint", "tile_fuel",
+            "home_speed", "home_next_prayer", "home_qibla")) {
+            compose.onNodeWithTag(tag).assertWidthIsAtLeast(HubDimens.MinTouch).assertHeightIsAtLeast(HubDimens.MinTouch)
+        }
+    }
+}

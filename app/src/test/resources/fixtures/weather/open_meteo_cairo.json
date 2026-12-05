@@ -1,0 +1,5 @@
+{"latitude":30.0,"longitude":31.25,"generationtime_ms":0.05,"utc_offset_seconds":7200,"timezone":"Africa/Cairo","timezone_abbreviation":"EET","elevation":23.0,
+ "current_units":{"time":"iso8601","interval":"seconds","temperature_2m":"°C","weather_code":"wmo code"},
+ "current":{"time":"2026-12-05T16:30","interval":900,"temperature_2m":20.6,"weather_code":2},
+ "daily_units":{"time":"iso8601","temperature_2m_max":"°C","temperature_2m_min":"°C"},
+ "daily":{"time":["2026-12-05"],"temperature_2m_max":[23.4],"temperature_2m_min":[13.8]}}
