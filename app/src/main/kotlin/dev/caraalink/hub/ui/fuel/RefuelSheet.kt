@@ -50,6 +50,7 @@ import dev.caraalink.hub.ui.theme.HubPrimaryButton
 import dev.caraalink.hub.ui.theme.HubThemes
 import dev.caraalink.hub.ui.theme.hubClickable
 import dev.caraalink.hub.ui.theme.localDigits
+import dev.caraalink.hub.ui.theme.tightLine
 import dev.caraalink.hub.ui.trips.BigValue
 import dev.caraalink.hub.ui.trips.grouped
 import kotlinx.coroutines.delay
@@ -59,13 +60,13 @@ import java.util.Locale
 /** Sizes of the refuel sheet: the car screen (1280×720 canvas) or a phone ([dense]). */
 private class RefuelDims(dense: Boolean) {
     val pad: Dp = if (dense) 18.dp else 30.dp
-    val gap: Dp = if (dense) 12.dp else 18.dp
-    val gradeH: Dp = if (dense) 84.dp else 114.dp
+    val gap: Dp = if (dense) 12.dp else 14.dp
+    val gradeH: Dp = if (dense) 84.dp else 100.dp
     val gradeSize: Int = if (dense) 34 else 44
     val stepBtn: Dp = if (dense) 56.dp else 74.dp
-    val amountSize: Int = if (dense) 56 else 80
+    val amountSize: Int = if (dense) 56 else 72
     val chipH: Dp = if (dense) 46.dp else 54.dp
-    val saveH: Dp = if (dense) 60.dp else 80.dp
+    val saveH: Dp = if (dense) 64.dp else 76.dp
     val chip: Dp = if (dense) 40.dp else 48.dp
 }
 
@@ -220,7 +221,9 @@ private fun RefuelSheet(
                 onClick = onSave, color = fuel, sheen = false,
                 modifier = Modifier.fillMaxWidth().height(d.saveH).testTag("fuel_save"),
             ) {
-                Text(stringResource(R.string.hub_refuel_save), style = if (dense) Hub.type.heading else Hub.type.title, color = Color.White)
+                val st = if (dense) Hub.type.heading else Hub.type.title
+                Text(stringResource(R.string.hub_refuel_save), style = st, color = Color.White,
+                    modifier = Modifier.tightLine((st.fontSize.value * 1.4f).dp))
             }
         }
     }
@@ -264,7 +267,8 @@ private fun Segment(text: String, on: Boolean, tag: String, dense: Boolean, onCl
 @Composable
 private fun RoundStep(text: String, tag: String, size: Dp, onClick: () -> Unit) {
     HubGlass(Modifier.size(size).testTag(tag), onClick = onClick, radius = size / 2, contentAlignment = Alignment.Center) {
-        Text(text, style = Hub.type.title, color = Hub.colors.textStrong)
+        Text(text, style = Hub.type.title, color = Hub.colors.textStrong, textAlign = TextAlign.Center,
+            modifier = Modifier.tightLine((Hub.type.title.fontSize.value * 1.1f).dp))
     }
 }
 
