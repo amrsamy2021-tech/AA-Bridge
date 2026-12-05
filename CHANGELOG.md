@@ -28,8 +28,18 @@
 - Trips recorded from link up or first movement to unplug or 10 minutes parked, with route, max/average speed and fuel cost; parking spot saved on unplug.
 - Hub database (Room): trips, fuel fills (L/100 km between full fills), maintenance items, parking.
 
+### WS4 — Secondary screens and phone settings
+- Trips: list with the current trip on top and the route drawn from the saved path.
+- Fuel: monthly spend bars, L/100 km, last fill and a "فوّلت دلوقتي" quick add (litres and price).
+- Maintenance: progress bars with due colours and a "done" button per item.
+- Speedometer: big gauge, max speed, speed-limit −/+ and best 0–100 km/h time.
+- Parked: "عربيتك هنا" card with the spot, plus a phone notification that opens the map at the spot.
+- Video (parked only): YouTube's mobile site; locked while moving, paused at once if the car starts moving, never plays by itself.
+- Phone Settings → Car Hub: on/off, colours with live preview, name, speed limit, alert sound, AA layout, adhan, Hijri adjustment, fuel price, welcome logo, waiting photo, travel dua voice, notification access.
+
 ### WS3 — Android Auto integration
 - Bar over Android Auto (layout "full_bar", the default): speed, time, next prayer and a Home button; touches outside the bar go to Android Auto.
-- Split layout: Android Auto draws in the left 880/1280 of the screen, the Hub sidebar (clock, speed, next turn, now playing, prayer, Home) fills the rest. Changing the layout reconnects Android Auto by itself.
+- Split layout: Android Auto draws in the left 880/1280 of the screen, the Hub sidebar (clock and Hijri date, speed gauge, now playing, Home) fills the rest. Changing the layout reconnects Android Auto by itself.
 - Now playing from the phone's media apps and Google Maps' next turn, after the user allows notification access (one phone notification asks).
 - Hub Home button and car HOME keep the Android Auto session alive; the AA tile brings it straight back.
+- Home's next-turn card is the lit green turn card used on the AA screens.

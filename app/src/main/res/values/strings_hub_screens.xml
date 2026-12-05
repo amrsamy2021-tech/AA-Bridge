@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- WS4: trips, fuel, maintenance, speedometer, parked, video car screens and the phone-side Hub settings. -->
+<resources>
+    <!-- Shared -->
+    <string name="hub_km_value">%1$s km</string>
+    <string name="hub_kmh_value">%1$s km/h</string>
+    <string name="hub_min_value">%1$s min</string>
+    <string name="hub_egp_value">%1$s EGP</string>
+    <string name="hub_today">Today</string>
+    <string name="hub_yesterday">Yesterday</string>
+    <string name="hub_cancel">Cancel</string>
+    <string name="hub_save">Save</string>
+
+    <!-- Trips -->
+    <string name="hub_trips_empty">No trips yet. Your drives show up here by themselves.</string>
+    <string name="hub_trip_route">%1$s → %2$s</string>
+    <string name="hub_trip_untitled">Drive</string>
+    <string name="hub_trip_line">%1$s km • %2$s • avg %3$s</string>
+    <string name="hub_trip_line_cost">%1$s km • %2$s • avg %3$s • %4$s EGP</string>
+    <string name="hub_trip_now">Now</string>
+    <string name="hub_trip_current">Current trip</string>
+    <string name="hub_trip_hours">%1$s h %2$s min</string>
+    <string name="hub_trip_no_route">No route recorded</string>
+
+    <!-- Fuel -->
+    <string name="hub_fuel_per100">litres per 100 km</string>
+    <string name="hub_fuel_monthly">Spend per month</string>
+    <string name="hub_fuel_last">Last fill</string>
+    <string name="hub_fuel_last_line">%1$s L • %2$s EGP</string>
+    <string name="hub_fuel_none">No fills yet</string>
+    <string name="hub_fuel_add">Filled up now</string>
+    <string name="hub_fuel_liters">Litres</string>
+    <string name="hub_fuel_price_l">EGP per litre</string>
+    <string name="hub_fuel_total">Total %1$s EGP</string>
+    <string name="hub_fuel_full">Full tank</string>
+    <string name="hub_fuel_unknown">—</string>
+
+    <!-- Maintenance -->
+    <string name="hub_maint_km_left">%1$s km left</string>
+    <string name="hub_maint_km_over">%1$s km overdue</string>
+    <string name="hub_maint_days_left">%1$s days left</string>
+    <string name="hub_maint_days_over">%1$s days overdue</string>
+    <string name="hub_maint_done">Done</string>
+    <string name="hub_maint_unknown">Not set yet</string>
+    <string name="hub_maint_odometer">Odometer %1$s km</string>
+
+    <!-- Speedometer -->
+    <string name="hub_speedo_max">Top speed</string>
+    <string name="hub_speedo_limit">Alert limit</string>
+    <string name="hub_speedo_best">0 to 100</string>
+    <string name="hub_speedo_seconds">%1$s s</string>
+    <string name="hub_speedo_running">0–100 running…</string>
+    <string name="hub_speedo_no_fix">Waiting for GPS</string>
+    <string name="hub_speedo_trip">This drive</string>
+
+    <!-- Parked -->
+    <string name="hub_parked_here">Your car is here</string>
+    <string name="hub_parked_since">Parked %1$s</string>
+    <string name="hub_parked_none">No parking spot saved yet</string>
+    <string name="hub_parked_hint">Your phone gets \"Your car is here\" • plug in again to come back</string>
+    <string name="hub_parked_ago_min">%1$s min ago</string>
+    <string name="hub_parked_ago_h">%1$s h ago</string>
+    <string name="hub_parked_ago_now">just now</string>
+    <string name="hub_parked_notif_title">Your car is here</string>
+    <string name="hub_parked_notif_text">Tap to open the spot in Google Maps</string>
+    <string name="hub_parked_channel">Parking spot</string>
+
+    <!-- Video -->
+    <string name="hub_video_locked_title">Video is for parking only</string>
+    <string name="hub_video_locked_text">Stop the car and it unlocks by itself.</string>
+    <string name="hub_video_paused_moving">Paused: the car is moving</string>
+
+    <!-- Phone settings -->
+    <string name="hub_set_title">Car Hub</string>
+    <string name="hub_set_enabled">Show the Hub on the car screen</string>
+    <string name="hub_set_enabled_off">Off: the app works exactly like before</string>
+    <string name="hub_set_theme">Colours</string>
+    <string name="hub_set_owner">Your name</string>
+    <string name="hub_set_owner_hint">Used in the welcome greeting</string>
+    <string name="hub_set_limit">Speed limit alert</string>
+    <string name="hub_set_alert_sound">Alert sound</string>
+    <string name="hub_set_aa_layout">Android Auto layout</string>
+    <string name="hub_set_aa_full_bar">Full screen + bar</string>
+    <string name="hub_set_aa_split">Split screen</string>
+    <string name="hub_set_aa_plain">Plain</string>
+    <string name="hub_set_adhan">Adhan at prayer time</string>
+    <string name="hub_set_hijri">Hijri date adjustment</string>
+    <string name="hub_set_fuel_price">Fuel price (EGP / litre)</string>
+    <string name="hub_set_photo">Waiting-screen photo</string>
+    <string name="hub_set_photo_pick">Choose photo</string>
+    <string name="hub_set_photo_clear">Remove</string>
+    <string name="hub_set_photo_none">No photo</string>
+    <string name="hub_set_listener">Music and navigation on the Hub</string>
+    <string name="hub_set_listener_on">Allowed</string>
+    <string name="hub_set_listener_off">Tap to allow notification access</string>
+    <string name="hub_set_days">%1$s days</string>
+    <string name="hub_set_theme_0">Blue</string>
+    <string name="hub_set_theme_1">Green</string>
+    <string name="hub_set_theme_2">Purple</string>
+    <string name="hub_set_logo">Welcome logo</string>
+    <string name="hub_set_logo_hint">Any picture from your phone, shown when the car starts</string>
+    <string name="hub_set_dua_voice">Say the travel dua on start</string>
+    <string name="hub_set_dua_source">Dua voice</string>
+    <string name="hub_set_dua_tts">Phone voice</string>
+    <string name="hub_set_dua_file">My recording</string>
+    <string name="hub_set_dua_pick">Choose audio file</string>
+    <string name="hub_set_pick_failed">Could not read that file</string>
+    <string name="hub_trips_subtitle">Last 30 days • %1$s km</string>
+    <string name="hub_trip_now_line">Now • %1$s • top %2$s</string>
+    <string name="hub_km_unit">km</string>
+    <string name="hub_kmh_unit">km/h</string>
+    <string name="hub_egp_unit">EGP</string>
+    <string name="hub_fuel_subtitle">%1$s so far</string>
+    <string name="hub_fuel_avg">EGP average</string>
+    <string name="hub_fuel_last_when">Last fill • %1$s</string>
+    <string name="hub_speedo_sec_unit">s</string>
+    <string name="hub_parked_saved">Parking spot saved</string>
+    <string name="hub_video_parked_pill">Playing because the car is parked</string>
+    <string name="hub_set_car">Car video on welcome</string>
+    <string name="hub_set_car_hint">An MP4 of your car turning (first 6 s are used)</string>
+    <string name="hub_set_car_pick">Choose video</string>
+    <string name="hub_set_dua_start">Starts at (s)</string>
+    <string name="hub_set_dua_end">Ends at (s)</string>
+    <string name="hub_set_dua_to_end">End of file</string>
+    <string name="hub_set_dua_preview">Play the clip</string>
+    <string name="hub_set_dua_stop">Stop</string>
+</resources>
