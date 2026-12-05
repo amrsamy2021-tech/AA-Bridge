@@ -52,6 +52,7 @@ object DuaPlayer {
     @Synchronized
     fun playOncePerDrive(
         context: Context, file: String?, trimStartMs: Long = 0, trimEndMs: Long = 0, bundled: Boolean = false,
+        lineStartsMs: List<Long>? = null,
     ): Boolean {
         val now = SystemClock.elapsedRealtime()
         if (_playing.value || (lastStartMs != 0L && now - lastStartMs < SAME_DRIVE_MS)) return false
@@ -63,9 +64,9 @@ object DuaPlayer {
         requestFocus()
         val f = file?.let(::File)?.takeIf { it.canRead() }
         return when {
-            f != null -> playFile(trimStartMs, trimEndMs) { it.setDataSource(f.absolutePath) }
+            f != null -> playFile(trimStartMs, trimEndMs, lineStartsMs) { it.setDataSource(f.absolutePath) }
             // The shipped Saudia recording is already cut to the dua: no trim.
-            bundled -> playFile(0, 0) { mp ->
+            bundled -> playFile(0, 0, lineStartsMs) { mp ->
                 ctx.resources.openRawResourceFd(R.raw.hub_dua_saudia).use { fd ->
                     mp.setDataSource(fd.fileDescriptor, fd.startOffset, fd.length)
                 }
@@ -108,7 +109,7 @@ object DuaPlayer {
     }
 
     /** Plays a recording between the user's trim marks (PLAN §8 row 6); the highlight spans that window only. */
-    private fun playFile(trimStartMs: Long, trimEndMs: Long, source: (MediaPlayer) -> Unit): Boolean = runCatching {
+    private fun playFile(trimStartMs: Long, trimEndMs: Long, marks: List<Long>?, source: (MediaPlayer) -> Unit): Boolean = runCatching {
         val mp = MediaPlayer()
         media = mp
         mp.setAudioAttributes(attrs)
@@ -119,12 +120,13 @@ object DuaPlayer {
         val (from, to) = Greeting.trimWindow(mp.duration.toLong(), trimStartMs, trimEndMs)
         if (from > 0) mp.seekTo(from.toInt())
         mp.start()
-        // A recording has no line timing: pace the lines by their length over the trimmed clip.
+        // Line marks when known (row 7), else pace the lines by their length over the trimmed clip.
         Thread {
             while (_playing.value && media === mp) {
                 val pos = runCatching { mp.currentPosition.toLong() }.getOrDefault(to)
                 if (pos >= to) { finish(); break }
-                _line.value = Greeting.lineAt(pos - from, to - from).coerceAtMost(Greeting.DUA_LINES.size - 1)
+                _line.value = if (marks != null) Greeting.lineAtMarks(pos, marks)
+                else Greeting.lineAt(pos - from, to - from).coerceAtMost(Greeting.DUA_LINES.size - 1)
                 Thread.sleep(80)
             }
         }.apply { isDaemon = true }.start()

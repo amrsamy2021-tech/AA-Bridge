@@ -146,7 +146,9 @@ fun WelcomeScreen(nav: HubNavigator) {
     fun startDua() {
         if (duaOn) return
         duaOn = true
-        audioStarted = prefs.duaVoice && DuaPlayer.playOncePerDrive(ctx, prefs.duaFile, prefs.duaTrimStartMs, prefs.duaTrimEndMs, bundled = prefs.duaBundled)
+        audioStarted = prefs.duaVoice && DuaPlayer.playOncePerDrive(
+            ctx, prefs.duaFile, prefs.duaTrimStartMs, prefs.duaTrimEndMs, bundled = prefs.duaBundled, lineStartsMs = prefs.lineStartsMs,
+        )
     }
 
     if (ticks) {

@@ -54,9 +54,13 @@
 
     <string name="hub_prayer_screen_note">Egyptian General Authority for Survey</string>
     <string name="hub_prayer_next">Next</string>
-    <string name="hub_adhan_on">Adhan on</string>
-    <string name="hub_adhan_off">Adhan off</string>
-    <string name="hub_adhan_note">Lowers the music and plays the adhan</string>
+    <string name="hub_adhan">Adhan</string>
+    <string name="hub_adhan_pick_note">A voice for each prayer</string>
+    <string name="hub_adhan_refaat">Refaat</string>
+    <string name="hub_adhan_menshawy">Menshawy</string>
+    <string name="hub_adhan_beep">Tone</string>
+    <string name="hub_adhan_none">None</string>
+    <string name="hub_adhan_dua_after">Sha\'rawi dua after the adhan</string>
     <string name="hub_on">On</string>
     <string name="hub_off">Off</string>
 
