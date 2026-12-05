@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hub_gauge_unit">كم/س · GPS</string>
+    <string name="hub_back">رجوع</string>
+    <string name="hub_slow_down">هدّي السرعة · الحد %1$s</string>
+
+    <string name="hub_tile_aa">أندرويد أوتو</string>
+    <string name="hub_tile_trips">الرحلات</string>
+    <string name="hub_tile_prayer">الصلاة</string>
+    <string name="hub_tile_video">فيديو</string>
+    <string name="hub_tile_maint">الصيانة</string>
+    <string name="hub_tile_fuel">البنزين</string>
+
+    <string name="hub_prayer_fajr">الفجر</string>
+    <string name="hub_prayer_sunrise">الشروق</string>
+    <string name="hub_prayer_dhuhr">الظهر</string>
+    <string name="hub_prayer_asr">العصر</string>
+    <string name="hub_prayer_maghrib">المغرب</string>
+    <string name="hub_prayer_isha">العشاء</string>
+
+    <string name="hub_title_welcome">أهلاً</string>
+    <string name="hub_title_speedo">عداد السرعة</string>
+    <string name="hub_title_prayer">مواقيت الصلاة</string>
+    <string name="hub_title_trips">الرحلات</string>
+    <string name="hub_title_fuel">البنزين</string>
+    <string name="hub_title_maint">الصيانة</string>
+    <string name="hub_title_video">فيديو</string>
+    <string name="hub_title_parked">العربية راكنة</string>
+    <string name="hub_title_waiting">مستني أندرويد أوتو</string>
+
+    <string name="hub_note_welcome">ترحيب، تاريخ النهارده والصلاة الجاية.</string>
+    <string name="hub_note_speedo">سرعة GPS كبيرة، تنبيه الحد وأرقام الرحلة.</string>
+    <string name="hub_note_prayer">الصلوات الخمسة، الصلاة الجاية والقبلة.</string>
+    <string name="hub_note_trips">كل مشوار بالمسافة والوقت والتكلفة.</string>
+    <string name="hub_note_fuel">التفويلات واستهلاك اللتر لكل ١٠٠ كم.</string>
+    <string name="hub_note_maint">تذكير الزيت والفلاتر والرخصة والتأمين.</string>
+    <string name="hub_note_video">فيديوهات، والعربية راكنة بس.</string>
+    <string name="hub_note_parked">ركنت فين ومن إمتى.</string>
+    <string name="hub_note_waiting">افتح أندرويد أوتو على الموبايل، وبعدين Start head unit server.</string>
+    <string name="hub_trip_today">النهارده: %1$s كم · %2$s دقيقة</string>
+
+    <string name="hub_preview_label">معاينة الشاشة</string>
+    <string name="hub_preview_fake">بيانات تجريبية</string>
+    <string name="hub_preview_live">بيانات حقيقية</string>
+
+    <string name="pref_hub_category">شاشة العربية</string>
+    <string name="pref_hub_enabled">اعرض الشاشة الرئيسية على شاشة العربية</string>
+    <string name="pref_hub_enabled_summary">لو مقفولة، التطبيق يشتغل زي الأول بالظبط (أندرويد أوتو بس)</string>
+    <string name="pref_hub_start_on_connect">ابدأ بالشاشة الرئيسية</string>
+    <string name="pref_hub_start_on_connect_summary">اعرض شاشة الترحيب لما الموبايل يتوصل بدل ما يفتح أندرويد أوتو</string>
+    <string name="pref_hub_theme">ألوان الشاشة</string>
+    <string name="pref_hub_owner_name">اسمك (للترحيب)</string>
+    <string name="pref_speed_limit">تنبيه حد السرعة (كم/س)</string>
+    <string-array name="hub_theme_entries">
+        <item>أزرق</item>
+        <item>أخضر</item>
+        <item>بنفسجي</item>
+    </string-array>
+</resources>

@@ -187,4 +187,13 @@ object AppSettings {
 
     fun updateAutoCheck(context: Context): Boolean =
         prefs(context).getBoolean("update_auto_check", true)
+
+    // --- Car Hub (keys in hub/core/HubSettings.kt) ---
+
+    fun hub(context: Context): dev.caraalink.hub.core.HubSettings.Values =
+        dev.caraalink.hub.core.HubSettings.read(prefs(context))
+
+    fun hubEnabled(context: Context): Boolean = hub(context).hubEnabled
+    fun setHubEnabled(context: Context, value: Boolean) =
+        prefs(context).edit().putBoolean(dev.caraalink.hub.core.HubSettings.HUB_ENABLED, value).apply()
 }

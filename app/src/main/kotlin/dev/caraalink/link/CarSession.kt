@@ -9,6 +9,12 @@ import dev.caraalink.connection.ConnectionPhase
 import dev.caraalink.connection.ConnectionStateHolder
 
 import dev.caraalink.diagnostics.DiagnosticLogger
+import dev.caraalink.hub.core.HubBackStack
+import dev.caraalink.hub.core.HubCarRouting
+import dev.caraalink.hub.core.HubGraph
+import dev.caraalink.hub.core.HubScreen
+import dev.caraalink.hub.core.HubServices
+import dev.caraalink.hub.core.HubSettings
 import dev.caraalink.usb.UsbAccessoryConnection
 import dev.caraalink.video.CarDisplay
 import dev.caraalink.video.CarScreen
@@ -37,7 +43,35 @@ class CarSession(
     private var encoder: CarVideoEncoder? = null
     private var pxc: PxcChannel? = null
     private val features = CarFeatures(context)
-    private val display = CarDisplay(context, onOpenAa = { openAndroidAuto() })
+    // --- Hub routing (WS0). With hub_enabled off none of this runs and the car behaves as in v1.3.0. ---
+
+    private fun hubSettings(): HubSettings.Values =
+        HubSettings.read(androidx.preference.PreferenceManager.getDefaultSharedPreferences(context))
+
+    private val hubNav = HubBackStack(onOpenAndroidAuto = { mainHandler.post { openAndroidAuto() } })
+    private val mainHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private var hubDriveStarted = false
+
+    private val display = CarDisplay(
+        context, onOpenAa = { openAndroidAuto() }, hubNavigator = hubNav, hubSettings = ::hubSettings,
+    )
+
+    private fun surfaceNow(): HubCarRouting.Surface = when (display.mode) {
+        CarDisplay.Mode.STATUS -> HubCarRouting.Surface.STATUS
+        CarDisplay.Mode.HUB -> HubCarRouting.Surface.HUB
+        CarDisplay.Mode.AA -> HubCarRouting.Surface.AA
+    }
+
+    /** Puts the Hub on the car screen; Android Auto, if running, keeps going behind it. */
+    private fun showHub(screen: HubScreen?) {
+        if (released) return
+        HubGraph.install(context)
+        if (!hubDriveStarted) {
+            hubDriveStarted = true
+            HubServices.drive.start()
+        }
+        display.showHub(screen)
+    }
 
     /** The driver left Android Auto on purpose; stay on Closed until they tap to reopen. */
     private fun closeAa() {
@@ -119,6 +153,10 @@ class CarSession(
         dev.caraalink.aa.AaReconnectBus.onVideoSettingsChanged = null
         // Closing an Android Auto connection mid-handshake wedges its server ("Already connected" later).
         if (!keepAndroidAuto) dev.caraalink.aa.AaSessionProbe.active?.stop()
+        if (hubDriveStarted) {
+            hubDriveStarted = false
+            runCatching { HubServices.drive.stop() }
+        }
         aaDecoder?.stop()
         aaDecoder = null
         android.os.Handler(android.os.Looper.getMainLooper()).post { features.stop() }
@@ -280,9 +318,14 @@ class CarSession(
             if (display.mode == CarDisplay.Mode.AA) {
                 if (probe == null) {
                     // Session ended on its own (AA's Exit sends SHUTDOWN_REQUEST); don't leave a frozen frame up.
-                    logger.log("AA watchdog: session ended on its own -- showing Closed")
                     watchdogRestartStreak = 0
-                    display.showStatus(CarScreen.CLOSED)
+                    if (HubCarRouting.afterAaClosed(hubSettings().hubEnabled) == HubCarRouting.Surface.HUB) {
+                        logger.log("AA watchdog: session ended on its own -- showing the Hub")
+                        showHub(HubScreen.HOME)
+                    } else {
+                        logger.log("AA watchdog: session ended on its own -- showing Closed")
+                        display.showStatus(CarScreen.CLOSED)
+                    }
                 } else {
                     val staleMs = System.currentTimeMillis() - probe.lastVideoFrameAt
                     if (probe.isConnectionActive) inactiveSince = 0L
@@ -376,8 +419,9 @@ class CarSession(
                     aaDecoder = dec
                     myProbe?.attachVideoSink { ts, nal -> aaDecoder?.feed(ts, nal) }
                 } else {
-                    // End the session for real when leaving AA, not on a restart's teardown.
-                    if (display.mode != dev.caraalink.video.CarDisplay.Mode.AA &&
+                    // End the session for real when leaving AA for a status screen, not on a restart's
+                    // teardown and not for the Hub, which keeps it alive for the AA tile.
+                    if (HubCarRouting.stopAaOnSurfaceLoss(surfaceNow()) &&
                         dev.caraalink.aa.AaSessionProbe.active === myProbe
                     ) {
                         myProbe?.stop()
@@ -435,12 +479,19 @@ class CarSession(
         if (!autoLaunchedAa) {
             autoLaunchedAa = true
             // Re-checked here: wireless reaches this point seconds after the user may have tapped «دعمت قبل كده».
-            if (showSupportPage && !dev.caraalink.settings.AppSettings.supported(context)) {
-                logger.log("showing the monthly support page before Android Auto")
-                dev.caraalink.settings.AppSettings.setSupportCarPageShownAt(context, System.currentTimeMillis())
-                display.showStatus(CarScreen.SUPPORT)
-            } else {
-                openAndroidAuto()
+            val hub = hubSettings()
+            val support = showSupportPage && !dev.caraalink.settings.AppSettings.supported(context)
+            when (HubCarRouting.firstScreen(hub.hubEnabled, hub.startOnConnect, support)) {
+                HubCarRouting.FirstScreen.SUPPORT_PAGE -> {
+                    logger.log("showing the monthly support page before Android Auto")
+                    dev.caraalink.settings.AppSettings.setSupportCarPageShownAt(context, System.currentTimeMillis())
+                    display.showStatus(CarScreen.SUPPORT)
+                }
+                HubCarRouting.FirstScreen.HUB_WELCOME -> {
+                    logger.log("starting on the Hub")
+                    showHub(HubScreen.WELCOME)
+                }
+                HubCarRouting.FirstScreen.OPEN_AA -> openAndroidAuto()
             }
         }
     }
@@ -463,7 +514,18 @@ class CarSession(
 
     override fun onKey(key: Int) {
         logger.log("car key $key")
-        if (key == MirrorControlChannel.KEY_HOME || key == MirrorControlChannel.KEY_BACK) closeAa()
+        val action = HubCarRouting.onCarKey(
+            hubEnabled = hubSettings().hubEnabled,
+            surface = surfaceNow(),
+            isHome = key == MirrorControlChannel.KEY_HOME,
+            isBack = key == MirrorControlChannel.KEY_BACK,
+        ) ?: return
+        when (action) {
+            HubCarRouting.KeyAction.CLOSE_AA -> closeAa()
+            HubCarRouting.KeyAction.HUB_HOME -> mainHandler.post { showHub(HubScreen.HOME) }
+            HubCarRouting.KeyAction.SHOW_HUB -> mainHandler.post { showHub(null) }
+            HubCarRouting.KeyAction.HUB_BACK -> mainHandler.post { hubNav.back() }
+        }
     }
 
     override fun onDataStreamOpen(stream: MirrorStream) {

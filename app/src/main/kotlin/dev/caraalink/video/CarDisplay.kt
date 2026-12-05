@@ -12,6 +12,9 @@ import dev.caraalink.diagnostics.DiagnosticLogger
 import android.view.MotionEvent
 import android.view.Surface
 import android.view.WindowManager
+import dev.caraalink.hub.core.HubBackStack
+import dev.caraalink.hub.core.HubScreen
+import dev.caraalink.hub.core.HubSettings
 
 /**
  * Owns what the car sees. One private virtual display (never seen by DeX)
@@ -21,8 +24,12 @@ import android.view.WindowManager
 class CarDisplay(
     private val context: Context,
     private val onOpenAa: () -> Unit,
+    /** The Hub's router; null means no Hub (v1.3.0 behaviour). */
+    private val hubNavigator: HubBackStack? = null,
+    /** Read each time the Hub is shown, so a theme or limit change applies on the next show. */
+    private val hubSettings: () -> HubSettings.Values = { HubSettings.Values() },
 ) {
-    enum class Mode { STATUS, AA }
+    enum class Mode { STATUS, AA, HUB }
 
     private val main = Handler(Looper.getMainLooper())
     private val logger = DiagnosticLogger(context, "car-display")
@@ -53,6 +60,19 @@ class CarDisplay(
     fun showStatus(screen: CarScreen) = main.post {
         this.screen = screen
         mode = Mode.STATUS
+        showCurrent()
+    }
+
+    /**
+     * Shows the Hub, on [screen] when given, otherwise where the driver left it. A running Android Auto
+     * session is not touched. [screen] is set to Closed so automatic reopens (polls, retries) leave the
+     * Hub alone; only the AA tile opens Android Auto again.
+     */
+    fun showHub(screen: HubScreen? = null) = main.post {
+        val nav = hubNavigator ?: return@post
+        if (screen != null) nav.go(screen)
+        this.screen = CarScreen.CLOSED
+        mode = Mode.HUB
         showCurrent()
     }
 
@@ -90,6 +110,7 @@ class CarDisplay(
         presentation = try {
             when {
                 mode == Mode.AA && aaVideoSize != null -> aaPresentation(display)
+                mode == Mode.HUB && hubNavigator != null -> HubPresentation(context, display, hubNavigator, hubSettings())
                 else -> {
                     mode = Mode.STATUS
                     CarStatusPresentation(context, display, screen, onOpenAa)
