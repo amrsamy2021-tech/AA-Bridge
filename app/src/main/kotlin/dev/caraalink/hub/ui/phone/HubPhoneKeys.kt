@@ -10,8 +10,10 @@ object HubPhoneKeys {
     const val WELCOME_LOGO = "hub_welcome_logo"
     /** Speak the travel dua on Welcome (PLAN 8 #3). Boolean, default true. */
     const val DUA_VOICE = "hub_dua_voice"
-    /** "tts" (default) or "file:<absolute path>" of a recording the user picked. */
+    /** "bundled" (default: the Saudia recording in res/raw), "tts", or "file:<absolute path>" of a recording the user picked. */
     const val DUA_SOURCE = "hub_dua_source"
+    /** Same value as WS2's Ws2Prefs.SOURCE_BUNDLED. */
+    const val DUA_SOURCE_BUNDLED = "bundled"
     const val DUA_SOURCE_TTS = "tts"
     const val DUA_SOURCE_FILE_PREFIX = "file:"
     /** Welcome turntable video (PLAN 8 #5): absolute path of an MP4; empty = no car stage. */

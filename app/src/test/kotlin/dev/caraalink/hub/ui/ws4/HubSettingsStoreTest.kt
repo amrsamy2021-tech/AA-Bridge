@@ -40,7 +40,7 @@ class HubSettingsStoreTest {
     @Test fun defaultsWhenNothingWritten() {
         assertEquals(HubSettings.Values(), store.read())
         assertTrue(store.duaVoice())
-        assertEquals(HubPhoneKeys.DUA_SOURCE_TTS, store.duaSource())
+        assertEquals(HubPhoneKeys.DUA_SOURCE_BUNDLED, store.duaSource())
         assertEquals("", store.welcomeLogo())
     }
 
@@ -91,6 +91,10 @@ class HubSettingsStoreTest {
         assertEquals("file:/data/x/hub/dua_audio", prefs.getString("hub_dua_source", null))
         assertEquals("/data/x/hub/dua_audio", store.duaFile())
         store.setDuaTts()
+        assertEquals("tts", prefs.getString("hub_dua_source", null))
+        assertNull(store.duaFile())
+        store.setDuaBundled()
+        assertEquals("bundled", prefs.getString("hub_dua_source", null))
         assertNull(store.duaFile())
 
         store.setWelcomeLogo("/p/logo"); assertEquals("/p/logo", prefs.getString("hub_welcome_logo", null))

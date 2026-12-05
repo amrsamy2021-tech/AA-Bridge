@@ -33,7 +33,8 @@ class HubSettingsStore(private val p: SharedPreferences) {
     fun setWaitingPhoto(path: String?) = p.edit().putString(HubPhoneKeys.WAITING_PHOTO, path.orEmpty()).apply()
     fun duaVoice(): Boolean = p.getBoolean(HubPhoneKeys.DUA_VOICE, true)
     fun setDuaVoice(on: Boolean) = p.edit().putBoolean(HubPhoneKeys.DUA_VOICE, on).apply()
-    fun duaSource(): String = p.getString(HubPhoneKeys.DUA_SOURCE, null) ?: HubPhoneKeys.DUA_SOURCE_TTS
+    fun duaSource(): String = p.getString(HubPhoneKeys.DUA_SOURCE, null)?.takeIf { it.isNotEmpty() } ?: HubPhoneKeys.DUA_SOURCE_BUNDLED
+    fun setDuaBundled() = p.edit().putString(HubPhoneKeys.DUA_SOURCE, HubPhoneKeys.DUA_SOURCE_BUNDLED).apply()
     fun setDuaTts() = p.edit().putString(HubPhoneKeys.DUA_SOURCE, HubPhoneKeys.DUA_SOURCE_TTS).apply()
     fun setDuaFile(path: String) = p.edit().putString(HubPhoneKeys.DUA_SOURCE, HubPhoneKeys.DUA_SOURCE_FILE_PREFIX + path).apply()
     /** Path of the user's recording, or null when the phone voice is used. */

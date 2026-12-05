@@ -134,11 +134,12 @@ fun HubSettingsSection(store: HubSettingsStore? = null) {
 
     // Prayer and dua
     var duaVoice by remember { mutableStateOf(s.duaVoice()) }
-    var duaFile by remember { mutableStateOf(s.duaFile()) }
+    var duaSource by remember { mutableStateOf(s.duaSource()) }
+    val duaFile = s.duaFile().takeIf { duaSource.startsWith(HubPhoneKeys.DUA_SOURCE_FILE_PREFIX) }
     val pickAudio = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
         if (uri != null) {
             val path = HubSettingsStore.copyIn(context, uri, HubPhoneKeys.FILE_DUA_AUDIO)
-            if (path == null) failed(context) else { s.setDuaFile(path); duaFile = s.duaFile() }
+            if (path == null) failed(context) else { s.setDuaFile(path); duaSource = s.duaSource() }
         }
     }
     Group {
@@ -153,8 +154,12 @@ fun HubSettingsSection(store: HubSettingsStore? = null) {
         if (duaVoice) {
             Label(stringResource(R.string.hub_set_dua_source))
             Row(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Chip(stringResource(R.string.hub_set_dua_tts), duaFile == null, "hubset_dua_tts", Modifier.weight(1f)) {
-                    s.setDuaTts(); HubSettingsStore.deleteCopy(context, HubPhoneKeys.FILE_DUA_AUDIO); duaFile = null
+                Chip(stringResource(R.string.hub_set_dua_bundled), duaSource == HubPhoneKeys.DUA_SOURCE_BUNDLED, "hubset_dua_bundled",
+                    Modifier.weight(1f)) {
+                    s.setDuaBundled(); HubSettingsStore.deleteCopy(context, HubPhoneKeys.FILE_DUA_AUDIO); duaSource = s.duaSource()
+                }
+                Chip(stringResource(R.string.hub_set_dua_tts), duaSource == HubPhoneKeys.DUA_SOURCE_TTS, "hubset_dua_tts", Modifier.weight(1f)) {
+                    s.setDuaTts(); HubSettingsStore.deleteCopy(context, HubPhoneKeys.FILE_DUA_AUDIO); duaSource = s.duaSource()
                 }
                 Chip(stringResource(R.string.hub_set_dua_file), duaFile != null, "hubset_dua_file", Modifier.weight(1f)) {
                     pickAudio.launch("audio/*")

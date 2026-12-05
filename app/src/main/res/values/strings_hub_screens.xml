@@ -124,4 +124,5 @@
     <string name="hub_set_dua_to_end">End of file</string>
     <string name="hub_set_dua_preview">Play the clip</string>
     <string name="hub_set_dua_stop">Stop</string>
+    <string name="hub_set_dua_bundled">Saudia (built in)</string>
 </resources>
