@@ -6,7 +6,6 @@ import android.graphics.BitmapFactory
 import android.media.MediaMetadataRetriever
 import android.media.MediaPlayer
 import android.net.Uri
-import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -58,12 +57,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.preference.PreferenceManager
 import dev.caraalink.R
 import dev.caraalink.hub.core.HubSettings
+import dev.caraalink.hub.media.NotificationAccess
 import dev.caraalink.hub.ui.theme.Hub
 import dev.caraalink.hub.ui.theme.HubTheme
 import dev.caraalink.hub.ui.theme.SpeedGauge
@@ -465,13 +464,18 @@ private fun ListenerRow() {
     var allowed by remember { mutableStateOf(listenerAllowed(context)) }
     val owner = LocalLifecycleOwner.current
     DisposableEffect(owner) {
-        val obs = LifecycleEventObserver { _, e -> if (e == Lifecycle.Event.ON_RESUME) allowed = listenerAllowed(context) }
+        val obs = LifecycleEventObserver { _, e ->
+            if (e == Lifecycle.Event.ON_RESUME) {
+                allowed = listenerAllowed(context)
+                if (allowed) NotificationAccess.rebind(context) // picks up music and Maps right after the user allows it
+            }
+        }
         owner.lifecycle.addObserver(obs)
         onDispose { owner.lifecycle.removeObserver(obs) }
     }
     Row(
         Modifier.fillMaxWidth().heightIn(min = 64.dp).clickable {
-            context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            context.startActivity(NotificationAccess.settingsIntent(context).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         }.padding(horizontal = 16.dp, vertical = 8.dp).testTag("hubset_listener"),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -487,4 +491,4 @@ private fun ListenerRow() {
 }
 
 private fun listenerAllowed(context: Context): Boolean =
-    NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName)
+    NotificationAccess.isGranted(context)

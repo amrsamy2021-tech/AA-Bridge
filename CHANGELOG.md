@@ -36,3 +36,10 @@
 - Parked: "عربيتك هنا" card with the spot, plus a phone notification that opens the map at the spot.
 - Video (parked only): YouTube's mobile site; locked while moving, paused at once if the car starts moving, never plays by itself.
 - Phone Settings → Car Hub: on/off, colours with live preview, name, speed limit, alert sound, AA layout, adhan, Hijri adjustment, fuel price, welcome logo, waiting photo, travel dua voice, notification access.
+
+### WS3 — Android Auto integration
+- Bar over Android Auto (layout "full_bar", the default): speed, time, next prayer and a Home button; touches outside the bar go to Android Auto.
+- Split layout: Android Auto draws in the left 880/1280 of the screen, the Hub sidebar (clock and Hijri date, speed gauge, now playing, Home) fills the rest. Changing the layout reconnects Android Auto by itself.
+- Now playing from the phone's media apps and Google Maps' next turn, after the user allows notification access (one phone notification asks).
+- Hub Home button and car HOME keep the Android Auto session alive; the AA tile brings it straight back.
+- Home's next-turn card is the lit green turn card used on the AA screens.
