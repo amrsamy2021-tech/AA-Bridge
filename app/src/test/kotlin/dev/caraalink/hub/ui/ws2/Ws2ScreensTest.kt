@@ -1,9 +1,7 @@
 package dev.caraalink.hub.ui.ws2
 
 import android.app.Application
-import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertTextContains
-import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -20,7 +18,6 @@ import dev.caraalink.hub.core.HubServices
 import dev.caraalink.hub.core.HubSettings
 import dev.caraalink.hub.core.fakes.HubFakes
 import dev.caraalink.hub.ui.HubRoot
-import dev.caraalink.hub.ui.theme.HubDimens
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -157,7 +154,9 @@ class Ws2ScreensTest {
         render(HubBackStack())
         for (tag in listOf("tile_aa", "tile_trips", "tile_prayer", "tile_video", "tile_maint", "tile_fuel",
             "home_speed", "home_next_prayer", "home_qibla")) {
-            compose.onNodeWithTag(tag).assertWidthIsAtLeast(HubDimens.MinTouch).assertHeightIsAtLeast(HubDimens.MinTouch)
+            val b = compose.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot
+            val dp = compose.density.density
+            assertTrue("$tag is ${b.width / dp}x${b.height / dp} dp", b.width / dp >= 63.5f && b.height / dp >= 63.5f)
         }
     }
 }

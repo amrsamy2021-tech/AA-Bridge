@@ -197,8 +197,8 @@ private fun ClockBlock(now: ZonedDateTime, today: PrayerDay?) {
 private fun TripStrip(drive: DriveState, per100: Float?, pricePerL: Float) {
     val avg = if (drive.tripMinutes >= 1f) drive.tripKm / (drive.tripMinutes / 60f) else 0f
     val cost = per100?.let { drive.tripKm * it / 100f * pricePerL }
-    HubCard(Modifier.fillMaxWidth().height(116.dp).testTag("home_trip")) {
-        Row(Modifier.fillMaxSize().padding(vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+    HubCard(Modifier.fillMaxWidth().height(100.dp).testTag("home_trip")) {
+        Row(Modifier.fillMaxSize().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Stat(localDigits(String.format(Locale.US, "%.1f", drive.tripKm)), stringResource(R.string.hub_trip_km))
             Divider()
             Stat(stringResource(R.string.hub_unit_min, localDigits(drive.tripMinutes.roundToInt().toString())), stringResource(R.string.hub_trip_time))
@@ -297,7 +297,7 @@ private fun NavCard(s: NavStep, modifier: Modifier, onClick: () -> Unit) {
 
 @Composable
 private fun Dock(nav: HubNavigator) {
-    Row(Modifier.fillMaxWidth().height(116.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+    Row(Modifier.fillMaxWidth().height(104.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         AaTile(nav, Modifier.weight(1.6f).fillMaxHeight())
         Tile("🗺", stringResource(R.string.hub_tile_trips), HubThemes.TileTrips, { nav.go(HubScreen.TRIPS) },
             Modifier.weight(1f).fillMaxHeight(), tag = "tile_trips")
