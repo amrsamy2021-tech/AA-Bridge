@@ -8,7 +8,7 @@
 - The Saudia travel-dua recording ships in the app and plays by default (`hub_dua_source` = `bundled`); text-to-speech or your own recording still override it.
 - Dua lines follow the recording: the Saudia clip's line marks are built in; a picked file can set its own (`hub_dua_line_ms`, 7 CSV ms).
 - Waiting: photo picked on the phone (`hub_waiting_photo`) or the theme background, big clock, dates, next prayer, now-playing mini player.
-- Prayer: today's five times (next one highlighted), qibla compass, and an adhan card: a voice per prayer (Refaat / Menshawy / tone / none, `hub_adhan_<prayer>`) with ▶ preview, and Sheikh al-Sha'rawi's dua after the adhan (`hub_adhan_dua_after`). Both adhans and the dua ship in the app; a picked file overrides each (`hub_adhan_file_refaat`, `hub_adhan_file_menshawy`, `hub_adhan_dua_file`). Music pauses while it plays.
+- Prayer: today's five times (next one highlighted), qibla compass, and an adhan card: a voice per prayer (Refaat / Menshawy / tone / none, `hub_adhan_<prayer>`) with ▶ preview, and Sheikh al-Sha'rawi's dua after the adhan (`hub_adhan_dua_after`). Both adhans and the dua ship in the app; a picked file overrides each (`hub_adhan_file_refaat`, `hub_adhan_file_menshawy`, `hub_adhan_dua_file`). Music pauses while it plays. The card's top switch is still the master adhan switch (`adhan_enabled`).
 - Live data: prayer times offline with the Adhan library (Egyptian authority method, checked against the official Cairo table), Hijri date with your day offset, qibla bearing, weather from Open-Meteo every 30 minutes (last forecast and its age shown when offline). Adhan plays at prayer time only when turned on, lowering other audio.
 
 ### Hub theme — "Night cockpit" (PLAN §9)
