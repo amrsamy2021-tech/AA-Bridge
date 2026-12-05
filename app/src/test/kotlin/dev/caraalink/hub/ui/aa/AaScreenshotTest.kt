@@ -1,0 +1,106 @@
+package dev.caraalink.hub.ui.aa
+
+import android.app.Application
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.github.takahirom.roborazzi.captureRoboImage
+import dev.caraalink.hub.core.HubServices
+import dev.caraalink.hub.core.HubSettings
+import dev.caraalink.hub.core.HubSettings.AaLayout
+import dev.caraalink.hub.core.MediaCmd
+import dev.caraalink.hub.core.fakes.HubFakes
+import dev.caraalink.hub.ui.HubCanvas
+import dev.caraalink.hub.ui.LocalHubClock
+import dev.caraalink.hub.ui.LocalHubSettings
+import dev.caraalink.hub.ui.LocalHubTicks
+import dev.caraalink.hub.ui.theme.HubTheme
+import org.junit.Assert.assertEquals
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** Goldens for the bar and the split sidebar over a stand-in Android Auto map, both car sizes, all themes. */
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], application = Application::class, qualifiers = AaScreenshotTest.SIZE_1280)
+class AaScreenshotTest {
+
+    @get:Rule val compose = createComposeRule()
+
+    private val fakes = HubFakes.fixed()
+
+    @Before fun installFakes() {
+        HubServices.installFakes(fakes)
+        fakes.drive.setSpeed(72f)
+    }
+
+    private fun render(layout: AaLayout, theme: Int, carWidthPx: Int, onHome: () -> Unit = {}) {
+        val settings = HubSettings.Values(theme = theme, aaLayout = layout)
+        compose.setContent {
+            CompositionLocalProvider(
+                LocalHubClock provides fakes.clock, LocalHubSettings provides settings, LocalHubTicks provides false,
+            ) {
+                HubTheme(theme) { HubCanvas { AaChromePreview(layout, carWidthPx, onHome) } }
+            }
+        }
+        compose.waitForIdle()
+    }
+
+    private fun shot(layout: AaLayout, theme: Int, carWidthPx: Int) {
+        render(layout, theme, carWidthPx)
+        compose.onRoot().captureRoboImage()
+    }
+
+    @Test fun barBlue1280() = shot(AaLayout.FULL_BAR, 0, 1280)
+    @Test fun barGreen1280() = shot(AaLayout.FULL_BAR, 1, 1280)
+    @Test fun barPurple1280() = shot(AaLayout.FULL_BAR, 2, 1280)
+    @Test fun splitBlue1280() = shot(AaLayout.SPLIT, 0, 1280)
+    @Test fun splitGreen1280() = shot(AaLayout.SPLIT, 1, 1280)
+    @Test fun splitPurple1280() = shot(AaLayout.SPLIT, 2, 1280)
+
+    @Test @Config(qualifiers = SIZE_1024) fun barBlue1024() = shot(AaLayout.FULL_BAR, 0, 1024)
+    @Test @Config(qualifiers = SIZE_1024) fun barGreen1024() = shot(AaLayout.FULL_BAR, 1, 1024)
+    @Test @Config(qualifiers = SIZE_1024) fun barPurple1024() = shot(AaLayout.FULL_BAR, 2, 1024)
+    @Test @Config(qualifiers = SIZE_1024) fun splitBlue1024() = shot(AaLayout.SPLIT, 0, 1024)
+    @Test @Config(qualifiers = SIZE_1024) fun splitGreen1024() = shot(AaLayout.SPLIT, 1, 1024)
+    @Test @Config(qualifiers = SIZE_1024) fun splitPurple1024() = shot(AaLayout.SPLIT, 2, 1024)
+
+    /** Nothing playing and no route: the sidebar drops those cards and keeps the rest. */
+    @Test fun splitEmptyBlue1280() {
+        fakes.media.set(null)
+        fakes.nav.set(null)
+        shot(AaLayout.SPLIT, 0, 1280)
+        compose.onNodeWithTag("now_playing_card").assertDoesNotExist()
+        compose.onNodeWithTag("nav_step_card").assertDoesNotExist()
+    }
+
+    @Test
+    fun homeButtonOnTheBarGoesHome() {
+        var home = 0
+        render(AaLayout.FULL_BAR, 0, 1280) { home++ }
+        compose.onNodeWithTag("aa_home").performClick()
+        assertEquals(1, home)
+    }
+
+    @Test
+    fun sidebarHomeAndPlayPause() {
+        var home = 0
+        render(AaLayout.SPLIT, 0, 1280) { home++ }
+        compose.onNodeWithTag("aa_home").performClick()
+        compose.onNodeWithTag("media_play_pause").performClick()
+        assertEquals(1, home)
+        assertEquals(listOf(MediaCmd.PLAY_PAUSE), fakes.media.sent)
+    }
+
+    companion object {
+        const val SIZE_1280 = "ar-w1280dp-h720dp-land-mdpi"
+        const val SIZE_1024 = "ar-w1024dp-h600dp-land-mdpi"
+    }
+}

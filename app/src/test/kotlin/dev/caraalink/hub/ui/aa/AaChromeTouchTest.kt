@@ -1,0 +1,106 @@
+package dev.caraalink.hub.ui.aa
+
+import android.app.Application
+import android.os.Looper
+import android.os.SystemClock
+import android.view.MotionEvent
+import android.view.View
+import android.widget.FrameLayout
+import androidx.activity.ComponentActivity
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.caraalink.hub.core.HubServices
+import dev.caraalink.hub.core.HubSettings
+import dev.caraalink.hub.core.HubSettings.AaLayout
+import dev.caraalink.hub.core.fakes.HubFakes
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+
+/**
+ * The Hub around Android Auto must not steal AA's touches: outside the bar (or the sidebar) every touch reaches
+ * the AA view; on the bar it does not. Real view hierarchy, as AaCarPresentation builds it.
+ */
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [34], application = Application::class, qualifiers = "ar-w1280dp-h720dp-land-mdpi")
+class AaChromeTouchTest {
+
+    private val fakes = HubFakes.fixed()
+    private var aaTouches = 0
+    private lateinit var root: FrameLayout
+    private lateinit var aa: View
+
+    @Before fun installFakes() = HubServices.installFakes(fakes)
+
+    private fun build(layout: AaLayout, settings: HubSettings.Values = HubSettings.Values(aaLayout = layout)): ComposeHost? {
+        val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
+        root = FrameLayout(activity)
+        aa = View(activity).apply {
+            setOnTouchListener { _, ev -> if (ev.actionMasked == MotionEvent.ACTION_DOWN) aaTouches++; true }
+        }
+        val host = AaChrome.install(root, aa, layout, settings, 1280, 720, onHome = {}, clock = fakes.clock, ticking = false)
+        activity.setContentView(root)
+        host?.start()
+        shadowOf(Looper.getMainLooper()).idle()
+        root.measure(
+            View.MeasureSpec.makeMeasureSpec(1280, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(720, View.MeasureSpec.EXACTLY),
+        )
+        root.layout(0, 0, 1280, 720)
+        shadowOf(Looper.getMainLooper()).idle()
+        return host
+    }
+
+    private fun tap(x: Float, y: Float) {
+        val t = SystemClock.uptimeMillis()
+        listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP).forEach { action ->
+            val ev = MotionEvent.obtain(t, t, action, x, y, 0)
+            root.dispatchTouchEvent(ev)
+            ev.recycle()
+        }
+        shadowOf(Looper.getMainLooper()).idle()
+    }
+
+    private fun hubView(): View = root.findViewWithTag(AaChrome.TAG_HUB_VIEW)
+
+    @Test
+    fun barTakesOnlyItsOwnTouches() {
+        build(AaLayout.FULL_BAR)
+        val bar = hubView()
+        assertTrue("bar is a strip, not a full-screen layer: ${bar.width}x${bar.height}", bar.width < 1280 && bar.height < 150)
+        tap(640f, 500f) // middle of the map
+        tap(40f, 40f) // top-left corner, beside the bar
+        assertEquals(2, aaTouches)
+        tap(bar.left + bar.width / 2f, bar.top + bar.height - 20f) // on the capsule
+        assertEquals("a tap on the bar must not reach Android Auto", 2, aaTouches)
+        assertEquals(1280, aa.width)
+    }
+
+    @Test
+    fun splitLeavesTheLeftPartToAndroidAuto() {
+        build(AaLayout.SPLIT)
+        assertEquals(880, aa.width)
+        assertEquals(0, aa.left)
+        assertEquals(880, hubView().left)
+        tap(400f, 360f)
+        assertEquals(1, aaTouches)
+        tap(1100f, 360f) // sidebar
+        assertEquals(1, aaTouches)
+    }
+
+    /** Plain layout and Hub off: nothing but AA, filling the screen as in v1.3.0. */
+    @Test
+    fun plainAndHubOffAddNothing() {
+        assertNull(build(AaLayout.PLAIN))
+        assertEquals(1, root.childCount)
+        assertEquals(1280, aa.width)
+        val off = HubSettings.Values(hubEnabled = false, aaLayout = AaLayout.SPLIT)
+        assertNull(build(AaLayouts.active(off), off))
+        assertEquals(1, root.childCount)
+    }
+}

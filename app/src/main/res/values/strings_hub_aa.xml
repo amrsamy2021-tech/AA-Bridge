@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Hub around Android Auto (WS3): overlay bar, split sidebar, media and Maps cards, notification access. -->
+<resources>
+    <string name="hub_aa_home">Home</string>
+    <string name="hub_aa_kmh">km/h</string>
+    <string name="hub_aa_limit">Limit %1$s</string>
+    <string name="hub_aa_eta">Arrive %1$s</string>
+    <string name="hub_aa_play_pause">Play or pause</string>
+    <string name="hub_aa_next">Next track</string>
+    <string name="hub_aa_previous">Previous track</string>
+    <string name="hub_aa_access_channel">Music and Maps on the car</string>
+    <string name="hub_aa_access_title">Show your music and Maps turns on the car</string>
+    <string name="hub_aa_access_text">Allow notification access so the car Hub can show what is playing and Google Maps\' next turn. Nothing is stored or sent anywhere.</string>
+    <string name="hub_aa_access_allow">Allow</string>
+</resources>

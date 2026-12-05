@@ -15,6 +15,8 @@ import dev.caraalink.hub.core.HubGraph
 import dev.caraalink.hub.core.HubScreen
 import dev.caraalink.hub.core.HubServices
 import dev.caraalink.hub.core.HubSettings
+import dev.caraalink.hub.ui.aa.AaHubHooks
+import dev.caraalink.hub.ui.aa.AaLayouts
 import dev.caraalink.usb.UsbAccessoryConnection
 import dev.caraalink.video.CarDisplay
 import dev.caraalink.video.CarScreen
@@ -65,12 +67,49 @@ class CarSession(
     /** Puts the Hub on the car screen; Android Auto, if running, keeps going behind it. */
     private fun showHub(screen: HubScreen?) {
         if (released) return
+        startHubServices()
+        display.showHub(screen)
+    }
+
+    private fun startHubServices() {
         HubGraph.install(context)
         if (!hubDriveStarted) {
             hubDriveStarted = true
             HubServices.drive.start()
         }
-        display.showHub(screen)
+    }
+
+    // --- Hub around Android Auto (WS3): bar or sidebar, its Home button, and layout changes. ---
+
+    /** The layout the running AA session was opened with; a change to or from split needs a reconnect. */
+    @Volatile private var aaOpenedLayout: HubSettings.AaLayout? = null
+
+    private val aaLayoutWatcher = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key != HubSettings.AA_LAYOUT && key != HubSettings.HUB_ENABLED) return@OnSharedPreferenceChangeListener
+        mainHandler.post {
+            if (released) return@post
+            val now = AaLayouts.active(hubSettings())
+            when (AaLayouts.change(aaOpenedLayout, now)) {
+                AaLayouts.Change.NONE -> Unit
+                // AA's margins change: the same reconnect a video setting change uses.
+                AaLayouts.Change.RECONNECT -> {
+                    logger.log("AA layout ${aaOpenedLayout?.key} -> ${now.key}: reconnecting")
+                    aaOpenedLayout = null
+                    dev.caraalink.aa.AaReconnectBus.onVideoSettingsChanged?.invoke()
+                }
+                AaLayouts.Change.REDRAW -> {
+                    if (display.mode == CarDisplay.Mode.AA) showAaSurface() else aaOpenedLayout = now
+                }
+            }
+        }
+    }
+
+    private val hubHomeHook: () -> Unit = { mainHandler.post { showHub(HubScreen.HOME) } }
+
+    init {
+        AaHubHooks.onHome = hubHomeHook
+        androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
+            .registerOnSharedPreferenceChangeListener(aaLayoutWatcher)
     }
 
     /** The driver left Android Auto on purpose; stay on Closed until they tap to reopen. */
@@ -151,6 +190,9 @@ class CarSession(
         pollThread = null
         AndroidAutoServer.cancelNeedsTap(context)
         dev.caraalink.aa.AaReconnectBus.onVideoSettingsChanged = null
+        androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
+            .unregisterOnSharedPreferenceChangeListener(aaLayoutWatcher)
+        if (AaHubHooks.onHome === hubHomeHook) AaHubHooks.onHome = null
         // Closing an Android Auto connection mid-handshake wedges its server ("Already connected" later).
         if (!keepAndroidAuto) dev.caraalink.aa.AaSessionProbe.active?.stop()
         if (hubDriveStarted) {
@@ -395,6 +437,10 @@ class CarSession(
             // A warm restart needs a moment for gearhead to tear down the old session.
             aaWatchdog.postDelayed({ if (mayAutoOpenAa(released, display.screen)) openAndroidAuto() }, 1500)
         }
+        val layout = AaLayouts.active(hubSettings())
+        // The bar and sidebar read speed and prayer: start the Hub's sources even if the Hub was never shown.
+        if (layout != HubSettings.AaLayout.PLAIN) startHubServices()
+        aaOpenedLayout = layout
         val config = dev.caraalink.aa.AaServiceDiscovery.configFromSettings(context)
         val fillMode = dev.caraalink.settings.AppSettings.aaFillMode(context)
         logger.log(

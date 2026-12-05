@@ -1,0 +1,194 @@
+package dev.caraalink.hub.ui.aa
+
+import android.content.Context
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.setViewTreeLifecycleOwner
+import androidx.lifecycle.setViewTreeViewModelStoreOwner
+import androidx.savedstate.SavedStateRegistry
+import androidx.savedstate.SavedStateRegistryController
+import androidx.savedstate.SavedStateRegistryOwner
+import androidx.savedstate.setViewTreeSavedStateRegistryOwner
+import dev.caraalink.hub.core.HubGraph
+import dev.caraalink.hub.core.HubServices
+import dev.caraalink.hub.core.HubSettings
+import dev.caraalink.hub.core.HubSettings.AaLayout
+import dev.caraalink.hub.ui.LocalHubClock
+import dev.caraalink.hub.ui.LocalHubSettings
+import dev.caraalink.hub.ui.LocalHubTicks
+import dev.caraalink.hub.ui.theme.HubTheme
+import dev.caraalink.hub.ui.theme.hubCanvasScale
+import java.time.Clock
+
+/** What the Hub's Home button around Android Auto does. CarSession sets it; null leaves the button inert. */
+object AaHubHooks {
+    @Volatile var onHome: (() -> Unit)? = null
+}
+
+/**
+ * Puts the Hub's bar or sidebar around Android Auto's video on the car screen. AaCarPresentation hands over
+ * its root and the view that shows AA; everything Hub-specific lives here.
+ */
+object AaChrome {
+
+    /**
+     * Places [aaArea] in [root] for [layout] on a [carWidth]x[carHeight] screen and adds the Hub view on top or
+     * beside it. Returns the [ComposeHost] the caller starts and stops with its window, or null for PLAIN
+     * (then [aaArea] fills [root] exactly as in v1.3.0).
+     */
+    fun install(
+        root: FrameLayout,
+        aaArea: View,
+        layout: AaLayout,
+        settings: HubSettings.Values,
+        carWidth: Int,
+        carHeight: Int,
+        onHome: () -> Unit,
+        clock: Clock = Clock.systemDefaultZone(),
+        ticking: Boolean = true,
+    ): ComposeHost? {
+        val match = ViewGroup.LayoutParams.MATCH_PARENT
+        if (layout == AaLayout.PLAIN) {
+            root.addView(aaArea, FrameLayout.LayoutParams(match, match))
+            return null
+        }
+        if (!HubServices.installed) HubGraph.install(root.context)
+        val host = ComposeHost()
+        val density = Density(hubCanvasScale(carWidth, carHeight), 1f)
+        // The car screen's left is Android Auto's side in both languages, as in the prototype.
+        root.layoutDirection = View.LAYOUT_DIRECTION_LTR
+        val hub = ComposeView(root.context).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
+            layoutDirection = View.LAYOUT_DIRECTION_LOCALE
+            tag = TAG_HUB_VIEW
+        }
+        if (layout == AaLayout.SPLIT) {
+            val aaWidth = AaLayouts.splitAaWidth(carWidth)
+            root.addView(aaArea, FrameLayout.LayoutParams(aaWidth, match, Gravity.START or Gravity.TOP))
+            hub.setContent { Themed(settings, density, clock, ticking) { HubSidebar(onHome) } }
+            root.addView(hub, FrameLayout.LayoutParams(carWidth - aaWidth, match, Gravity.END or Gravity.TOP))
+        } else {
+            root.addView(aaArea, FrameLayout.LayoutParams(match, match))
+            hub.setContent {
+                Themed(settings, density, clock, ticking) {
+                    HubOverlayBar(onHome, Modifier.padding(top = AaLayouts.BAR_TOP_DP.dp))
+                }
+            }
+            // Only as big as the bar: a touch anywhere else never reaches the Hub and goes straight to AA.
+            val wrap = ViewGroup.LayoutParams.WRAP_CONTENT
+            root.addView(hub, FrameLayout.LayoutParams(wrap, wrap, Gravity.CENTER_HORIZONTAL or Gravity.TOP))
+        }
+        host.attach(root)
+        return host
+    }
+
+    const val TAG_HUB_VIEW = "aa_hub_chrome"
+
+    @Composable
+    private fun Themed(
+        settings: HubSettings.Values, density: Density, clock: Clock, ticking: Boolean, content: @Composable () -> Unit,
+    ) {
+        CompositionLocalProvider(
+            LocalDensity provides density, LocalHubSettings provides settings,
+            LocalHubClock provides clock, LocalHubTicks provides ticking,
+        ) { HubTheme(settings.theme) { content() } }
+    }
+
+    /** Hub settings from the app's preferences, as CarSession reads them. */
+    fun settings(context: Context): HubSettings.Values =
+        HubSettings.read(androidx.preference.PreferenceManager.getDefaultSharedPreferences(context))
+}
+
+/**
+ * The lifecycle, saved-state and view-model owners Compose needs inside a Presentation (a plain Dialog).
+ * Same approach as HubPresentation; the owner drives it from its onStart/onStop.
+ */
+class ComposeHost : LifecycleOwner, SavedStateRegistryOwner, ViewModelStoreOwner {
+    private val registry = LifecycleRegistry(this)
+    private val saved = SavedStateRegistryController.create(this)
+    private val store = ViewModelStore()
+
+    override val lifecycle: Lifecycle get() = registry
+    override val savedStateRegistry: SavedStateRegistry get() = saved.savedStateRegistry
+    override val viewModelStore: ViewModelStore get() = store
+
+    fun attach(view: View) {
+        saved.performRestore(null)
+        registry.handleLifecycleEvent(Lifecycle.Event.ON_CREATE)
+        view.setViewTreeLifecycleOwner(this)
+        view.setViewTreeSavedStateRegistryOwner(this)
+        view.setViewTreeViewModelStoreOwner(this)
+    }
+
+    fun start() {
+        registry.handleLifecycleEvent(Lifecycle.Event.ON_START)
+        registry.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
+    }
+
+    fun stop() {
+        if (registry.currentState.isAtLeast(Lifecycle.State.RESUMED)) registry.handleLifecycleEvent(Lifecycle.Event.ON_PAUSE)
+        if (registry.currentState.isAtLeast(Lifecycle.State.STARTED)) registry.handleLifecycleEvent(Lifecycle.Event.ON_STOP)
+    }
+
+    fun destroy() {
+        stop()
+        if (registry.currentState.isAtLeast(Lifecycle.State.CREATED)) registry.handleLifecycleEvent(Lifecycle.Event.ON_DESTROY)
+        store.clear()
+    }
+}
+
+/**
+ * Compose-only stand-in for the car screen around Android Auto: [aa] (a fake map in tests and previews) placed
+ * where AaChrome puts the real video, with the same bar or sidebar. Screenshot goldens render this.
+ */
+@Composable
+fun AaChromePreview(
+    layout: AaLayout,
+    carWidthPx: Int,
+    onHome: () -> Unit = {},
+    aa: @Composable () -> Unit = { FakeAaSurface() },
+) {
+    Box(Modifier.fillMaxSize()) {
+        when (layout) {
+            AaLayout.SPLIT -> {
+                val fraction = AaLayouts.splitAaWidth(carWidthPx).toFloat() / carWidthPx
+                val direction = LocalLayoutDirection.current
+                // Android Auto stays on the left in Arabic too; only the sidebar's own content is right-to-left.
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                    androidx.compose.foundation.layout.Row(Modifier.fillMaxSize()) {
+                        Box(Modifier.weight(fraction).fillMaxSize()) { aa() }
+                        Box(Modifier.weight(1f - fraction).fillMaxSize()) {
+                            CompositionLocalProvider(LocalLayoutDirection provides direction) { HubSidebar(onHome) }
+                        }
+                    }
+                }
+            }
+            AaLayout.FULL_BAR -> {
+                aa()
+                HubOverlayBar(onHome, Modifier.align(Alignment.TopCenter).padding(top = AaLayouts.BAR_TOP_DP.dp))
+            }
+            AaLayout.PLAIN -> aa()
+        }
+    }
+}

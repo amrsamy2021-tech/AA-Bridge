@@ -222,7 +222,14 @@ object AaServiceDiscovery {
         // combination double-crops ("fill made it worse"). They're mutually
         // exclusive: FIT relies on the margin for a clean no-letterbox fit;
         // FILL needs the full uncropped frame to crop from itself.
-        val (widthMargin, heightMargin) = if (AppSettings.aaAutoCrop(context) && AppSettings.aaFillMode(context) == AppSettings.AaFillMode.FIT) {
+        // Hub split layout (WS3): AA lays out for its left part of the screen; the Hub's sidebar uses the rest.
+        val splitLayout = !preview && dev.caraalink.hub.ui.aa.AaLayouts.active(AppSettings.hub(context)) ==
+            dev.caraalink.hub.core.HubSettings.AaLayout.SPLIT
+        val (widthMargin, heightMargin) = if (splitLayout) {
+            dev.caraalink.hub.ui.aa.AaLayouts.splitMargins(
+                resolution.width, resolution.height, dev.caraalink.link.CarScreenInfo.width, dev.caraalink.link.CarScreenInfo.height,
+            )
+        } else if (AppSettings.aaAutoCrop(context) && AppSettings.aaFillMode(context) == AppSettings.AaFillMode.FIT) {
             autoMargin(resolution, dev.caraalink.link.CarScreenInfo.width, dev.caraalink.link.CarScreenInfo.height)
         } else 0 to 0
         return Config(
