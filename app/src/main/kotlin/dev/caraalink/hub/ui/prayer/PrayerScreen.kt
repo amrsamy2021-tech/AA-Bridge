@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Brush
 import dev.caraalink.hub.calc.AdhanPrefs
 import dev.caraalink.hub.ui.theme.HubIcon
@@ -167,7 +166,7 @@ private fun AdhanCard(modifier: Modifier) {
             }
             AdhanPrefs.PRAYERS.forEach { p ->
                 val voice = adhan.voice(p)
-                Row(Modifier.fillMaxWidth().alpha(if (on) 1f else 0.5f), verticalAlignment = Alignment.CenterVertically,
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(prayerLabel(p), style = Hub.type.label.copy(fontWeight = FontWeight.Bold, fontSize = 17.sp), color = c.textStrong,
                         modifier = Modifier.width(64.dp))
@@ -210,7 +209,7 @@ private fun VoicePicker(selected: AdhanPrefs.Voice, modifier: Modifier, onPick: 
         AdhanPrefs.Voice.BEEP to R.string.hub_adhan_beep,
         AdhanPrefs.Voice.OFF to R.string.hub_adhan_none,
     )
-    Row(modifier.height(40.dp).clip(RoundedCornerShape(20.dp)).background(Color.Black.copy(alpha = 0.25f)).padding(3.dp)) {
+    Row(modifier.height(40.dp).clip(RoundedCornerShape(20.dp)).background(Color.White.copy(alpha = 0.05f)).padding(3.dp)) {
         AdhanPrefs.Voice.entries.forEach { v ->
             val sel = v == selected
             val label = stringResource(labels.getValue(v))
