@@ -4,7 +4,6 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
@@ -32,7 +31,7 @@ import dev.caraalink.hub.ui.maint.MaintScreen
 import dev.caraalink.hub.ui.parked.ParkedScreen
 import dev.caraalink.hub.ui.prayer.PrayerScreen
 import dev.caraalink.hub.ui.speedo.SpeedoScreen
-import dev.caraalink.hub.ui.theme.Hub
+import dev.caraalink.hub.ui.theme.HubBackground
 import dev.caraalink.hub.ui.theme.HubTheme
 import dev.caraalink.hub.ui.theme.OverLimitEdge
 import dev.caraalink.hub.ui.theme.hubCanvasScale
@@ -90,7 +89,8 @@ fun HubRoot(
     ) {
         HubTheme(settings.theme) {
             HubCanvas(modifier) {
-                Box(Modifier.fillMaxSize().background(Hub.colors.backgroundBrush).testTag("hub_root")) {
+                Box(Modifier.fillMaxSize().testTag("hub_root")) {
+                    HubBackground(Modifier.fillMaxSize())
                     AnimatedContent(
                         targetState = screen,
                         transitionSpec = { fadeIn() togetherWith fadeOut() },

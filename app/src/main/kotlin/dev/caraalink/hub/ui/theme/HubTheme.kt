@@ -34,6 +34,8 @@ data class HubColors(
     val text: Color = Color(0xFFEAF2F7),
     val textStrong: Color = Color.White,
     val muted: Color = Color(0xFF8FA6B6),
+    /** Labels under numbers (Cairo 600). */
+    val label: Color = Color(0xFF7F95A8),
     val subtle: Color = Color(0xFF9FB3C2),
     val track: Color = Color.White.copy(alpha = 0.07f),
     val hot: Color = Color(0xFFE5484D),
@@ -58,14 +60,16 @@ object HubThemes {
     fun byIndex(i: Int): HubColors = all.getOrElse(i) { Blue }
 
     /** Colours of the five secondary Home tiles (trips, prayer, video, maintenance, fuel). */
-    val TileTrips = Color(0xFF2A6FDB)
-    val TilePrayer = Color(0xFF0D9488)
-    val TileVideo = Color(0xFFE5484D)
-    val TileMaint = Color(0xFF7C5CFF)
-    val TileFuel = Color(0xFFC2610C)
+    val TileTrips = Color(0xFF3B82F6)
+    val TilePrayer = Color(0xFF14B8A6)
+    val TileVideo = Color(0xFFF43F5E)
+    val TileMaint = Color(0xFF8B5CF6)
+    val TileFuel = Color(0xFFF59E0B)
 }
 
 val Cairo = FontFamily(
+    Font(R.font.cairo_extralight, FontWeight.ExtraLight),
+    Font(R.font.cairo_light, FontWeight.Light),
     Font(R.font.cairo_regular, FontWeight.Normal),
     Font(R.font.cairo_semibold, FontWeight.SemiBold),
     Font(R.font.cairo_bold, FontWeight.Bold),
@@ -74,7 +78,9 @@ val Cairo = FontFamily(
 
 /** Shapes and spacing every car screen shares. */
 object HubDimens {
-    val CardRadius: Dp = 22.dp
+    /** Glass panel corners (PLAN §9); secondary panels use [CardRadiusSmall], pills are fully round. */
+    val CardRadius: Dp = 26.dp
+    val CardRadiusSmall: Dp = 20.dp
     val ScreenPadding: Dp = 22.dp
     val Gap: Dp = 14.dp
     /** Smallest touch target on the car screen (PLAN 5.2). */
