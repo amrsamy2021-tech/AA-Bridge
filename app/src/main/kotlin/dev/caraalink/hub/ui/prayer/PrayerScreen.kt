@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -25,7 +23,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -47,8 +44,17 @@ import dev.caraalink.hub.ui.LocalHubSettings
 import dev.caraalink.hub.ui.rememberHubNow
 import dev.caraalink.hub.ui.theme.BackButton
 import dev.caraalink.hub.ui.theme.Hub
-import dev.caraalink.hub.ui.theme.HubCard
 import dev.caraalink.hub.ui.theme.HubThemes
+import dev.caraalink.hub.ui.theme.CompassDial
+import dev.caraalink.hub.ui.theme.HubChip
+import dev.caraalink.hub.ui.theme.HubDimens
+import dev.caraalink.hub.ui.theme.HubGlass
+import dev.caraalink.hub.ui.theme.HubIcons
+import dev.caraalink.hub.ui.theme.glass
+import dev.caraalink.hub.ui.theme.localDigits
+import dev.caraalink.hub.ui.theme.numerals
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import java.time.ZonedDateTime
 
 /** Today's five prayers (next one highlighted, with time left), the adhan switch and the qibla. */
@@ -57,36 +63,43 @@ fun PrayerScreen(nav: HubNavigator) {
     val today by HubServices.prayer.today.collectAsState()
     val next by HubServices.prayer.next.collectAsState()
     val weather by HubServices.weather.weather.collectAsState()
+    val drive by HubServices.drive.state.collectAsState()
     val now = rememberHubNow()
     val c = Hub.colors
 
-    Column(Modifier.fillMaxSize().padding(22.dp).testTag("hub_prayer"), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+    Column(Modifier.fillMaxSize().padding(horizontal = 30.dp, vertical = 22.dp).testTag("hub_prayer"), verticalArrangement = Arrangement.spacedBy(22.dp)) {
+        Row(verticalAlignment = Alignment.Top) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.hub_title_prayer), style = Hub.type.title, color = c.textStrong)
+                Text(
+                    listOfNotNull(weather?.city, stringResource(R.string.hub_prayer_screen_note)).joinToString(" • "),
+                    style = Hub.type.label.copy(fontWeight = FontWeight.Normal), color = c.label,
+                )
+            }
             BackButton({ nav.back() })
-            Spacer(Modifier.width(18.dp))
-            val title = stringResource(R.string.hub_title_prayer) + (weather?.city?.let { " • $it" } ?: "")
-            Text(title, style = Hub.type.title, color = c.textStrong)
-            Spacer(Modifier.weight(1f))
-            Text(stringResource(R.string.hub_prayer_screen_note), style = Hub.type.label.copy(fontWeight = FontWeight.Normal), color = c.muted)
         }
         val five = today?.times.orEmpty().filter { it.name in PrayerCalc.FIVE }
-        Row(Modifier.fillMaxWidth().height(230.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        Row(Modifier.fillMaxWidth().height(208.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             five.forEach { p ->
                 val isNext = next?.let { it.name == p.name && it.at.toLocalDate() == p.at.toLocalDate() } == true
                 PrayerCard(p, isNext, now, Modifier.weight(1f).fillMaxHeight())
             }
         }
-        Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            AdhanCard(Modifier.weight(1f).fillMaxHeight())
-            HubCard(Modifier.weight(1f).fillMaxHeight().testTag("prayer_qibla")) {
-                Row(Modifier.fillMaxSize().padding(horizontal = 34.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
+        Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+            HubGlass(Modifier.weight(1.1f).fillMaxHeight().testTag("prayer_qibla")) {
+                Row(Modifier.fillMaxSize().padding(horizontal = 36.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(stringResource(R.string.hub_qibla), style = Hub.type.title, color = c.textStrong)
-                        today?.let { Text(qiblaLine(it.qiblaDeg), style = Hub.type.body.copy(fontWeight = FontWeight.Normal), color = c.subtle) }
+                        today?.let {
+                            Text(qiblaLine(it.qiblaDeg), style = Hub.type.body.copy(fontWeight = FontWeight.Normal), color = c.label)
+                            val place = drive.lat?.takeIf { drive.hasFix }?.let { lat -> lat to drive.lon!! } ?: (30.0444 to 31.2357)
+                            Text(makkahLine(place.first, place.second), style = Hub.type.label.copy(fontWeight = FontWeight.Normal), color = c.warn)
+                        }
                     }
-                    today?.let { QiblaCompass(it.qiblaDeg, 210.dp) }
+                    today?.let { CompassDial(it.qiblaDeg, 200.dp) }
                 }
             }
+            AdhanCard(Modifier.weight(1f).fillMaxHeight())
         }
     }
 }
@@ -94,20 +107,22 @@ fun PrayerScreen(nav: HubNavigator) {
 @Composable
 private fun PrayerCard(p: PrayerTime, isNext: Boolean, now: ZonedDateTime, modifier: Modifier) {
     val c = Hub.colors
-    val teal = HubThemes.TilePrayer
-    HubCard(
+    HubGlass(
         modifier.testTag(if (isNext) "prayer_next" else "prayer_${p.name.name.lowercase()}"),
-        background = if (isNext) teal else null,
-        borderColor = if (isNext) teal.copy(alpha = 0.9f) else null,
+        hot = if (isNext) c.accent2 else null,
+        radius = HubDimens.CardRadiusSmall,
         contentAlignment = Alignment.Center,
     ) {
-        if (isNext) Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.10f), Color.Transparent))))
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(prayerLabel(p.name), style = Hub.type.heading.copy(fontWeight = if (isNext) FontWeight.ExtraBold else FontWeight.SemiBold),
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Text(prayerLabel(p.name), style = Hub.type.heading.copy(fontWeight = if (isNext) FontWeight.ExtraBold else FontWeight.Normal),
                 color = if (isNext) Color.White else c.subtle)
-            Text(prayerClock(p.at), style = Hub.type.title, color = if (isNext) Color.White else c.textStrong)
+            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(localDigits(p.at.format(DateTimeFormatter.ofPattern("h:mm", Locale.US))),
+                    style = Hub.type.number.copy(fontSize = 52.sp).numerals())
+                Text(stringResource(if (p.at.hour < 12) R.string.hub_am else R.string.hub_pm), style = Hub.type.label, color = c.label)
+            }
             if (isNext) {
-                Text(stringResource(R.string.hub_left) + " " + countdown(now, p.at), style = Hub.type.label, color = Color.White.copy(alpha = 0.85f))
+                Text(stringResource(R.string.hub_left) + " " + countdownWords(now, p.at), style = Hub.type.label.copy(fontWeight = FontWeight.Bold), color = c.go)
             }
         }
     }
@@ -121,19 +136,19 @@ private fun AdhanCard(modifier: Modifier) {
     val initial = LocalHubSettings.current.adhanEnabled
     var on by remember { mutableStateOf(initial) }
     val state = stringResource(if (on) R.string.hub_on else R.string.hub_off)
-    HubCard(
+    HubGlass(
         modifier.testTag("adhan_toggle").semantics { stateDescription = state; contentDescription = state },
         onClick = {
             on = !on
             PreferenceManager.getDefaultSharedPreferences(ctx).edit().putBoolean(HubSettings.ADHAN_ENABLED, on).apply()
         },
-        borderColor = if (on) c.accent1.copy(alpha = 0.6f) else null,
         contentAlignment = Alignment.Center,
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("🔔 " + stringResource(R.string.hub_adhan_title), style = Hub.type.title.copy(fontSize = 32.sp), color = c.textStrong)
-            Text(stringResource(R.string.hub_adhan_note), style = Hub.type.body.copy(fontWeight = FontWeight.Normal), color = c.subtle)
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            HubChip(HubIcons.Bell, if (on) HubThemes.TilePrayer else Color(0xFF3A4652), size = 60.dp)
+            Text(stringResource(if (on) R.string.hub_adhan_on else R.string.hub_adhan_off), style = Hub.type.heading.copy(fontWeight = FontWeight.ExtraBold), color = c.textStrong)
             Switch(on)
+            Text(stringResource(R.string.hub_adhan_note), style = Hub.type.label.copy(fontWeight = FontWeight.Normal), color = c.label)
         }
     }
 }
@@ -141,14 +156,9 @@ private fun AdhanCard(modifier: Modifier) {
 @Composable
 private fun Switch(on: Boolean) {
     val c = Hub.colors
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Box(
-            Modifier.size(width = 74.dp, height = 40.dp).clip(RoundedCornerShape(20.dp))
-                .background(if (on) c.accent1 else c.track),
-            contentAlignment = if (on) Alignment.CenterEnd else Alignment.CenterStart,
-        ) { Box(Modifier.padding(4.dp).size(32.dp).clip(CircleShape).background(Color.White)) }
-        Text(stringResource(if (on) R.string.hub_on else R.string.hub_off), style = Hub.type.label,
-            color = if (on) c.accent1 else c.muted)
-    }
+    Box(
+        Modifier.size(width = 84.dp, height = 44.dp)
+            .glass(hot = if (on) HubThemes.TilePrayer else null, radius = 22.dp),
+        contentAlignment = if (on) Alignment.CenterEnd else Alignment.CenterStart,
+    ) { Box(Modifier.padding(5.dp).size(34.dp).clip(CircleShape).background(if (on) Color.White else c.subtle)) }
 }
-

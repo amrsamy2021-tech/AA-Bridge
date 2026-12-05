@@ -11,7 +11,9 @@
 
     <string name="hub_trip_km">Trip km</string>
     <string name="hub_trip_time">Driving time</string>
-    <string name="hub_trip_avg">Average km/h</string>
+    <string name="hub_trip_max">Top speed</string>
+    <string name="hub_aa_sub">Maps and music</string>
+    <string name="hub_minutes">%1$s min</string>
     <string name="hub_trip_cost">Fuel cost</string>
     <string name="hub_unit_min">%1$s min</string>
     <string name="hub_unit_egp">%1$s EGP</string>
@@ -49,9 +51,10 @@
     <string name="hub_dua_title">Travel dua</string>
     <string name="hub_welcome_tap">Tap anywhere to go straight in</string>
 
-    <string name="hub_prayer_screen_note">Egyptian authority method · works offline</string>
+    <string name="hub_prayer_screen_note">Egyptian General Authority for Survey</string>
     <string name="hub_prayer_next">Next</string>
-    <string name="hub_adhan_title">Adhan (optional)</string>
+    <string name="hub_adhan_on">Adhan on</string>
+    <string name="hub_adhan_off">Adhan off</string>
     <string name="hub_adhan_note">Lowers the music and plays the adhan</string>
     <string name="hub_on">On</string>
     <string name="hub_off">Off</string>

@@ -73,6 +73,7 @@ import dev.caraalink.hub.ui.LocalHubSettings
 import dev.caraalink.hub.ui.LocalHubTicks
 import dev.caraalink.hub.ui.rememberHubNow
 import dev.caraalink.hub.ui.theme.Hub
+import dev.caraalink.hub.ui.theme.numerals
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -132,7 +133,7 @@ fun WelcomeScreen(nav: HubNavigator) {
             val hello = stringResource(if (Greeting.isMorning(now.toLocalTime())) R.string.hub_good_morning else R.string.hub_good_evening)
             Text(
                 if (settings.ownerName.isBlank()) hello else stringResource(R.string.hub_greeting_name, hello, settings.ownerName),
-                style = Hub.type.headline, color = c.textStrong, modifier = Modifier.testTag("welcome_greeting"),
+                style = Hub.type.headline.numerals(), modifier = Modifier.testTag("welcome_greeting"),
             )
             Spacer(Modifier.height(14.dp))
             DuaText(word)
@@ -149,7 +150,7 @@ fun WelcomeScreen(nav: HubNavigator) {
                 )
             }
             Spacer(Modifier.height(14.dp))
-            Text(stringResource(R.string.hub_welcome_tap), style = Hub.type.caption, color = c.muted)
+            Text(stringResource(R.string.hub_welcome_tap), style = Hub.type.caption, color = c.label)
         }
     }
 }
@@ -225,7 +226,7 @@ private fun LogoCircle(logoPath: String, size: Dp, animate: Boolean) {
         Canvas(Modifier.fillMaxSize()) {
             val r = this.size.minDimension / 2
             drawCircle(Brush.radialGradient(listOf(glow.copy(alpha = 0.35f), Color.Transparent), center, r), r)
-            drawCircle(Brush.radialGradient(listOf(Color(0xFF1A2733), Color(0xFF070B10)), center, r * 0.84f), r * 0.84f)
+            drawCircle(Brush.radialGradient(0f to Color(0xFF16222E), 0.6f to Color(0xFF070B10), 1f to Color(0xFF030508), center = center, radius = r * 0.84f), r * 0.84f)
             if (logo != null) drawCircle(Brush.radialGradient(listOf(LogoRed.copy(alpha = 0.22f), Color.Transparent), center, r * 0.6f), r * 0.6f)
             drawCircle(glow.copy(alpha = 0.18f), r * 0.84f, style = Stroke(3f))
             rotate(orbit) {

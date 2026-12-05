@@ -48,10 +48,14 @@ import dev.caraalink.hub.core.MediaCmd
 import dev.caraalink.hub.core.NowPlaying
 import dev.caraalink.hub.ui.prayer.countdown
 import dev.caraalink.hub.ui.prayer.prayerLabel
-import dev.caraalink.hub.ui.prayer.tight
 import dev.caraalink.hub.ui.rememberHubNow
 import dev.caraalink.hub.ui.theme.Hub
-import dev.caraalink.hub.ui.theme.HubCard
+import dev.caraalink.hub.ui.theme.HubGlass
+import dev.caraalink.hub.ui.theme.HubIcon
+import dev.caraalink.hub.ui.theme.HubIcons
+import dev.caraalink.hub.ui.theme.HubThemes
+import dev.caraalink.hub.ui.theme.glow
+import dev.caraalink.hub.ui.theme.numerals
 import dev.caraalink.hub.ui.theme.HubDimens
 import dev.caraalink.hub.ui.theme.Pill
 import dev.caraalink.hub.ui.theme.hubClickable
@@ -88,7 +92,7 @@ fun WaitingScreen(nav: HubNavigator) {
         Column(Modifier.align(Alignment.Center).padding(bottom = 150.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 now.format(DateTimeFormatter.ofPattern("h:mm", Locale.US)),
-                style = Hub.type.clock.copy(fontSize = 180.sp).tight(), color = Color.White, modifier = Modifier.testTag("waiting_clock"),
+                style = Hub.type.clock.copy(fontSize = 190.sp).numerals().glow(c.accent2.copy(alpha = 0.3f)), modifier = Modifier.testTag("waiting_clock"),
             )
             Text(
                 localDigits(now.format(DateTimeFormatter.ofPattern("EEEE d MMMM", locale))) +
@@ -97,8 +101,8 @@ fun WaitingScreen(nav: HubNavigator) {
             )
             Spacer(Modifier.height(18.dp))
             next?.let { p ->
-                Pill(accent = c.accent2) {
-                    Text("🕌", style = Hub.type.body)
+                Pill(accent = HubThemes.TilePrayer) {
+                    HubIcon(HubIcons.Mosque, tint = c.accent2, size = 26.dp)
                     Text(
                         stringResource(R.string.hub_waiting_next, prayerLabel(p.name), countdown(now, p.at)),
                         style = Hub.type.body, color = Color.White,
@@ -117,28 +121,28 @@ fun WaitingScreen(nav: HubNavigator) {
 @Composable
 private fun MiniPlayer(np: NowPlaying) {
     val c = Hub.colors
-    HubCard(Modifier.width(640.dp).height(84.dp).testTag("waiting_now_playing"), background = Color.Black.copy(alpha = 0.45f)) {
+    HubGlass(Modifier.width(640.dp).height(88.dp).testTag("waiting_now_playing"), radius = HubDimens.CardRadiusSmall) {
         Row(Modifier.padding(horizontal = 12.dp).align(Alignment.CenterStart), verticalAlignment = Alignment.CenterVertically) {
             val art = remember(np.art) { np.art?.asImageBitmap() }
             Box(Modifier.size(60.dp).clip(RoundedCornerShape(12.dp)).background(Brush.linearGradient(listOf(c.accent1, c.accent2))),
                 contentAlignment = Alignment.Center) {
-                if (art != null) Image(art, null, Modifier.size(60.dp), contentScale = ContentScale.Crop) else Text("♪", fontSize = 28.sp, color = Color.White)
+                if (art != null) Image(art, null, Modifier.size(60.dp), contentScale = ContentScale.Crop) else HubIcon(HubIcons.Music, tint = Color.White, size = 30.dp)
             }
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
                 Text(np.title, style = Hub.type.body, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 np.artist?.let { Text(it, style = Hub.type.caption, color = c.subtle, maxLines = 1, overflow = TextOverflow.Ellipsis) }
             }
-            MediaButton(if (np.playing) "⏸" else "▶", "waiting_play_pause") { HubServices.media.send(MediaCmd.PLAY_PAUSE) }
-            MediaButton("⏭", "waiting_next") { HubServices.media.send(MediaCmd.NEXT) }
+            MediaButton(if (np.playing) HubIcons.Pause else HubIcons.Play, "waiting_play_pause") { HubServices.media.send(MediaCmd.PLAY_PAUSE) }
+            MediaButton(HubIcons.Next, "waiting_next") { HubServices.media.send(MediaCmd.NEXT) }
         }
     }
 }
 
 @Composable
-private fun MediaButton(icon: String, tag: String, onClick: () -> Unit) {
+private fun MediaButton(icon: androidx.compose.ui.graphics.vector.ImageVector, tag: String, onClick: () -> Unit) {
     Box(Modifier.size(HubDimens.MinTouch).testTag(tag).hubClickable(onClick = onClick), contentAlignment = Alignment.Center) {
-        Text(icon, fontSize = 28.sp, color = Color.White)
+        HubIcon(icon, tint = Color.White, size = 30.dp)
     }
 }
 

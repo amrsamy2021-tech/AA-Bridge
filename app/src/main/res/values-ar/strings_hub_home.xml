@@ -10,7 +10,9 @@
 
     <string name="hub_trip_km">كم الرحلة</string>
     <string name="hub_trip_time">مدة السواقة</string>
-    <string name="hub_trip_avg">متوسط كم/س</string>
+    <string name="hub_trip_max">أعلى سرعة</string>
+    <string name="hub_aa_sub">الخرايط والمزيكا</string>
+    <string name="hub_minutes">%1$s دقيقة</string>
     <string name="hub_trip_cost">تكلفة البنزين</string>
     <string name="hub_unit_min">%1$s د</string>
     <string name="hub_unit_egp">%1$s ج</string>
@@ -48,9 +50,10 @@
     <string name="hub_dua_title">دعاء الركوب</string>
     <string name="hub_welcome_tap">دوس في أي حتة عشان تدخل على طول</string>
 
-    <string name="hub_prayer_screen_note">بحساب الهيئة المصرية • من غير نت</string>
+    <string name="hub_prayer_screen_note">الهيئة المصرية العامة للمساحة</string>
     <string name="hub_prayer_next">الجاية</string>
-    <string name="hub_adhan_title">أذان اختياري</string>
+    <string name="hub_adhan_on">الأذان شغّال</string>
+    <string name="hub_adhan_off">الأذان مقفول</string>
     <string name="hub_adhan_note">بيوطّي المزيكا ويشغّل الأذان</string>
     <string name="hub_on">شغّال</string>
     <string name="hub_off">مقفول</string>

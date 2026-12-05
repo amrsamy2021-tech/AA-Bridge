@@ -27,6 +27,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -46,32 +48,38 @@ import dev.caraalink.hub.core.PrayerDay
 import dev.caraalink.hub.core.Weather
 import dev.caraalink.hub.ui.LocalHubClock
 import dev.caraalink.hub.ui.LocalHubSettings
-import dev.caraalink.hub.ui.prayer.QiblaCompass
-import dev.caraalink.hub.ui.prayer.countdown
-import dev.caraalink.hub.ui.prayer.makkahLine
+import dev.caraalink.hub.ui.prayer.countdownWords
 import dev.caraalink.hub.ui.prayer.prayerClock
 import dev.caraalink.hub.ui.prayer.prayerLabel
 import dev.caraalink.hub.ui.prayer.qiblaLine
-import dev.caraalink.hub.ui.prayer.tight
 import dev.caraalink.hub.ui.rememberHubNow
+import dev.caraalink.hub.ui.theme.CompassDial
 import dev.caraalink.hub.ui.theme.Hub
-import dev.caraalink.hub.ui.theme.HubCard
 import dev.caraalink.hub.ui.theme.HubDimens
+import dev.caraalink.hub.ui.theme.HubGlass
+import dev.caraalink.hub.ui.theme.HubGlyph
+import dev.caraalink.hub.ui.theme.HubGlyphIcon
+import dev.caraalink.hub.ui.theme.HubIcon
+import dev.caraalink.hub.ui.theme.HubIcons
+import dev.caraalink.hub.ui.theme.HubPrimaryButton
 import dev.caraalink.hub.ui.theme.HubThemes
+import dev.caraalink.hub.ui.theme.LiveDot
 import dev.caraalink.hub.ui.theme.Pill
 import dev.caraalink.hub.ui.theme.SpeedGauge
 import dev.caraalink.hub.ui.theme.Tile
+import dev.caraalink.hub.ui.theme.glow
 import dev.caraalink.hub.ui.theme.hubClickable
 import dev.caraalink.hub.ui.theme.localDigits
+import dev.caraalink.hub.ui.theme.numerals
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.roundToInt
 
 /**
- * Home, laid out as the prototype's dashboard: status bar; speed gauge | clock, dates, next prayer, trip
- * strip | weather and qibla (the next turn replaces qibla while navigating); dock of six tiles.
- * Keep the signature: HubRoot calls it.
+ * Home, "Night cockpit" (PLAN §9, premium/home.png): status bar; instrument gauge | clock, dates, next prayer,
+ * trip strip | weather and qibla (the next turn replaces qibla while navigating); glossy Android Auto button and
+ * five glass tiles. Keep the signature: HubRoot calls it.
  */
 @Composable
 fun HomeScreen(nav: HubNavigator) {
@@ -83,20 +91,21 @@ fun HomeScreen(nav: HubNavigator) {
     val step by HubServices.nav.step.collectAsState()
     val per100 by HubServices.fuel.litersPer100.collectAsState(initial = null)
     val now = rememberHubNow()
+    val c = Hub.colors
 
     Column(
-        Modifier.fillMaxSize().padding(horizontal = 22.dp, vertical = 14.dp).testTag("hub_home"),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 12.dp).testTag("hub_home"),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         StatusBar(weather?.city)
-        Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
             // Speed: tap for the big speedometer.
-            HubCard(
-                Modifier.width(350.dp).fillMaxHeight().testTag("home_speed"),
+            HubGlass(
+                Modifier.width(340.dp).fillMaxHeight().testTag("home_speed"),
                 onClick = { nav.go(HubScreen.SPEEDO) }, contentAlignment = Alignment.Center,
             ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    SpeedGauge(drive.speedKmh, settings.speedLimitKmh, 290.dp)
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    SpeedGauge(drive.speedKmh, settings.speedLimitKmh, 316.dp, intro = true)
                     LimitChip(settings.speedLimitKmh)
                 }
             }
@@ -107,30 +116,31 @@ fun HomeScreen(nav: HubNavigator) {
                     verticalArrangement = Arrangement.Center,
                 ) {
                     ClockBlock(now, today)
-                    Spacer(Modifier.height(14.dp))
+                    Spacer(Modifier.height(16.dp))
                     next?.let { p ->
-                        // The touch target (≥64 dp, its own clickable) wraps the pill, so the hit area never depends on the pill's padding.
+                        // The 64 dp touch box is its own clickable around the pill.
                         Box(
                             Modifier.heightIn(min = HubDimens.MinTouch).testTag("home_next_prayer").hubClickable { nav.go(HubScreen.PRAYER) },
                             contentAlignment = Alignment.Center,
                         ) {
-                        Pill(Modifier.heightIn(min = HubDimens.MinTouch)) {
-                            Text("🕌", style = Hub.type.body)
-                            Text(prayerLabel(p.name), style = Hub.type.body, color = Hub.colors.textStrong)
-                            Text(prayerClock(p.at), style = Hub.type.body.copy(fontWeight = FontWeight.ExtraBold), color = Hub.colors.textStrong)
-                            Text("• " + stringResource(R.string.hub_left), style = Hub.type.label, color = Hub.colors.muted)
-                            Text(countdown(now, p.at), style = Hub.type.body.copy(fontWeight = FontWeight.ExtraBold), color = Hub.colors.accent1)
-                        }
+                            Pill(Modifier.heightIn(min = 60.dp), accent = HubThemes.TilePrayer) {
+                                HubIcon(HubIcons.Mosque, tint = c.accent2, size = 26.dp)
+                                Text(prayerLabel(p.name), style = Hub.type.body, color = c.textStrong)
+                                Text(prayerClock(p.at), style = Hub.type.body.copy(fontWeight = FontWeight.ExtraBold), color = c.textStrong)
+                                Box(Modifier.width(1.dp).height(24.dp).background(c.cardBorder))
+                                Text(stringResource(R.string.hub_left), style = Hub.type.label, color = c.label)
+                                Text(countdownWords(now, p.at), style = Hub.type.body.copy(fontWeight = FontWeight.ExtraBold), color = c.go)
+                            }
                         }
                     }
                 }
                 TripStrip(drive, per100, settings.fuelPriceEgpPerL)
             }
-            Column(Modifier.width(370.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Column(Modifier.width(350.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 WeatherCard(weather, now, Modifier.fillMaxWidth().weight(1f))
                 val s = step
                 if (s != null) NavCard(s, Modifier.fillMaxWidth().weight(1f), onClick = { nav.openAndroidAuto() })
-                else QiblaCard(today, drive, Modifier.fillMaxWidth().weight(1f), onClick = { nav.go(HubScreen.PRAYER) })
+                else QiblaCard(today, Modifier.fillMaxWidth().weight(1f), onClick = { nav.go(HubScreen.PRAYER) })
             }
         }
         Dock(nav)
@@ -141,17 +151,22 @@ fun HomeScreen(nav: HubNavigator) {
 private fun StatusBar(city: String?) {
     val c = Hub.colors
     val battery = rememberBatteryPercent()
-    Row(Modifier.fillMaxWidth().height(34.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().height(32.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(stringResource(R.string.hub_car_name), style = Hub.type.label.copy(fontWeight = FontWeight.ExtraBold), color = c.textStrong)
-        Spacer(Modifier.width(14.dp))
-        Box(Modifier.size(10.dp).clip(CircleShape).background(c.go))
         Spacer(Modifier.width(8.dp))
-        Text(stringResource(R.string.hub_status_connected), style = Hub.type.caption, color = c.muted)
+        LiveDot()
+        Text(stringResource(R.string.hub_status_connected), style = Hub.type.caption, color = c.label)
         Spacer(Modifier.weight(1f))
-        if (city != null) Text(city, style = Hub.type.caption.copy(fontSize = 17.sp), color = c.subtle)
+        Text("USB", style = Hub.type.caption, color = c.label)
+        Spacer(Modifier.width(6.dp))
+        HubIcon(HubIcons.Link, tint = c.label, size = 16.dp)
+        if (city != null) {
+            Spacer(Modifier.width(22.dp))
+            Text(city, style = Hub.type.caption.copy(fontSize = 17.sp), color = c.subtle)
+        }
         if (battery != null) {
-            Spacer(Modifier.width(18.dp))
-            Text(localDigits("🔋 $battery%"), style = Hub.type.caption, color = c.subtle)
+            Spacer(Modifier.width(22.dp))
+            Text(localDigits("$battery%"), style = Hub.type.caption.copy(fontWeight = FontWeight.Bold), color = c.text)
         }
     }
 }
@@ -160,8 +175,7 @@ private fun StatusBar(city: String?) {
 @Composable
 private fun rememberBatteryPercent(): Int? {
     val ctx = LocalContext.current
-    val clock = LocalHubClock.current
-    val minute = clock.millis() / 60_000
+    val minute = LocalHubClock.current.millis() / 60_000
     return remember(minute) { batteryPercent(ctx) }
 }
 
@@ -169,49 +183,51 @@ private fun batteryPercent(ctx: Context): Int? = runCatching {
     ctx.getSystemService(BatteryManager::class.java)?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
 }.getOrNull()?.takeIf { it in 1..100 }
 
+/** "تنبيه السرعة" with the limit in a white disc ringed in red, as on a road sign. */
 @Composable
 private fun LimitChip(limit: Int) {
     val c = Hub.colors
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Box(
-            Modifier.size(46.dp).clip(CircleShape).border(3.dp, c.hot, CircleShape),
+            Modifier.size(42.dp).clip(CircleShape).background(Color.White).border(4.dp, c.hot, CircleShape),
             contentAlignment = Alignment.Center,
-        ) { Text(localDigits(limit.toString()), style = Hub.type.label, color = c.textStrong) }
-        Text(stringResource(R.string.hub_speed_alert), style = Hub.type.label, color = c.subtle)
+        ) { Text(localDigits(limit.toString()), style = Hub.type.label.copy(fontWeight = FontWeight.ExtraBold), color = Color(0xFF111111)) }
+        Text(stringResource(R.string.hub_speed_alert), style = Hub.type.label, color = c.label)
     }
 }
 
 @Composable
 private fun ClockBlock(now: ZonedDateTime, today: PrayerDay?) {
     val locale = LocalConfiguration.current.locales[0] ?: Locale.getDefault()
-    // The prototype keeps the big clock in Latin digits; every other number follows the UI language.
+    val c = Hub.colors
+    // The big clock stays in Latin digits, as in the prototype; every other number follows the UI language.
     Text(
         now.format(DateTimeFormatter.ofPattern("h:mm", Locale.US)),
-        style = Hub.type.clock.tight(), color = Hub.colors.textStrong, modifier = Modifier.testTag("hub_clock"),
+        style = Hub.type.clock.numerals().glow(c.accent2.copy(alpha = 0.3f)), modifier = Modifier.testTag("hub_clock"),
     )
+    Spacer(Modifier.height(8.dp))
     Text(
         localDigits(now.format(DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", locale))),
-        style = Hub.type.heading.copy(fontWeight = FontWeight.SemiBold), color = Hub.colors.text,
+        style = Hub.type.heading.copy(fontWeight = FontWeight.Normal), color = c.text,
     )
     today?.let {
         Text(
             localDigits(it.hijri) + " " + stringResource(R.string.hub_hijri_suffix),
-            style = Hub.type.body, color = Hub.colors.accent2, modifier = Modifier.testTag("home_hijri"),
+            style = Hub.type.body.copy(fontWeight = FontWeight.Normal), color = c.accent2, modifier = Modifier.testTag("home_hijri"),
         )
     }
 }
 
 @Composable
 private fun TripStrip(drive: DriveState, per100: Float?, pricePerL: Float) {
-    val avg = if (drive.tripMinutes >= 1f) drive.tripKm / (drive.tripMinutes / 60f) else 0f
     val cost = per100?.let { drive.tripKm * it / 100f * pricePerL }
-    HubCard(Modifier.fillMaxWidth().height(104.dp).testTag("home_trip")) {
-        Row(Modifier.fillMaxSize().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+    HubGlass(Modifier.fillMaxWidth().height(104.dp).testTag("home_trip"), radius = HubDimens.CardRadiusSmall) {
+        Row(Modifier.fillMaxSize().padding(vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             Stat(localDigits(String.format(Locale.US, "%.1f", drive.tripKm)), stringResource(R.string.hub_trip_km))
             Divider()
             Stat(stringResource(R.string.hub_unit_min, localDigits(drive.tripMinutes.roundToInt().toString())), stringResource(R.string.hub_trip_time))
             Divider()
-            Stat(localDigits(avg.roundToInt().toString()), stringResource(R.string.hub_trip_avg))
+            Stat(localDigits(drive.tripMaxKmh.roundToInt().toString()), stringResource(R.string.hub_trip_max))
             Divider()
             Stat(cost?.let { stringResource(R.string.hub_unit_egp, localDigits(it.roundToInt().toString())) } ?: "—",
                 stringResource(R.string.hub_trip_cost))
@@ -221,9 +237,9 @@ private fun TripStrip(drive: DriveState, per100: Float?, pricePerL: Float) {
 
 @Composable
 private fun RowScope.Stat(value: String, label: String) {
-    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(value, style = Hub.type.title.copy(fontSize = 30.sp).tight(), color = Hub.colors.textStrong, maxLines = 1)
-        Text(label, style = Hub.type.caption.tight(), color = Hub.colors.muted, maxLines = 1)
+    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(value, style = Hub.type.number.copy(fontSize = 34.sp).numerals(), maxLines = 1)
+        Text(label, style = Hub.type.caption.copy(fontWeight = FontWeight.SemiBold), color = Hub.colors.label, maxLines = 1)
     }
 }
 
@@ -235,22 +251,22 @@ private fun Divider() {
 @Composable
 private fun WeatherCard(w: Weather?, now: ZonedDateTime, modifier: Modifier) {
     val c = Hub.colors
-    HubCard(modifier.testTag("home_weather")) {
+    HubGlass(modifier.testTag("home_weather")) {
         if (w == null) {
-            Text(stringResource(R.string.hub_weather_none), style = Hub.type.body, color = c.muted,
-                modifier = Modifier.align(Alignment.Center))
-            return@HubCard
+            Text(stringResource(R.string.hub_weather_none), style = Hub.type.body, color = c.label, modifier = Modifier.align(Alignment.Center))
+            return@HubGlass
         }
         Column(Modifier.fillMaxSize().padding(horizontal = 26.dp, vertical = 18.dp), verticalArrangement = Arrangement.Center) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(localDigits("${w.tempC}°"), style = Hub.type.display, color = c.textStrong)
-                Spacer(Modifier.width(16.dp))
-                Text(weatherIcon(w.code), fontSize = 50.sp)
+                Text(localDigits("${w.tempC}°"), style = Hub.type.number.copy(fontSize = 72.sp).numerals())
+                Spacer(Modifier.weight(1f))
+                WeatherIcon(w.code)
             }
-            Text(weatherText(w.code), style = Hub.type.heading, color = c.text)
+            Spacer(Modifier.height(6.dp))
+            Text(weatherText(w.code), style = Hub.type.heading, color = c.textStrong)
             Text(
                 stringResource(R.string.hub_weather_maxmin, localDigits(w.maxC.toString()), localDigits(w.minC.toString())),
-                style = Hub.type.caption.copy(fontSize = 17.sp), color = c.muted,
+                style = Hub.type.caption.copy(fontSize = 16.sp), color = c.label,
             )
             val nowMs = now.toInstant().toEpochMilli()
             if (WeatherClient.isStale(w, nowMs)) {
@@ -263,20 +279,31 @@ private fun WeatherCard(w: Weather?, now: ZonedDateTime, modifier: Modifier) {
     }
 }
 
+/** WMO code → line icon, sun in warm yellow, clouds in soft white. */
 @Composable
-private fun QiblaCard(today: PrayerDay?, drive: DriveState, modifier: Modifier, onClick: () -> Unit) {
+private fun WeatherIcon(code: Int) {
+    val sun = Color(0xFFFFC44D)
+    val cloud = Color(0xFFDCE6EE)
+    val (icon: ImageVector, tint: Color) = when (code) {
+        0 -> HubIcons.Sun to sun
+        1, 2 -> HubIcons.PartlyCloudy to sun
+        in 51..67, in 80..82, in 95..99 -> HubIcons.Rain to cloud
+        else -> HubIcons.Cloud to cloud
+    }
+    HubIcon(icon, tint = tint, size = 64.dp, modifier = Modifier.testTag("weather_icon"))
+}
+
+@Composable
+private fun QiblaCard(today: PrayerDay?, modifier: Modifier, onClick: () -> Unit) {
     val c = Hub.colors
     val deg = today?.qiblaDeg ?: return
-    val lat = drive.lat.takeIf { drive.hasFix } ?: 30.0444
-    val lon = drive.lon.takeIf { drive.hasFix } ?: 31.2357
-    HubCard(modifier.testTag("home_qibla"), onClick = onClick) {
-        Row(Modifier.fillMaxSize().padding(horizontal = 26.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
+    HubGlass(modifier.testTag("home_qibla"), onClick = onClick) {
+        Row(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(stringResource(R.string.hub_qibla), style = Hub.type.heading.copy(fontWeight = FontWeight.ExtraBold), color = c.textStrong)
-                Text(qiblaLine(deg), style = Hub.type.label.copy(fontWeight = FontWeight.SemiBold), color = c.subtle)
-                Text(makkahLine(lat, lon), style = Hub.type.label.copy(fontWeight = FontWeight.SemiBold), color = c.subtle)
+                Text(qiblaLine(deg), style = Hub.type.label.copy(fontWeight = FontWeight.Normal), color = c.label)
             }
-            QiblaCompass(deg, 150.dp)
+            CompassDial(deg, 128.dp)
         }
     }
 }
@@ -284,11 +311,11 @@ private fun QiblaCard(today: PrayerDay?, drive: DriveState, modifier: Modifier, 
 @Composable
 private fun NavCard(s: NavStep, modifier: Modifier, onClick: () -> Unit) {
     val c = Hub.colors
-    HubCard(modifier.testTag("home_nav"), onClick = onClick) {
-        Column(Modifier.fillMaxSize().padding(horizontal = 26.dp, vertical = 16.dp), verticalArrangement = Arrangement.Center) {
+    HubGlass(modifier.testTag("home_nav"), onClick = onClick) {
+        Column(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 14.dp), verticalArrangement = Arrangement.Center) {
             Text(stringResource(R.string.hub_nav_next), style = Hub.type.label, color = c.accent1)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("↱", fontSize = 44.sp, color = c.textStrong)
+                HubIcon(HubIcons.Turn, tint = c.textStrong, size = 44.dp)
                 Spacer(Modifier.width(12.dp))
                 Column {
                     Text(s.instruction, style = Hub.type.heading.copy(fontWeight = FontWeight.ExtraBold), color = c.textStrong,
@@ -297,7 +324,7 @@ private fun NavCard(s: NavStep, modifier: Modifier, onClick: () -> Unit) {
                 }
             }
             listOfNotNull(s.street, s.eta).takeIf { it.isNotEmpty() }?.let {
-                Text(localDigits(it.joinToString(" • ")), style = Hub.type.caption, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(localDigits(it.joinToString(" • ")), style = Hub.type.caption, color = c.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -305,48 +332,33 @@ private fun NavCard(s: NavStep, modifier: Modifier, onClick: () -> Unit) {
 
 @Composable
 private fun Dock(nav: HubNavigator) {
-    Row(Modifier.fillMaxWidth().height(116.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        AaTile(nav, Modifier.weight(1.6f).fillMaxHeight())
-        Tile("🗺", stringResource(R.string.hub_tile_trips), HubThemes.TileTrips, { nav.go(HubScreen.TRIPS) },
+    Row(Modifier.fillMaxWidth().height(108.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        HubPrimaryButton(
+            onClick = { nav.openAndroidAuto() }, color = Hub.colors.aaTile,
+            modifier = Modifier.weight(1.75f).fillMaxHeight().testTag("tile_aa"),
+        ) {
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.Start) {
+                Text(stringResource(R.string.hub_tile_aa), style = Hub.type.heading.copy(fontWeight = FontWeight.ExtraBold), color = Color.White)
+                Text(stringResource(R.string.hub_aa_sub), style = Hub.type.caption.copy(fontWeight = FontWeight.SemiBold), color = Color.White.copy(alpha = 0.8f))
+            }
+            HubGlyphIcon(HubGlyph.AA, size = 34.dp)
+        }
+        Tile(HubGlyph.TRIPS, stringResource(R.string.hub_tile_trips), HubThemes.TileTrips, { nav.go(HubScreen.TRIPS) },
             Modifier.weight(1f).fillMaxHeight(), tag = "tile_trips")
-        Tile("🕌", stringResource(R.string.hub_tile_prayer), HubThemes.TilePrayer, { nav.go(HubScreen.PRAYER) },
+        Tile(HubGlyph.PRAYER, stringResource(R.string.hub_tile_prayer), HubThemes.TilePrayer, { nav.go(HubScreen.PRAYER) },
             Modifier.weight(1f).fillMaxHeight(), tag = "tile_prayer")
-        Tile("▶", stringResource(R.string.hub_tile_video), HubThemes.TileVideo, { nav.go(HubScreen.VIDEO) },
-            Modifier.weight(1f).fillMaxHeight(), badge = "🔒 " + stringResource(R.string.hub_parked_only), tag = "tile_video")
-        Tile("🔧", stringResource(R.string.hub_tile_maint), HubThemes.TileMaint, { nav.go(HubScreen.MAINT) },
+        Tile(HubGlyph.VIDEO, stringResource(R.string.hub_tile_video), HubThemes.TileVideo, { nav.go(HubScreen.VIDEO) },
+            Modifier.weight(1f).fillMaxHeight(), tag = "tile_video",
+            badge = {
+                Box(Modifier.size(26.dp).clip(CircleShape).background(Color(0x33F5C451)), contentAlignment = Alignment.Center) {
+                    HubIcon(HubIcons.Lock, tint = Hub.colors.warn, size = 14.dp)
+                }
+            })
+        Tile(HubGlyph.MAINT, stringResource(R.string.hub_tile_maint), HubThemes.TileMaint, { nav.go(HubScreen.MAINT) },
             Modifier.weight(1f).fillMaxHeight(), tag = "tile_maint")
-        Tile("⛽", stringResource(R.string.hub_tile_fuel), HubThemes.TileFuel, { nav.go(HubScreen.FUEL) },
+        Tile(HubGlyph.FUEL, stringResource(R.string.hub_tile_fuel), HubThemes.TileFuel, { nav.go(HubScreen.FUEL) },
             Modifier.weight(1f).fillMaxHeight(), tag = "tile_fuel")
     }
-}
-
-/** The big Android Auto button, as in the prototype: solid theme colour, label and a ▲ badge. */
-@Composable
-private fun AaTile(nav: HubNavigator, modifier: Modifier) {
-    HubCard(modifier.testTag("tile_aa"), onClick = { nav.openAndroidAuto() }, background = Hub.colors.aaTile,
-        borderColor = Hub.colors.aaTile, contentAlignment = Alignment.Center) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-            Text(stringResource(R.string.hub_tile_aa), style = Hub.type.heading.copy(fontWeight = FontWeight.ExtraBold), color = androidx.compose.ui.graphics.Color.White)
-            Box(
-                Modifier.size(52.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp))
-                    .background(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.16f)),
-                contentAlignment = Alignment.Center,
-            ) { Text("▲", fontSize = 22.sp, color = androidx.compose.ui.graphics.Color.White) }
-        }
-    }
-}
-
-/** WMO weather code (Open-Meteo) to a symbol. */
-internal fun weatherIcon(code: Int): String = when (code) {
-    0 -> "☀️"
-    1, 2 -> "⛅"
-    3 -> "☁️"
-    45, 48 -> "🌫️"
-    in 51..57 -> "🌦️"
-    in 61..67, in 80..82 -> "🌧️"
-    in 71..77, 85, 86 -> "❄️"
-    in 95..99 -> "⛈️"
-    else -> "☁️"
 }
 
 @Composable
