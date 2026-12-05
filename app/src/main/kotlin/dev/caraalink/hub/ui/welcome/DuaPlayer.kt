@@ -19,18 +19,19 @@ import kotlinx.coroutines.flow.asStateFlow
 /**
  * Speaks the travel dua once per drive start (PLAN §8 row 3): phone media audio, so it reaches the car
  * speakers over Bluetooth, with GAIN_TRANSIENT_MAY_DUCK so music only dips. Text-to-speech in Arabic by
- * default, or a recording the user picked. [word] follows the audio so Welcome can light each word up.
+ * default (one utterance per line), or a recording the user picked (lines paced by length over the trimmed
+ * clip). [line] follows the audio so Welcome can show the line being said.
  * Lives in the app process: leaving Welcome does not stop it, the audio finishes on its own.
  */
 object DuaPlayer {
     private const val TAG = "DuaPlayer"
     /** A reconnect within this window is the same drive: do not speak again. */
     private const val SAME_DRIVE_MS = 10 * 60_000L
-    private const val UTTERANCE = "hub_travel_dua"
+    private const val UTTERANCE = "hub_travel_dua_"
 
-    private val _word = MutableStateFlow(-1)
-    /** Index of the word being spoken; -1 before start, [Greeting.DUA_WORDS].size when done. */
-    val word: StateFlow<Int> = _word.asStateFlow()
+    private val _line = MutableStateFlow(-1)
+    /** Index of the line being said; -1 before start, [Greeting.DUA_LINES].size when done. */
+    val line: StateFlow<Int> = _line.asStateFlow()
 
     private val _playing = MutableStateFlow(false)
     val playing: StateFlow<Boolean> = _playing.asStateFlow()
@@ -54,7 +55,7 @@ object DuaPlayer {
         lastStartMs = now
         val ctx = context.applicationContext
         audio = ctx.getSystemService(AudioManager::class.java)
-        _word.value = 0
+        _line.value = 0
         _playing.value = true
         requestFocus()
         val f = file?.let(::File)?.takeIf { it.canRead() }
@@ -79,16 +80,17 @@ object DuaPlayer {
             if (!ok) { Log.w(TAG, "No Arabic TTS voice"); finish(); return@TextToSpeech }
             engine.setAudioAttributes(attrs)
             engine.setSpeechRate(0.85f)
+            val last = Greeting.DUA_LINES.size - 1
+            fun index(id: String?) = id?.removePrefix(UTTERANCE)?.toIntOrNull()
             engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-                override fun onStart(id: String?) { _word.value = 0 }
-                override fun onRangeStart(id: String?, start: Int, end: Int, frame: Int) {
-                    _word.value = Greeting.wordForChar(start)
-                }
-                override fun onDone(id: String?) = finish()
+                override fun onStart(id: String?) { index(id)?.let { _line.value = it } }
+                override fun onDone(id: String?) { if (index(id) == last) finish() }
                 @Deprecated("Deprecated in Java")
                 override fun onError(id: String?) = finish()
             })
-            engine.speak(Greeting.DUA_TEXT, TextToSpeech.QUEUE_FLUSH, null, UTTERANCE)
+            Greeting.DUA_LINES.forEachIndexed { i, text ->
+                engine.speak(text, if (i == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD, null, UTTERANCE + i)
+            }
         }
         return true
     }
@@ -105,12 +107,12 @@ object DuaPlayer {
         val (from, to) = Greeting.trimWindow(mp.duration.toLong(), trimStartMs, trimEndMs)
         if (from > 0) mp.seekTo(from.toInt())
         mp.start()
-        // A recording has no word timing: pace the highlight by letters over the trimmed length.
+        // A recording has no line timing: pace the lines by their length over the trimmed clip.
         Thread {
             while (_playing.value && media === mp) {
                 val pos = runCatching { mp.currentPosition.toLong() }.getOrDefault(to)
                 if (pos >= to) { finish(); break }
-                _word.value = Greeting.wordAt(pos - from, to - from).coerceAtMost(Greeting.DUA_WORDS.size - 1)
+                _line.value = Greeting.lineAt(pos - from, to - from).coerceAtMost(Greeting.DUA_LINES.size - 1)
                 Thread.sleep(80)
             }
         }.apply { isDaemon = true }.start()
@@ -119,7 +121,7 @@ object DuaPlayer {
 
     @Synchronized
     private fun finish() {
-        _word.value = Greeting.DUA_WORDS.size
+        _line.value = Greeting.DUA_LINES.size
         _playing.value = false
         focus?.let { audio?.abandonAudioFocusRequest(it) }
         focus = null

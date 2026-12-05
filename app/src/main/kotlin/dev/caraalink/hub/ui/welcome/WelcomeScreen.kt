@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -62,11 +63,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -109,7 +107,7 @@ internal object WelcomeTestHooks {
 /**
  * Welcome (PLAN §8 rows 1-6). The logo circle plays its intro; when the user picked a car clip
  * (`hub_welcome_car`) the logo then shrinks to the top and the car turns on a turntable under it, with the
- * greeting and the travel dua below. The dua is spoken once per drive, each word lighting up as it is said.
+ * greeting and the travel dua below. The dua is said once per drive, its seven lines shown one at a time.
  * Welcome stays until a tap (a drag on the car only turns it), except that it goes Home on its own once the
  * car is above [WELCOME_AUTO_HOME_KMH]. Static in screenshot tests (no ticks): final layout, dua half way.
  */
@@ -142,7 +140,7 @@ fun WelcomeScreen(nav: HubNavigator) {
     // Dua: once per drive; when there is no audio (voice off, already said, tests) a timer paces the words.
     var duaOn by remember { mutableStateOf(!ticks) }
     var audioStarted by remember { mutableStateOf(false) }
-    val audioWord by DuaPlayer.word.collectAsState()
+    val audioLine by DuaPlayer.line.collectAsState()
     val audioPlaying by DuaPlayer.playing.collectAsState()
     val timer = remember { Animatable(if (ticks) 0f else 0.55f) }
     fun startDua() {
@@ -169,13 +167,13 @@ fun WelcomeScreen(nav: HubNavigator) {
             if (duaOn) timer.animateTo(1f, tween(Greeting.DUA_MS.toInt(), easing = LinearEasing))
         }
     }
-    val total = Greeting.DUA_WORDS.size
-    val word = when {
+    val total = Greeting.DUA_LINES.size
+    val line = when {
         !duaOn -> -1
-        audioStarted -> audioWord.coerceAtLeast(0)
-        else -> Greeting.wordAt((timer.value * Greeting.DUA_MS).toLong())
+        audioStarted -> audioLine.coerceAtLeast(0)
+        else -> Greeting.lineAt((timer.value * Greeting.DUA_MS).toLong())
     }
-    val progress = if (audioStarted) word.toFloat() / total else timer.value
+    val progress = if (audioStarted) line.toFloat() / total else timer.value
     val hello = stringResource(if (Greeting.isMorning(now.toLocalTime())) R.string.hub_good_morning else R.string.hub_good_evening)
     val greeting = if (settings.ownerName.isBlank()) hello else stringResource(R.string.hub_greeting_name, hello, settings.ownerName)
 
@@ -190,7 +188,7 @@ fun WelcomeScreen(nav: HubNavigator) {
                 Spacer(Modifier.height(26.dp))
                 Text(greeting, style = Hub.type.headline.numerals(), modifier = Modifier.testTag("welcome_greeting"))
                 Spacer(Modifier.height(14.dp))
-                DuaText(word)
+                DuaLines(line)
                 Spacer(Modifier.height(16.dp))
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     SoundBars(active = audioStarted && audioPlaying)
@@ -211,7 +209,7 @@ fun WelcomeScreen(nav: HubNavigator) {
                 CarTurntable(frames, animate = ticks, modifier = Modifier.fillMaxWidth(0.72f).weight(1f))
                 Text(greeting, style = Hub.type.headline.numerals(), modifier = Modifier.testTag("welcome_greeting"))
                 Spacer(Modifier.height(6.dp))
-                DuaText(word, fontSize = 26)
+                DuaLines(line, fontSize = 28)
                 Spacer(Modifier.height(10.dp))
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     SoundBars(active = audioStarted && audioPlaying)
@@ -242,26 +240,32 @@ private fun DuaProgress(progress: Float, modifier: Modifier) {
     }
 }
 
-/** The dua on two lines: said words bright, the current one in accent, the rest dim. */
+/**
+ * The dua, one line at a time (PLAN §8 row 6): the line being said large and bright, the next one small
+ * and dim under it. Before the audio starts the first line waits dim; after the end the last line stays.
+ */
 @Composable
-private fun DuaText(current: Int, fontSize: Int = 30) {
+private fun DuaLines(current: Int, fontSize: Int = 30) {
     val c = Hub.colors
-    val words = Greeting.DUA_WORDS
-    fun line(from: Int, to: Int) = buildAnnotatedString {
-        for (i in from until to) {
-            val color = when {
-                i < current -> c.textStrong
-                i == current -> c.accent1
-                else -> c.muted.copy(alpha = 0.6f)
-            }
-            withStyle(SpanStyle(color = color)) { append(words[i]) }
-            if (i < to - 1) append(' ')
-        }
-    }
-    val style = Hub.type.heading.copy(fontSize = fontSize.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
-    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.testTag("welcome_dua")) {
-        Text(line(0, Greeting.DUA_FIRST_LINE), style = style)
-        Text(line(Greeting.DUA_FIRST_LINE, words.size), style = style)
+    val lines = Greeting.DUA_LINES
+    val shown = current.coerceIn(0, lines.size - 1)
+    val started = current >= 0
+    val big = Hub.type.heading.copy(fontSize = fontSize.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+    val small = Hub.type.body.copy(fontSize = (fontSize * 0.62f).sp, textAlign = TextAlign.Center)
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.widthIn(max = 1000.dp).padding(horizontal = 24.dp).testTag("welcome_dua"),
+    ) {
+        Text(
+            lines[shown], style = big, color = if (started) c.textStrong else c.muted.copy(alpha = 0.6f),
+            maxLines = 2, modifier = Modifier.testTag("welcome_dua_line"),
+        )
+        Spacer(Modifier.height(6.dp))
+        // Keeps its height on the last line so nothing jumps.
+        Text(
+            lines.getOrNull(shown + 1).orEmpty(), style = small, color = c.muted.copy(alpha = 0.55f), maxLines = 1,
+            minLines = 1,
+        )
     }
 }
 

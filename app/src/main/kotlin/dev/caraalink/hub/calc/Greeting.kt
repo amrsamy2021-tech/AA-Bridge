@@ -2,31 +2,39 @@ package dev.caraalink.hub.calc
 
 import java.time.LocalTime
 
-/** Welcome text helpers (PLAN §8 rows 2 and 3). Pure, so C-5 and unit tests share them. */
+/** Welcome text helpers (PLAN §8 rows 2, 3 and 6). Pure, so C-5 and unit tests share them. */
 object Greeting {
     /** True before 12:00: صباح الخير; from noon on: مساء الخير. */
     fun isMorning(t: LocalTime): Boolean = t.hour < 12
 
-    /** دعاء الركوب (Az-Zukhruf 13-14), one entry per word so each can light up as it is spoken. */
-    val DUA_WORDS: List<String> = (
-        "سُبْحَانَ الَّذِي سَخَّرَ لَنَا هَٰذَا وَمَا كُنَّا لَهُ مُقْرِنِينَ " +
-            "وَإِنَّا إِلَىٰ رَبِّنَا لَمُنْقَلِبُونَ"
-        ).split(' ')
+    /**
+     * The travel dua (Sahih Muslim 1342), as in the Saudia recording Amr picked (PLAN §8 row 6), in seven
+     * lines. Welcome shows the current line large and the next one small, advancing with the audio.
+     */
+    val DUA_LINES: List<String> = listOf(
+        "اللَّهُ أَكْبَرُ، اللَّهُ أَكْبَرُ، اللَّهُ أَكْبَرُ",
+        "سُبْحَانَ الَّذِي سَخَّرَ لَنَا هَٰذَا وَمَا كُنَّا لَهُ مُقْرِنِينَ، وَإِنَّا إِلَىٰ رَبِّنَا لَمُنْقَلِبُونَ",
+        "اللَّهُمَّ إِنَّا نَسْأَلُكَ فِي سَفَرِنَا هَٰذَا الْبِرَّ وَالتَّقْوَىٰ، وَمِنَ الْعَمَلِ مَا تَرْضَىٰ",
+        "اللَّهُمَّ هَوِّنْ عَلَيْنَا سَفَرَنَا هَٰذَا، وَاطْوِ عَنَّا بُعْدَهُ",
+        "اللَّهُمَّ أَنْتَ الصَّاحِبُ فِي السَّفَرِ، وَالْخَلِيفَةُ فِي الْأَهْلِ",
+        "اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنْ وَعْثَاءِ السَّفَرِ، وَكَآبَةِ الْمَنْظَرِ، وَسُوءِ الْمُنْقَلَبِ فِي الْمَالِ وَالْأَهْلِ",
+        "آيِبُونَ، تَائِبُونَ، عَابِدُونَ، لِرَبِّنَا حَامِدُونَ",
+    )
 
-    /** Words of the first line; the rest go on the second line, as in the prototype. */
-    const val DUA_FIRST_LINE = 8
+    /** How long the dua takes when no audio paces it (about 4.5 s a line). */
+    const val DUA_MS = 32_000L
 
-    /** Length of the dua when spoken; Welcome stays this long (or until the audio really ends). */
-    const val DUA_MS = 8_500L
-
-    /** Which word is being spoken [elapsedMs] into a [totalMs] recitation (even pacing, by letters). */
-    fun wordAt(elapsedMs: Long, totalMs: Long = DUA_MS): Int {
+    /**
+     * Which line is being said [elapsedMs] into a [totalMs] recitation: even pacing by letters (harakat
+     * not counted), so long lines get more time. [DUA_LINES].size once it is over.
+     */
+    fun lineAt(elapsedMs: Long, totalMs: Long = DUA_MS): Int {
         if (elapsedMs <= 0) return 0
-        val weights = DUA_WORDS.map { w -> w.count { it.isLetter() }.coerceAtLeast(1) }
-        val target = elapsedMs.toDouble() / totalMs * weights.sum()
+        val weights = DUA_LINES.map { l -> l.count { it.isLetter() }.coerceAtLeast(1) }
+        val target = elapsedMs.toDouble() / totalMs.coerceAtLeast(1) * weights.sum()
         var acc = 0
         weights.forEachIndexed { i, w -> acc += w; if (acc > target) return i }
-        return DUA_WORDS.size
+        return DUA_LINES.size
     }
 
     /**
@@ -39,16 +47,4 @@ object Greeting {
         val to = trimEndMs.takeIf { it in (from + 1)..total } ?: total
         return from to to
     }
-
-    /** Index of the word that contains character [charIndex] of the joined dua text (TTS range callbacks). */
-    fun wordForChar(charIndex: Int): Int {
-        var start = 0
-        DUA_WORDS.forEachIndexed { i, w ->
-            if (charIndex < start + w.length + 1) return i
-            start += w.length + 1
-        }
-        return DUA_WORDS.size - 1
-    }
-
-    val DUA_TEXT: String get() = DUA_WORDS.joinToString(" ")
 }

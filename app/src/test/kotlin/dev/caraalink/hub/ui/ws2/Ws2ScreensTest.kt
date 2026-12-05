@@ -24,7 +24,7 @@ import dev.caraalink.hub.core.HubSettings
 import dev.caraalink.hub.core.fakes.HubFakes
 import dev.caraalink.hub.ui.HubRoot
 import dev.caraalink.hub.ui.welcome.WelcomeTestHooks
-import dev.caraalink.hub.ui.welcome.spinStep
+import dev.caraalink.hub.ui.welcome.wrapFrame
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -99,11 +99,12 @@ class Ws2ScreensTest {
         }
     }
 
-    @Test fun carSpinBouncesAtTheEnds() {
-        assertEquals(1 to 1, spinStep(0, 1, 5))
-        assertEquals(3 to -1, spinStep(4, 1, 5))
-        assertEquals(1 to 1, spinStep(0, -1, 5))
-        assertEquals(0 to 1, spinStep(0, 1, 1))
+    // Row 5: the turntable is a seamless loop, so the spin and the drag wrap around.
+    @Test fun carFramesWrapAround() {
+        assertEquals(1, wrapFrame(0, 1, 5))
+        assertEquals(0, wrapFrame(4, 1, 5))
+        assertEquals(3, wrapFrame(1, -3, 5))
+        assertEquals(0, wrapFrame(0, 1, 1))
     }
 
     @Test fun welcomeTapGoesHome() {

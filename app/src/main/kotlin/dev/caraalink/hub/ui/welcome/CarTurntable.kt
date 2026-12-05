@@ -2,6 +2,7 @@ package dev.caraalink.hub.ui.welcome
 
 import android.graphics.Bitmap
 import android.media.MediaMetadataRetriever
+import android.os.Build
 import android.util.Log
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -33,13 +34,11 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 
-/** Amr's Flow turntable is clean for its first 6.2 s (frames 25-26 morph): only that part is used (PLAN §8 row 5). */
-private const val CAR_CLEAN_MS = 6_200L
-/** Frames taken from the clip. Enough for a smooth drag, small enough for memory (RGB_565, ~0.8 MB each). */
-private const val CAR_FRAMES = 36
+/** Frames taken from the clip. Enough for a smooth drag, small enough for memory (RGB_565, ~0.9 MB each). */
+private const val CAR_FRAMES = 40
 /** Frame width in pixels; the stage is about 900 px wide (PLAN §8 row 4). */
 private const val CAR_FRAME_PX = 900
-/** Auto-spin speed (PLAN §8 row 4d). */
+/** Auto-spin speed, forward (PLAN §8 rows 4d and 5). */
 private const val SPIN_FPS = 8
 /** Drag distance per frame (PLAN §8 row 4d). */
 private const val DRAG_PX_PER_FRAME = 18f
@@ -59,14 +58,11 @@ fun carFrames(path: String): Flow<List<ImageBitmap>> = flow {
         val h = mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull() ?: (CAR_FRAME_PX * 9 / 16)
         val outW = minOf(w, CAR_FRAME_PX)
         val outH = (h.toLong() * outW / w.coerceAtLeast(1)).toInt().coerceAtLeast(1)
-        val span = minOf(durMs, CAR_CLEAN_MS)
-        val params = MediaMetadataRetriever.BitmapParams().apply { preferredConfig = Bitmap.Config.RGB_565 }
+        // The whole clip: Amr's turntable loops seamlessly (PLAN §8 row 5), so frame 0 follows the last one.
         val got = ArrayList<ImageBitmap>(CAR_FRAMES)
         for (i in 0 until CAR_FRAMES) {
-            val us = span * 1000L * i / CAR_FRAMES
-            val bmp = runCatching {
-                mmr.getScaledFrameAtTime(us, MediaMetadataRetriever.OPTION_CLOSEST, outW, outH, params)
-            }.getOrNull() ?: continue
+            val us = durMs * 1000L * i / CAR_FRAMES
+            val bmp = runCatching { frameAt(mmr, us, outW, outH) }.getOrNull() ?: continue
             got += bmp.asImageBitmap()
             // First frame alone so the car shows at once; then in small batches.
             if (got.size == 1 || got.size % 6 == 0) emit(got.toList())
@@ -79,16 +75,23 @@ fun carFrames(path: String): Flow<List<ImageBitmap>> = flow {
     }
 }.flowOn(Dispatchers.IO)
 
-/** One auto-spin step: move [pos] by [dir] and bounce at either end. Returns the new position and direction. */
-internal fun spinStep(pos: Int, dir: Int, count: Int): Pair<Int, Int> {
-    if (count <= 1) return 0 to dir
-    var d = if (dir >= 0) 1 else -1
-    if (pos + d !in 0 until count) d = -d
-    return (pos + d).coerceIn(0, count - 1) to d
-}
+/** RGB_565 halves the memory where the API allows it (API 30); older phones get ARGB and a copy. */
+private fun frameAt(mmr: MediaMetadataRetriever, us: Long, w: Int, h: Int): Bitmap? =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        val params = MediaMetadataRetriever.BitmapParams().apply { preferredConfig = Bitmap.Config.RGB_565 }
+        mmr.getScaledFrameAtTime(us, MediaMetadataRetriever.OPTION_CLOSEST, w, h, params)
+    } else {
+        mmr.getScaledFrameAtTime(us, MediaMetadataRetriever.OPTION_CLOSEST, w, h)?.let { argb ->
+            argb.copy(Bitmap.Config.RGB_565, false).also { argb.recycle() }
+        }
+    }
+
+/** Frame [pos] moved by [delta], wrapping around: the turntable is a loop. */
+internal fun wrapFrame(pos: Int, delta: Int, count: Int): Int =
+    if (count <= 0) 0 else Math.floorMod(pos + delta, count)
 
 /**
- * The car on a turntable (PLAN §8 row 4): it turns slowly by itself (ping-pong over the frames, [SPIN_FPS]); a horizontal
+ * The car on a turntable (PLAN §8 rows 4-5): it turns slowly by itself on a forward loop ([SPIN_FPS]); a horizontal
  * drag scrubs it, [DRAG_PX_PER_FRAME] per frame, and pauses the spin until the finger lifts. Edges fade
  * into the background on all four sides. The drag consumes its moves, so it never counts as the start tap.
  */
@@ -96,7 +99,6 @@ internal fun spinStep(pos: Int, dir: Int, count: Int): Pair<Int, Int> {
 fun CarTurntable(frames: List<ImageBitmap>, animate: Boolean, modifier: Modifier = Modifier) {
     if (frames.isEmpty()) return
     var pos by remember { mutableStateOf(0) }
-    var dir by remember { mutableStateOf(1) }
     var dragging by remember { mutableStateOf(false) }
     var dragAcc by remember { mutableFloatStateOf(0f) }
     if (animate) {
@@ -104,8 +106,7 @@ fun CarTurntable(frames: List<ImageBitmap>, animate: Boolean, modifier: Modifier
             if (dragging) return@LaunchedEffect
             while (true) {
                 delay(1000L / SPIN_FPS)
-                val (p, d) = spinStep(pos, dir, frames.size)
-                pos = p; dir = d
+                pos = wrapFrame(pos, 1, frames.size)
             }
         }
     }
@@ -125,7 +126,7 @@ fun CarTurntable(frames: List<ImageBitmap>, animate: Boolean, modifier: Modifier
                     val n = (dragAcc / DRAG_PX_PER_FRAME).roundToInt()
                     if (n != 0) {
                         // Finger to the right moves forward through the frames, to the left back.
-                        pos = (pos + n).coerceIn(0, count - 1)
+                        pos = wrapFrame(pos, n, count)
                         dragAcc -= n * DRAG_PX_PER_FRAME
                     }
                 }

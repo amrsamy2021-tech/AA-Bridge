@@ -15,14 +15,17 @@ class GreetingTest {
         assertFalse(Greeting.isMorning(LocalTime.of(23, 30)))
     }
 
-    @Test fun dua_words_light_up_in_order() {
-        assertEquals(13, Greeting.DUA_WORDS.size)
-        assertEquals(0, Greeting.wordAt(0))
-        assertEquals(Greeting.DUA_WORDS.size, Greeting.wordAt(Greeting.DUA_MS))
-        val seq = (0..85).map { Greeting.wordAt(it * 100L) }
+    @Test fun dua_lines_advance_in_order() {
+        assertEquals(7, Greeting.DUA_LINES.size)
+        assertEquals(0, Greeting.lineAt(0))
+        assertEquals(Greeting.DUA_LINES.size, Greeting.lineAt(Greeting.DUA_MS))
+        val seq = (0..320).map { Greeting.lineAt(it * 100L) }
         assertTrue(seq.zipWithNext().all { (a, b) -> b >= a })
-        assertEquals(1, Greeting.wordForChar(Greeting.DUA_WORDS[0].length + 1))
-        assertEquals(Greeting.DUA_WORDS.size - 1, Greeting.wordForChar(Greeting.DUA_TEXT.length - 1))
+        // Every line gets its turn, and the long sixth line gets more time than the short first one.
+        assertEquals((0..7).toSet(), seq.toSet())
+        assertTrue(seq.count { it == 5 } > seq.count { it == 0 })
+        // Paced over a real recording's length too.
+        assertTrue(Greeting.lineAt(40_000, 79_000) in 2..4)
     }
 
     @Test fun dua_source_setting() {
