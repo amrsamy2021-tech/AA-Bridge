@@ -61,6 +61,7 @@ import dev.caraalink.hub.ui.theme.HubThemes
 import dev.caraalink.hub.ui.theme.Pill
 import dev.caraalink.hub.ui.theme.SpeedGauge
 import dev.caraalink.hub.ui.theme.Tile
+import dev.caraalink.hub.ui.theme.hubClickable
 import dev.caraalink.hub.ui.theme.localDigits
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
@@ -108,12 +109,18 @@ fun HomeScreen(nav: HubNavigator) {
                     ClockBlock(now, today)
                     Spacer(Modifier.height(14.dp))
                     next?.let { p ->
-                        Pill(Modifier.heightIn(min = HubDimens.MinTouch).testTag("home_next_prayer"), onClick = { nav.go(HubScreen.PRAYER) }) {
+                        // The touch target (≥64 dp, its own clickable) wraps the pill, so the hit area never depends on the pill's padding.
+                        Box(
+                            Modifier.heightIn(min = HubDimens.MinTouch).testTag("home_next_prayer").hubClickable { nav.go(HubScreen.PRAYER) },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                        Pill(Modifier.heightIn(min = HubDimens.MinTouch)) {
                             Text("🕌", style = Hub.type.body)
                             Text(prayerLabel(p.name), style = Hub.type.body, color = Hub.colors.textStrong)
                             Text(prayerClock(p.at), style = Hub.type.body.copy(fontWeight = FontWeight.ExtraBold), color = Hub.colors.textStrong)
                             Text("• " + stringResource(R.string.hub_left), style = Hub.type.label, color = Hub.colors.muted)
                             Text(countdown(now, p.at), style = Hub.type.body.copy(fontWeight = FontWeight.ExtraBold), color = Hub.colors.accent1)
+                        }
                         }
                     }
                 }
