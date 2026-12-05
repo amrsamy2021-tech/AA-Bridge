@@ -30,6 +30,9 @@ class GreetingTest {
 
     @Test fun dua_source_setting() {
         assertNull(Ws2Prefs.Values().duaFile)
+        assertTrue(Ws2Prefs.Values().duaBundled)
+        assertFalse(Ws2Prefs.Values(duaSource = "tts").duaBundled)
+        assertFalse(Ws2Prefs.Values(duaSource = "file:/data/x.mp3").duaBundled)
         assertEquals("/data/x.mp3", Ws2Prefs.Values(duaSource = "file:/data/x.mp3").duaFile)
         assertNull(Ws2Prefs.Values(duaSource = "file:").duaFile)
     }

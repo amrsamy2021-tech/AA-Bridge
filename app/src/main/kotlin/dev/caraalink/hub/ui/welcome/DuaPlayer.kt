@@ -9,6 +9,7 @@ import android.os.SystemClock
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.util.Log
+import dev.caraalink.R
 import dev.caraalink.hub.calc.Greeting
 import java.io.File
 import java.util.Locale
@@ -19,7 +20,7 @@ import kotlinx.coroutines.flow.asStateFlow
 /**
  * Speaks the travel dua once per drive start (PLAN §8 row 3): phone media audio, so it reaches the car
  * speakers over Bluetooth, with GAIN_TRANSIENT_MAY_DUCK so music only dips. Text-to-speech in Arabic by
- * default (one utterance per line), or a recording the user picked (lines paced by length over the trimmed
+ * (one utterance per line), the Saudia recording shipped in the app (default), or a recording the user picked (lines paced by length over the trimmed
  * clip). [line] follows the audio so Welcome can show the line being said.
  * Lives in the app process: leaving Welcome does not stop it, the audio finishes on its own.
  */
@@ -49,7 +50,9 @@ object DuaPlayer {
 
     /** Starts the dua unless it already ran this drive. Returns true when audio is starting. */
     @Synchronized
-    fun playOncePerDrive(context: Context, file: String?, trimStartMs: Long = 0, trimEndMs: Long = 0): Boolean {
+    fun playOncePerDrive(
+        context: Context, file: String?, trimStartMs: Long = 0, trimEndMs: Long = 0, bundled: Boolean = false,
+    ): Boolean {
         val now = SystemClock.elapsedRealtime()
         if (_playing.value || (lastStartMs != 0L && now - lastStartMs < SAME_DRIVE_MS)) return false
         lastStartMs = now
@@ -59,7 +62,16 @@ object DuaPlayer {
         _playing.value = true
         requestFocus()
         val f = file?.let(::File)?.takeIf { it.canRead() }
-        return if (f != null) playFile(f, trimStartMs, trimEndMs) else speak(ctx)
+        return when {
+            f != null -> playFile(trimStartMs, trimEndMs) { it.setDataSource(f.absolutePath) }
+            // The shipped Saudia recording is already cut to the dua: no trim.
+            bundled -> playFile(0, 0) { mp ->
+                ctx.resources.openRawResourceFd(R.raw.hub_dua_saudia).use { fd ->
+                    mp.setDataSource(fd.fileDescriptor, fd.startOffset, fd.length)
+                }
+            }
+            else -> speak(ctx)
+        }
     }
 
     private fun requestFocus() {
@@ -95,12 +107,12 @@ object DuaPlayer {
         return true
     }
 
-    /** Plays [f] between the user's trim marks (PLAN §8 row 6); the highlight spans that window only. */
-    private fun playFile(f: File, trimStartMs: Long, trimEndMs: Long): Boolean = runCatching {
+    /** Plays a recording between the user's trim marks (PLAN §8 row 6); the highlight spans that window only. */
+    private fun playFile(trimStartMs: Long, trimEndMs: Long, source: (MediaPlayer) -> Unit): Boolean = runCatching {
         val mp = MediaPlayer()
         media = mp
         mp.setAudioAttributes(attrs)
-        mp.setDataSource(f.absolutePath)
+        source(mp)
         mp.setOnCompletionListener { finish() }
         mp.setOnErrorListener { _, _, _ -> finish(); true }
         mp.prepare()
