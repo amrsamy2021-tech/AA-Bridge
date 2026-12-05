@@ -115,7 +115,10 @@ fun HomeScreen(nav: HubNavigator) {
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
                 ) {
-                    ClockBlock(now, today)
+                    // The clock block takes what is left after the pill, so the pill always keeps its 64 dp.
+                    Column(Modifier.weight(1f, fill = false), horizontalAlignment = Alignment.CenterHorizontally) {
+                        ClockBlock(now, today)
+                    }
                     Spacer(Modifier.height(16.dp))
                     next?.let { p ->
                         // The 64 dp touch box is its own clickable around the pill.
