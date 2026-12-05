@@ -29,6 +29,17 @@ object Greeting {
         return DUA_WORDS.size
     }
 
+    /**
+     * The part of a [durationMs] recording to play, from the user's trim marks (PLAN §8 row 6).
+     * A start past the end, or an end at or before the start, falls back to the whole recording side.
+     */
+    fun trimWindow(durationMs: Long, trimStartMs: Long, trimEndMs: Long): Pair<Long, Long> {
+        val total = durationMs.coerceAtLeast(1L)
+        val from = trimStartMs.takeIf { it in 1 until total } ?: 0L
+        val to = trimEndMs.takeIf { it in (from + 1)..total } ?: total
+        return from to to
+    }
+
     /** Index of the word that contains character [charIndex] of the joined dua text (TTS range callbacks). */
     fun wordForChar(charIndex: Int): Int {
         var start = 0

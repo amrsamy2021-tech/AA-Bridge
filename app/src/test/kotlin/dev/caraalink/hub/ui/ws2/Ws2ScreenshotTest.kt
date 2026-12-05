@@ -18,6 +18,7 @@ import dev.caraalink.hub.core.HubServices
 import dev.caraalink.hub.core.HubSettings
 import dev.caraalink.hub.core.fakes.HubFakes
 import dev.caraalink.hub.ui.HubRoot
+import dev.caraalink.hub.ui.welcome.WelcomeTestHooks
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -33,7 +34,7 @@ import org.robolectric.annotation.GraphicsMode
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], application = Application::class, qualifiers = "ar-w1280dp-h720dp-land-mdpi")
-class Ws2ScreenshotTest(private val screen: HubScreen, private val size: String, private val theme: Int) {
+class Ws2ScreenshotTest(private val screen: String, private val size: String, private val theme: Int) {
 
     companion object {
         /** Car screen sizes in px; the test display is mdpi, so 1 dp = 1 px. */
@@ -43,7 +44,8 @@ class Ws2ScreenshotTest(private val screen: HubScreen, private val size: String,
         @JvmStatic
         @ParameterizedRobolectricTestRunner.Parameters(name = "{0}_{1}_{2}")
         fun params(): List<Array<Any>> =
-            listOf(HubScreen.HOME, HubScreen.WELCOME, HubScreen.WAITING, HubScreen.PRAYER).flatMap { s ->
+            // welcome_car: the Welcome car stage (PLAN §8 row 4) with a stand-in car, not the user's clip.
+            listOf("home", "welcome", "welcome_car", "waiting", "prayer").flatMap { s ->
                 SIZES.keys.flatMap { z -> THEMES.indices.map { t -> arrayOf<Any>(s, z, t) } }
             }
     }
@@ -60,16 +62,19 @@ class Ws2ScreenshotTest(private val screen: HubScreen, private val size: String,
 
     @Test fun golden() {
         val (w, h) = SIZES.getValue(size)
+        val hubScreen = if (screen == "welcome_car") HubScreen.WELCOME else HubScreen.valueOf(screen.uppercase())
+        WelcomeTestHooks.carFrames = if (screen == "welcome_car") testCarFrames() else null
         compose.setContent {
             // A frame of the car screen's size: HubCanvas scales from its constraints, as on the real display.
             Box(Modifier.size(w.dp, h.dp).testTag("ws2_frame")) {
-                HubRoot(HubBackStack(screen), settings = HubSettings.Values(theme = theme, ownerName = "عمرو"),
+                HubRoot(HubBackStack(hubScreen), settings = HubSettings.Values(theme = theme, ownerName = "عمرو"),
                     clock = fakes.clock, ticking = false)
             }
         }
         compose.waitForIdle()
         compose.onNodeWithTag("ws2_frame").captureRoboImage(
-            "src/test/screenshots/ws2/${screen.name.lowercase()}_${size}_${THEMES[theme]}.png",
+            "src/test/screenshots/ws2/${screen}_${size}_${THEMES[theme]}.png",
         )
+        WelcomeTestHooks.carFrames = null
     }
 }

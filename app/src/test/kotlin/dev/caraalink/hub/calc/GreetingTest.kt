@@ -30,4 +30,21 @@ class GreetingTest {
         assertEquals("/data/x.mp3", Ws2Prefs.Values(duaSource = "file:/data/x.mp3").duaFile)
         assertNull(Ws2Prefs.Values(duaSource = "file:").duaFile)
     }
+
+    @Test fun dua_trim_window() {
+        assertEquals(0L to 9_000L, Greeting.trimWindow(9_000, 0, 0))
+        assertEquals(1_200L to 7_500L, Greeting.trimWindow(9_000, 1_200, 7_500))
+        assertEquals(1_200L to 9_000L, Greeting.trimWindow(9_000, 1_200, 0))
+        // Start past the end or an end before the start: ignore the bad mark.
+        assertEquals(0L to 9_000L, Greeting.trimWindow(9_000, 12_000, 0))
+        assertEquals(3_000L to 9_000L, Greeting.trimWindow(9_000, 3_000, 2_000))
+        assertEquals(0L to 9_000L, Greeting.trimWindow(9_000, 0, 20_000))
+    }
+
+    @Test fun welcome_car_and_trim_defaults() {
+        val v = Ws2Prefs.Values()
+        assertEquals("", v.welcomeCar)
+        assertEquals(0L, v.duaTrimStartMs)
+        assertEquals(0L, v.duaTrimEndMs)
+    }
 }

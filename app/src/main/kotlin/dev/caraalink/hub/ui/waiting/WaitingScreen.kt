@@ -46,7 +46,8 @@ import dev.caraalink.hub.core.HubScreen
 import dev.caraalink.hub.core.HubServices
 import dev.caraalink.hub.core.MediaCmd
 import dev.caraalink.hub.core.NowPlaying
-import dev.caraalink.hub.ui.prayer.countdown
+import dev.caraalink.hub.ui.home.tightLine
+import dev.caraalink.hub.ui.prayer.countdownWords
 import dev.caraalink.hub.ui.prayer.prayerLabel
 import dev.caraalink.hub.ui.rememberHubNow
 import dev.caraalink.hub.ui.theme.Hub
@@ -92,7 +93,7 @@ fun WaitingScreen(nav: HubNavigator) {
         Column(Modifier.align(Alignment.Center).padding(bottom = 150.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 now.format(DateTimeFormatter.ofPattern("h:mm", Locale.US)),
-                style = Hub.type.clock.copy(fontSize = 190.sp).numerals().glow(c.accent2.copy(alpha = 0.3f)), modifier = Modifier.testTag("waiting_clock"),
+                style = Hub.type.clock.copy(fontSize = 190.sp).numerals().glow(c.accent2.copy(alpha = 0.3f)), modifier = Modifier.tightLine(172.dp).testTag("waiting_clock"),
             )
             Text(
                 localDigits(now.format(DateTimeFormatter.ofPattern("EEEE d MMMM", locale))) +
@@ -104,7 +105,7 @@ fun WaitingScreen(nav: HubNavigator) {
                 Pill(accent = HubThemes.TilePrayer) {
                     HubIcon(HubIcons.Mosque, tint = c.accent2, size = 26.dp)
                     Text(
-                        stringResource(R.string.hub_waiting_next, prayerLabel(p.name), countdown(now, p.at)),
+                        stringResource(R.string.hub_waiting_next, prayerLabel(p.name), countdownWords(now, p.at)),
                         style = Hub.type.body, color = Color.White,
                     )
                 }

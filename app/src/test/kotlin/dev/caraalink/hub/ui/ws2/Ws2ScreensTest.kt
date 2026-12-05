@@ -1,6 +1,7 @@
 package dev.caraalink.hub.ui.ws2
 
 import android.app.Application
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasTestTag
@@ -9,6 +10,9 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
 import androidx.preference.PreferenceManager
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -19,6 +23,8 @@ import dev.caraalink.hub.core.HubServices
 import dev.caraalink.hub.core.HubSettings
 import dev.caraalink.hub.core.fakes.HubFakes
 import dev.caraalink.hub.ui.HubRoot
+import dev.caraalink.hub.ui.welcome.WelcomeTestHooks
+import dev.caraalink.hub.ui.welcome.spinStep
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -49,17 +55,55 @@ class Ws2ScreensTest {
         compose.waitForIdle()
     }
 
-    // C-5: owner name in the greeting; Home after the dua (~8.5 s), not before.
-    @Test fun welcomeGreetsOwnerAndMovesHomeAfterDua() {
+    // C-5 (PLAN §8 row 4c): owner name in the greeting; Welcome waits for a tap, long after the dua.
+    @Test fun welcomeGreetsOwnerAndWaitsForTap() {
         compose.mainClock.autoAdvance = false
         val nav = HubBackStack(HubScreen.WELCOME)
         render(nav, ticking = true)
         compose.mainClock.advanceTimeBy(100)
         compose.onNodeWithTag("welcome_greeting", useUnmergedTree = true).assertTextContains("مساء الخير يا عمرو")
-        compose.mainClock.advanceTimeBy(4_000)
+        compose.mainClock.advanceTimeBy(30_000)
         assertEquals(HubScreen.WELCOME, nav.current.value)
-        compose.mainClock.advanceTimeBy(5_000)
+        compose.onNodeWithTag("hub_welcome").performClick()
+        compose.mainClock.advanceTimeBy(100)
         assertEquals(HubScreen.HOME, nav.current.value)
+    }
+
+    // Row 4c safety exception: once the car is moving faster than 10 km/h, Home on its own.
+    @Test fun welcomeGoesHomeWhenDrivingOff() {
+        val nav = HubBackStack(HubScreen.WELCOME)
+        render(nav)
+        fakes.drive.setSpeed(8f)
+        compose.waitForIdle()
+        assertEquals(HubScreen.WELCOME, nav.current.value)
+        fakes.drive.setSpeed(14f)
+        compose.waitForIdle()
+        assertEquals(HubScreen.HOME, nav.current.value)
+    }
+
+    // Row 4b/4d: with a car clip the car stage shows; a drag turns the car and does not start the drive.
+    @Test fun welcomeCarDragDoesNotLeave() {
+        WelcomeTestHooks.carFrames = testCarFrames()
+        try {
+            val nav = HubBackStack(HubScreen.WELCOME)
+            render(nav)
+            compose.onNodeWithTag("welcome_car", useUnmergedTree = true).assertExists()
+            compose.onNodeWithTag("welcome_car", useUnmergedTree = true).performTouchInput { swipeLeft(); swipeRight() }
+            compose.waitForIdle()
+            assertEquals(HubScreen.WELCOME, nav.current.value)
+            compose.onNodeWithTag("hub_welcome").performClick()
+            compose.waitForIdle()
+            assertEquals(HubScreen.HOME, nav.current.value)
+        } finally {
+            WelcomeTestHooks.carFrames = null
+        }
+    }
+
+    @Test fun carSpinBouncesAtTheEnds() {
+        assertEquals(1 to 1, spinStep(0, 1, 5))
+        assertEquals(3 to -1, spinStep(4, 1, 5))
+        assertEquals(1 to 1, spinStep(0, -1, 5))
+        assertEquals(0 to 1, spinStep(0, 1, 1))
     }
 
     @Test fun welcomeTapGoesHome() {
@@ -175,4 +219,19 @@ class Ws2ScreensTest {
             assertTrue("$tag is ${b.width / dp}x${b.height / dp} dp", b.width / dp >= 63.5f && b.height / dp >= 63.5f)
         }
     }
+}
+
+/** A stand-in for the user's car clip: a few frames of a pale shape that slides, enough to test the stage. */
+internal fun testCarFrames(): List<androidx.compose.ui.graphics.ImageBitmap> = (0 until 8).map { i ->
+    val bmp = android.graphics.Bitmap.createBitmap(900, 506, android.graphics.Bitmap.Config.ARGB_8888)
+    val cv = android.graphics.Canvas(bmp)
+    cv.drawColor(0xFF05080C.toInt())
+    val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFDDE3E8.toInt() }
+    val dx = i * 12f
+    cv.drawRoundRect(android.graphics.RectF(200f + dx, 210f, 700f + dx, 360f), 60f, 60f, p)
+    cv.drawRoundRect(android.graphics.RectF(300f + dx, 150f, 590f + dx, 240f), 50f, 50f, p)
+    p.color = 0xFF1A1F24.toInt()
+    cv.drawCircle(300f + dx, 360f, 48f, p)
+    cv.drawCircle(600f + dx, 360f, 48f, p)
+    bmp.asImageBitmap()
 }

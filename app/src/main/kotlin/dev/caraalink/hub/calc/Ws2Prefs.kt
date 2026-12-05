@@ -15,6 +15,11 @@ object Ws2Prefs {
     const val DUA_SOURCE = "hub_dua_source"
     /** Absolute path of the Waiting screen photo; empty = theme background. */
     const val WAITING_PHOTO = "hub_waiting_photo"
+    /** Absolute path of an MP4 of the car turning (PLAN §8 row 5); empty = no car stage on Welcome. */
+    const val WELCOME_CAR = "hub_welcome_car"
+    /** Where the dua recording starts and ends, in ms (PLAN §8 row 6). 0 / missing = from the start / to the end. */
+    const val DUA_TRIM_START = "hub_dua_trim_start"
+    const val DUA_TRIM_END = "hub_dua_trim_end"
 
     const val SOURCE_TTS = "tts"
     private const val FILE_PREFIX = "file:"
@@ -24,6 +29,10 @@ object Ws2Prefs {
         val duaVoice: Boolean = true,
         val duaSource: String = SOURCE_TTS,
         val waitingPhoto: String = "",
+        val welcomeCar: String = "",
+        val duaTrimStartMs: Long = 0,
+        /** 0 = play to the end. */
+        val duaTrimEndMs: Long = 0,
     ) {
         /** The recording to play, or null for text-to-speech. */
         val duaFile: String? get() = duaSource.takeIf { it.startsWith(FILE_PREFIX) }?.removePrefix(FILE_PREFIX)?.takeIf { it.isNotBlank() }
@@ -34,5 +43,19 @@ object Ws2Prefs {
         duaVoice = p.getBoolean(DUA_VOICE, true),
         duaSource = p.getString(DUA_SOURCE, null)?.takeIf { it.isNotBlank() } ?: SOURCE_TTS,
         waitingPhoto = p.getString(WAITING_PHOTO, null).orEmpty(),
+        welcomeCar = p.getString(WELCOME_CAR, null).orEmpty(),
+        duaTrimStartMs = ms(p, DUA_TRIM_START),
+        duaTrimEndMs = ms(p, DUA_TRIM_END),
     )
+
+    /** Trim values may be stored as Int, Long, Float or text, whichever the phone UI used. Bad values = 0. */
+    private fun ms(p: SharedPreferences, key: String): Long {
+        val v = p.all[key]
+        val n = when (v) {
+            is Number -> v.toLong()
+            is String -> v.trim().toDoubleOrNull()?.toLong()
+            else -> null
+        } ?: 0L
+        return n.coerceAtLeast(0L)
+    }
 }

@@ -41,6 +41,7 @@ import dev.caraalink.hub.core.HubServices
 import dev.caraalink.hub.core.HubSettings
 import dev.caraalink.hub.core.PrayerTime
 import dev.caraalink.hub.ui.LocalHubSettings
+import dev.caraalink.hub.ui.home.tightLine
 import dev.caraalink.hub.ui.rememberHubNow
 import dev.caraalink.hub.ui.theme.BackButton
 import dev.caraalink.hub.ui.theme.Hub
@@ -116,9 +117,9 @@ private fun PrayerCard(p: PrayerTime, isNext: Boolean, now: ZonedDateTime, modif
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Text(prayerLabel(p.name), style = Hub.type.heading.copy(fontWeight = if (isNext) FontWeight.ExtraBold else FontWeight.Normal),
                 color = if (isNext) Color.White else c.subtle)
-            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(localDigits(p.at.format(DateTimeFormatter.ofPattern("h:mm", Locale.US))),
-                    style = Hub.type.number.copy(fontSize = 52.sp).numerals())
+                    style = Hub.type.number.copy(fontSize = 52.sp).numerals(), modifier = Modifier.tightLine(58.dp))
                 Text(stringResource(if (p.at.hour < 12) R.string.hub_am else R.string.hub_pm), style = Hub.type.label, color = c.label)
             }
             if (isNext) {

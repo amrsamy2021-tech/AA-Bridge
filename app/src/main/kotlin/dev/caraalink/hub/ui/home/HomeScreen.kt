@@ -206,7 +206,8 @@ private fun ClockBlock(now: ZonedDateTime, today: PrayerDay?) {
     // The big clock stays in Latin digits, as in the prototype; every other number follows the UI language.
     Text(
         now.format(DateTimeFormatter.ofPattern("h:mm", Locale.US)),
-        style = Hub.type.clock.numerals().glow(c.accent2.copy(alpha = 0.3f)), modifier = Modifier.testTag("hub_clock"),
+        style = Hub.type.clock.numerals().glow(c.accent2.copy(alpha = 0.3f)),
+        modifier = Modifier.tightLine(136.dp).testTag("hub_clock"),
     )
     Spacer(Modifier.height(8.dp))
     Text(
@@ -241,7 +242,7 @@ private fun TripStrip(drive: DriveState, per100: Float?, pricePerL: Float) {
 @Composable
 private fun RowScope.Stat(value: String, label: String) {
     Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(value, style = Hub.type.number.copy(fontSize = 34.sp).numerals(), maxLines = 1)
+        Text(value, style = Hub.type.number.copy(fontSize = 34.sp).numerals(), maxLines = 1, modifier = Modifier.tightLine(38.dp))
         Text(label, style = Hub.type.caption.copy(fontWeight = FontWeight.SemiBold), color = Hub.colors.label, maxLines = 1)
     }
 }

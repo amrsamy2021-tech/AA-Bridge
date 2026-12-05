@@ -14,6 +14,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import dev.caraalink.hub.core.HubServices
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.first
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -79,13 +86,32 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
-/** Safety cap: a TTS engine that never reports "done" must not keep the driver on Welcome. */
-private const val MAX_WELCOME_MS = 15_000L
+/** Logo intro before the car stage (PLAN §8 row 4a). */
+private const val INTRO_MS = 2_400L
+/** Logo shrink to the top (row 4b). */
+private const val SHRINK_MS = 1_100
+private const val CAR_FADE_MS = 700
+/** The dua starts this long after the car appears (row 6). */
+private const val DUA_AFTER_CAR_MS = 500L
+/** A car clip that gave no frame by then is skipped. */
+private const val CAR_WAIT_MS = 2_000L
+/** Safety: above this speed Welcome gives way to Home on its own (row 4c). */
+const val WELCOME_AUTO_HOME_KMH = 10f
+private const val LOGO_SIZE = 250
+private const val LOGO_SMALL = 0.42f
+private const val LOGO_TOP_Y = 62
+
+/** Test hook: car frames to show instead of decoding `hub_welcome_car` (no MP4 decoding under Robolectric). */
+internal object WelcomeTestHooks {
+    var carFrames: List<ImageBitmap>? = null
+}
 
 /**
- * Welcome (PLAN §8 rows 1-3): logo circle with its intro animation, greeting by time of day and owner
- * name, and the travel dua, spoken, with each word lighting up as it is said. Moves to Home when the dua
- * ends (~8.5 s) or on a tap; a tap does not cut the audio. Static in screenshot tests (no ticks).
+ * Welcome (PLAN §8 rows 1-6). The logo circle plays its intro; when the user picked a car clip
+ * (`hub_welcome_car`) the logo then shrinks to the top and the car turns on a turntable under it, with the
+ * greeting and the travel dua below. The dua is spoken once per drive, each word lighting up as it is said.
+ * Welcome stays until a tap (a drag on the car only turns it), except that it goes Home on its own once the
+ * car is above [WELCOME_AUTO_HOME_KMH]. Static in screenshot tests (no ticks): final layout, dua half way.
  */
 @Composable
 fun WelcomeScreen(nav: HubNavigator) {
@@ -95,69 +121,130 @@ fun WelcomeScreen(nav: HubNavigator) {
     val prefs = remember { Ws2Prefs.read(PreferenceManager.getDefaultSharedPreferences(ctx)) }
     val now = rememberHubNow()
     val c = Hub.colors
+    val drive by HubServices.drive.state.collectAsState()
 
-    // Audio: started once per drive; when it does not start (voice off, already said, tests) a timer paces the words.
-    val audioStarted = remember { ticks && prefs.duaVoice && DuaPlayer.playOncePerDrive(ctx, prefs.duaFile) }
+    var left by remember { mutableStateOf(false) }
+    fun goHome() { if (!left) { left = true; nav.go(HubScreen.HOME) } }
+    val fast = drive.speedKmh > WELCOME_AUTO_HOME_KMH
+    LaunchedEffect(fast) { if (fast) goHome() }
+
+    // Car stage: frames from the user's clip (or the test hook), arriving while the logo plays.
+    val override = WelcomeTestHooks.carFrames
+    val wantsCar = override != null || prefs.welcomeCar.isNotBlank()
+    val frames by produceState(override.orEmpty(), prefs.welcomeCar) {
+        if (override == null && prefs.welcomeCar.isNotBlank()) carFrames(prefs.welcomeCar).collect { value = it }
+    }
+    var carFailed by remember { mutableStateOf(false) }
+    val carMode = wantsCar && !carFailed
+    val shrink = remember { Animatable(if (ticks || !carMode) 0f else 1f) }
+    val carAlpha = remember { Animatable(if (ticks && carMode) 0f else 1f) }
+
+    // Dua: once per drive; when there is no audio (voice off, already said, tests) a timer paces the words.
+    var duaOn by remember { mutableStateOf(!ticks) }
+    var audioStarted by remember { mutableStateOf(false) }
     val audioWord by DuaPlayer.word.collectAsState()
     val audioPlaying by DuaPlayer.playing.collectAsState()
     val timer = remember { Animatable(if (ticks) 0f else 0.55f) }
-    var left by remember { mutableStateOf(false) }
-    fun goHome() { if (!left) { left = true; nav.go(HubScreen.HOME) } }
+    fun startDua() {
+        if (duaOn) return
+        duaOn = true
+        audioStarted = prefs.duaVoice && DuaPlayer.playOncePerDrive(ctx, prefs.duaFile, prefs.duaTrimStartMs, prefs.duaTrimEndMs)
+    }
 
     if (ticks) {
         LaunchedEffect(Unit) {
-            timer.animateTo(1f, tween(Greeting.DUA_MS.toInt(), easing = LinearEasing))
-            // No audio, or audio that already ended (e.g. no Arabic voice on the phone): the timer decides.
-            if (!audioStarted || !DuaPlayer.playing.value) goHome()
-        }
-        if (audioStarted) {
-            LaunchedEffect(audioPlaying) {
-                // A real recitation ran to its end: leave now (it may be a little longer or shorter than 8.5 s).
-                if (!audioPlaying && audioWord >= Greeting.DUA_WORDS.size && timer.value > 0.5f) goHome()
+            if (!wantsCar) { startDua(); return@LaunchedEffect }
+            delay(INTRO_MS)
+            if (frames.isEmpty()) {
+                // The clip is still decoding (or cannot be read): wait a little, then do without it.
+                withTimeoutOrNull(CAR_WAIT_MS) { snapshotFlow { frames.isNotEmpty() }.first { it } }
+                if (frames.isEmpty()) { carFailed = true; startDua(); return@LaunchedEffect }
             }
-            LaunchedEffect(Unit) { delay(MAX_WELCOME_MS); goHome() }
+            shrink.animateTo(1f, tween(SHRINK_MS))
+            launch { carAlpha.animateTo(1f, tween(CAR_FADE_MS)) }
+            delay(DUA_AFTER_CAR_MS)
+            startDua()
+        }
+        LaunchedEffect(duaOn) {
+            if (duaOn) timer.animateTo(1f, tween(Greeting.DUA_MS.toInt(), easing = LinearEasing))
         }
     }
     val total = Greeting.DUA_WORDS.size
-    val word = if (audioStarted) audioWord.coerceAtLeast(0) else Greeting.wordAt((timer.value * Greeting.DUA_MS).toLong())
+    val word = when {
+        !duaOn -> -1
+        audioStarted -> audioWord.coerceAtLeast(0)
+        else -> Greeting.wordAt((timer.value * Greeting.DUA_MS).toLong())
+    }
     val progress = if (audioStarted) word.toFloat() / total else timer.value
+    val hello = stringResource(if (Greeting.isMorning(now.toLocalTime())) R.string.hub_good_morning else R.string.hub_good_evening)
+    val greeting = if (settings.ownerName.isBlank()) hello else stringResource(R.string.hub_greeting_name, hello, settings.ownerName)
 
-    Box(
+    BoxWithConstraints(
         Modifier.fillMaxSize().testTag("hub_welcome")
             .clickable(remember { MutableInteractionSource() }, indication = null) { goHome() },
         contentAlignment = Alignment.Center,
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            LogoCircle(prefs.welcomeLogo, 250.dp, animate = ticks)
-            Spacer(Modifier.height(26.dp))
-            val hello = stringResource(if (Greeting.isMorning(now.toLocalTime())) R.string.hub_good_morning else R.string.hub_good_evening)
-            Text(
-                if (settings.ownerName.isBlank()) hello else stringResource(R.string.hub_greeting_name, hello, settings.ownerName),
-                style = Hub.type.headline.numerals(), modifier = Modifier.testTag("welcome_greeting"),
-            )
-            Spacer(Modifier.height(14.dp))
-            DuaText(word)
-            Spacer(Modifier.height(16.dp))
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SoundBars(active = audioStarted && audioPlaying)
-                Text(stringResource(R.string.hub_dua_title), style = Hub.type.label, color = c.subtle)
+        if (!carMode) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                LogoCircle(prefs.welcomeLogo, LOGO_SIZE.dp, animate = ticks)
+                Spacer(Modifier.height(26.dp))
+                Text(greeting, style = Hub.type.headline.numerals(), modifier = Modifier.testTag("welcome_greeting"))
+                Spacer(Modifier.height(14.dp))
+                DuaText(word)
+                Spacer(Modifier.height(16.dp))
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SoundBars(active = audioStarted && audioPlaying)
+                    Text(stringResource(R.string.hub_dua_title), style = Hub.type.label, color = c.subtle)
+                }
+                Spacer(Modifier.height(12.dp))
+                DuaProgress(progress, Modifier.width(420.dp))
+                Spacer(Modifier.height(14.dp))
+                Text(stringResource(R.string.hub_welcome_tap), style = Hub.type.caption, color = c.label)
             }
-            Spacer(Modifier.height(12.dp))
-            Box(Modifier.width(420.dp).height(7.dp).clip(RoundedCornerShape(4.dp)).background(c.track).testTag("welcome_progress")) {
-                Box(
-                    Modifier.fillMaxHeight().fillMaxWidth(progress.coerceIn(0f, 1f))
-                        .background(Brush.horizontalGradient(listOf(c.accent1, c.accent2))),
-                )
+        } else {
+            val topSpace = (LOGO_TOP_Y * 2).dp
+            Column(
+                Modifier.fillMaxSize().padding(bottom = 18.dp).graphicsLayer { alpha = carAlpha.value },
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Spacer(Modifier.height(topSpace))
+                CarTurntable(frames, animate = ticks, modifier = Modifier.fillMaxWidth(0.72f).weight(1f))
+                Text(greeting, style = Hub.type.headline.numerals(), modifier = Modifier.testTag("welcome_greeting"))
+                Spacer(Modifier.height(6.dp))
+                DuaText(word, fontSize = 26)
+                Spacer(Modifier.height(10.dp))
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    SoundBars(active = audioStarted && audioPlaying)
+                    DuaProgress(progress, Modifier.width(160.dp))
+                    Text(stringResource(R.string.hub_welcome_tap_car), style = Hub.type.caption, color = c.label)
+                }
             }
-            Spacer(Modifier.height(14.dp))
-            Text(stringResource(R.string.hub_welcome_tap), style = Hub.type.caption, color = c.label)
+            // The logo: centred during its intro, then up to the top at 42 % (PLAN §8 row 4b).
+            val t = shrink.value
+            val startY = maxHeight / 2
+            val centreY = startY + (LOGO_TOP_Y.dp - startY) * t
+            val scale = 1f + (LOGO_SMALL - 1f) * t
+            Box(Modifier.align(Alignment.TopCenter).offset(y = centreY - (LOGO_SIZE / 2).dp).graphicsLayer { scaleX = scale; scaleY = scale }) {
+                LogoCircle(prefs.welcomeLogo, LOGO_SIZE.dp, animate = ticks)
+            }
         }
+    }
+}
+
+@Composable
+private fun DuaProgress(progress: Float, modifier: Modifier) {
+    val c = Hub.colors
+    Box(modifier.height(7.dp).clip(RoundedCornerShape(4.dp)).background(c.track).testTag("welcome_progress")) {
+        Box(
+            Modifier.fillMaxHeight().fillMaxWidth(progress.coerceIn(0f, 1f))
+                .background(Brush.horizontalGradient(listOf(c.accent1, c.accent2))),
+        )
     }
 }
 
 /** The dua on two lines: said words bright, the current one in accent, the rest dim. */
 @Composable
-private fun DuaText(current: Int) {
+private fun DuaText(current: Int, fontSize: Int = 30) {
     val c = Hub.colors
     val words = Greeting.DUA_WORDS
     fun line(from: Int, to: Int) = buildAnnotatedString {
@@ -171,7 +258,7 @@ private fun DuaText(current: Int) {
             if (i < to - 1) append(' ')
         }
     }
-    val style = Hub.type.heading.copy(fontSize = 30.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+    val style = Hub.type.heading.copy(fontSize = fontSize.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.testTag("welcome_dua")) {
         Text(line(0, Greeting.DUA_FIRST_LINE), style = style)
         Text(line(Greeting.DUA_FIRST_LINE, words.size), style = style)

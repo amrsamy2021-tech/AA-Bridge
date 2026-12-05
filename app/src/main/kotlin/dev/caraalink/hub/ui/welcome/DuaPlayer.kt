@@ -48,7 +48,7 @@ object DuaPlayer {
 
     /** Starts the dua unless it already ran this drive. Returns true when audio is starting. */
     @Synchronized
-    fun playOncePerDrive(context: Context, file: String?): Boolean {
+    fun playOncePerDrive(context: Context, file: String?, trimStartMs: Long = 0, trimEndMs: Long = 0): Boolean {
         val now = SystemClock.elapsedRealtime()
         if (_playing.value || (lastStartMs != 0L && now - lastStartMs < SAME_DRIVE_MS)) return false
         lastStartMs = now
@@ -58,7 +58,7 @@ object DuaPlayer {
         _playing.value = true
         requestFocus()
         val f = file?.let(::File)?.takeIf { it.canRead() }
-        return if (f != null) playFile(f) else speak(ctx)
+        return if (f != null) playFile(f, trimStartMs, trimEndMs) else speak(ctx)
     }
 
     private fun requestFocus() {
@@ -93,7 +93,8 @@ object DuaPlayer {
         return true
     }
 
-    private fun playFile(f: File): Boolean = runCatching {
+    /** Plays [f] between the user's trim marks (PLAN §8 row 6); the highlight spans that window only. */
+    private fun playFile(f: File, trimStartMs: Long, trimEndMs: Long): Boolean = runCatching {
         val mp = MediaPlayer()
         media = mp
         mp.setAudioAttributes(attrs)
@@ -101,13 +102,15 @@ object DuaPlayer {
         mp.setOnCompletionListener { finish() }
         mp.setOnErrorListener { _, _, _ -> finish(); true }
         mp.prepare()
-        val total = mp.duration.toLong().coerceAtLeast(1_000L)
+        val (from, to) = Greeting.trimWindow(mp.duration.toLong(), trimStartMs, trimEndMs)
+        if (from > 0) mp.seekTo(from.toInt())
         mp.start()
-        // A recording has no word timing: pace the highlight by letters over its real length.
+        // A recording has no word timing: pace the highlight by letters over the trimmed length.
         Thread {
             while (_playing.value && media === mp) {
-                val pos = runCatching { mp.currentPosition.toLong() }.getOrDefault(total)
-                _word.value = Greeting.wordAt(pos, total).coerceAtMost(Greeting.DUA_WORDS.size - 1)
+                val pos = runCatching { mp.currentPosition.toLong() }.getOrDefault(to)
+                if (pos >= to) { finish(); break }
+                _word.value = Greeting.wordAt(pos - from, to - from).coerceAtMost(Greeting.DUA_WORDS.size - 1)
                 Thread.sleep(80)
             }
         }.apply { isDaemon = true }.start()
