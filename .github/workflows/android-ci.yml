@@ -46,8 +46,13 @@ jobs:
       # A missing lint baseline is written and the run goes on, so the first run after a reset stays green.
       - name: Build, unit tests, screenshot check, lint
         run: >-
+          set -o pipefail;
           ./gradlew assembleDebug testDebugUnitTest verifyRoborazziDebug lintDebug
-          -Dlint.baselines.continue=true --no-daemon --continue
+          -Dlint.baselines.continue=true --no-daemon --continue 2>&1 | tee gradle.log
+
+      - name: Report failure
+        if: failure()
+        run: .github/scripts/report-failure.sh gradle.log
 
       - name: Upload debug APK
         if: always()
@@ -90,7 +95,13 @@ jobs:
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34" "build-tools;34.0.0"
 
       - name: Record screenshots
-        run: chmod +x gradlew && ./gradlew recordRoborazziDebug --no-daemon
+        run: |
+          set -o pipefail
+          chmod +x gradlew && ./gradlew recordRoborazziDebug --no-daemon 2>&1 | tee gradle.log
+
+      - name: Report failure
+        if: failure()
+        run: .github/scripts/report-failure.sh gradle.log
 
       - name: Upload recorded goldens
         if: always()
@@ -130,7 +141,11 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: chmod +x gradlew && ./gradlew connectedDebugAndroidTest --no-daemon
+          script: chmod +x gradlew && ./gradlew connectedDebugAndroidTest --no-daemon 2>&1 | tee gradle.log; exit ${PIPESTATUS[0]}
+
+      - name: Report failure
+        if: failure()
+        run: .github/scripts/report-failure.sh gradle.log
 
       - name: Upload device test reports
         if: always()
