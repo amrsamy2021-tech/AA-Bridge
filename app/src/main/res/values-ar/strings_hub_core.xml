@@ -3,7 +3,6 @@
     <string name="hub_gauge_unit">كم/س · GPS</string>
     <string name="hub_back">رجوع</string>
     <string name="hub_slow_down">هدّي السرعة · الحد %1$s</string>
-    <string name="hub_coming_soon">الشاشة دي جاية في التحديث الجاي.</string>
 
     <string name="hub_tile_aa">أندرويد أوتو</string>
     <string name="hub_tile_trips">الرحلات</string>
@@ -11,7 +10,6 @@
     <string name="hub_tile_video">فيديو</string>
     <string name="hub_tile_maint">الصيانة</string>
     <string name="hub_tile_fuel">البنزين</string>
-    <string name="hub_tile_speedo">السرعة</string>
 
     <string name="hub_prayer_fajr">الفجر</string>
     <string name="hub_prayer_sunrise">الشروق</string>
@@ -21,7 +19,6 @@
     <string name="hub_prayer_isha">العشاء</string>
 
     <string name="hub_title_welcome">أهلاً</string>
-    <string name="hub_title_home">الرئيسية</string>
     <string name="hub_title_speedo">عداد السرعة</string>
     <string name="hub_title_prayer">مواقيت الصلاة</string>
     <string name="hub_title_trips">الرحلات</string>

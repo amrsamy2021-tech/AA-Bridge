@@ -54,7 +54,7 @@ class HubPreviewActivity : ComponentActivity() {
             if (live) HubGraph.install(applicationContext) else HubGraph.installFakes()
             BackHandler { if (!nav.back()) finish() }
             Box(Modifier.fillMaxSize()) {
-                key(live) { HubRoot(nav, AppSettings.hub(applicationContext)) }
+                key(live) { HubRoot(nav, settings = AppSettings.hub(applicationContext)) }
                 Row(
                     Modifier.align(Alignment.TopCenter).padding(top = 4.dp).clip(RoundedCornerShape(20.dp))
                         .background(Color.Black.copy(alpha = 0.55f)).padding(horizontal = 12.dp),

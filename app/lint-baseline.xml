@@ -265,16 +265,6 @@
             column="31"/>
     </issue>
 
-    <issue
-        id="ModifierParameter"
-        message="Modifier parameter should be the first optional parameter"
-        errorLine1="    modifier: Modifier = Modifier,"
-        errorLine2="    ~~~~~~~~">
-        <location
-            file="src/main/kotlin/dev/caraalink/hub/ui/HubRoot.kt"
-            line="83"
-            column="5"/>
-    </issue>
 
     <issue
         id="CustomX509TrustManager"
@@ -470,38 +460,8 @@
             column="13"/>
     </issue>
 
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.hub_coming_soon` appears to be unused"
-        errorLine1="    &lt;string name=&quot;hub_coming_soon&quot;>This screen is coming in the next update.&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings_hub_core.xml"
-            line="7"
-            column="13"/>
-    </issue>
 
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.hub_tile_speedo` appears to be unused"
-        errorLine1="    &lt;string name=&quot;hub_tile_speedo&quot;>Speed&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings_hub_core.xml"
-            line="15"
-            column="13"/>
-    </issue>
 
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.hub_title_home` appears to be unused"
-        errorLine1="    &lt;string name=&quot;hub_title_home&quot;>Home&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings_hub_core.xml"
-            line="25"
-            column="13"/>
-    </issue>
 
     <issue
         id="SetTextI18n"

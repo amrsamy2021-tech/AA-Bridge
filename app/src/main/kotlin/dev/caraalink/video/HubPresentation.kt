@@ -57,7 +57,7 @@ class HubPresentation(
         window?.setBackgroundDrawableResource(android.R.color.black)
         val compose = ComposeView(context).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
-            setContent { HubRoot(nav, settings) }
+            setContent { HubRoot(nav, settings = settings) }
         }
         setContentView(
             FrameLayout(context).apply {

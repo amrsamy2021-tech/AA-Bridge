@@ -78,9 +78,9 @@ val LocalHubSettings = staticCompositionLocalOf { HubSettings.Values() }
 @Composable
 fun HubRoot(
     nav: HubBackStack,
+    modifier: Modifier = Modifier,
     settings: HubSettings.Values = HubSettings.Values(),
     clock: Clock = Clock.systemDefaultZone(),
-    modifier: Modifier = Modifier,
     ticking: Boolean = true,
 ) {
     val screen by nav.current.collectAsState()

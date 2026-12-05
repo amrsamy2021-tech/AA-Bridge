@@ -38,7 +38,7 @@ class HubScreenshotTest {
 
     private fun render(nav: HubBackStack, theme: Int = 0) {
         compose.setContent {
-            HubRoot(nav, HubSettings.Values(theme = theme), clock = fakes.clock, ticking = false)
+            HubRoot(nav, settings = HubSettings.Values(theme = theme), clock = fakes.clock, ticking = false)
         }
         compose.waitForIdle()
     }

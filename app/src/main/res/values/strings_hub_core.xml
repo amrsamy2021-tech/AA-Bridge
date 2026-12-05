@@ -4,7 +4,6 @@
     <string name="hub_gauge_unit">km/h · GPS</string>
     <string name="hub_back">Back</string>
     <string name="hub_slow_down">Slow down · limit %1$s</string>
-    <string name="hub_coming_soon">This screen is coming in the next update.</string>
 
     <string name="hub_tile_aa">Android Auto</string>
     <string name="hub_tile_trips">Trips</string>
@@ -12,7 +11,6 @@
     <string name="hub_tile_video">Video</string>
     <string name="hub_tile_maint">Service</string>
     <string name="hub_tile_fuel">Fuel</string>
-    <string name="hub_tile_speedo">Speed</string>
 
     <string name="hub_prayer_fajr">Fajr</string>
     <string name="hub_prayer_sunrise">Sunrise</string>
@@ -22,7 +20,6 @@
     <string name="hub_prayer_isha">Isha</string>
 
     <string name="hub_title_welcome">Welcome</string>
-    <string name="hub_title_home">Home</string>
     <string name="hub_title_speedo">Speedometer</string>
     <string name="hub_title_prayer">Prayer times</string>
     <string name="hub_title_trips">Trips</string>
