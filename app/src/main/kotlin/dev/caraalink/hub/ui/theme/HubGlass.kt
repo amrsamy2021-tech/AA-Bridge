@@ -188,6 +188,7 @@ fun HubChip(icon: ImageVector, color: Color, modifier: Modifier = Modifier, size
 
 /**
  * A dock/button icon whose art can be swapped without code: if `res/drawable-nodpi/hub_ic_<name>.png` exists
+ * (now the clay set, PLAN §8 row 15)
  * (Amr's own 3D icons, shipped), it is drawn on its own; otherwise the line icon in a glossy chip.
  */
 @Composable
