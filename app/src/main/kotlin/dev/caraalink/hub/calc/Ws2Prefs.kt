@@ -20,6 +20,14 @@ object Ws2Prefs {
     /** Where the dua recording starts and ends, in ms (PLAN §8 row 6). 0 / missing = from the start / to the end. */
     const val DUA_TRIM_START = "hub_dua_trim_start"
     const val DUA_TRIM_END = "hub_dua_trim_end"
+    /**
+     * When each of the 7 dua lines starts in the picked recording, in ms from the start of the file, as CSV
+     * (PLAN §8 row 7), e.g. "400,12300,22300,28600,40500,50000,59400". Missing or bad = pace by line length.
+     */
+    const val DUA_LINE_MS = "hub_dua_line_ms"
+
+    /** Line starts in the shipped Saudia recording (res/raw/hub_dua_saudia.mp3), timed by ear. */
+    val SAUDIA_LINE_MS: List<Long> = listOf(400, 12_300, 22_300, 28_600, 40_500, 50_000, 59_400)
 
     const val SOURCE_TTS = "tts"
     const val SOURCE_BUNDLED = "bundled"
@@ -34,11 +42,19 @@ object Ws2Prefs {
         val duaTrimStartMs: Long = 0,
         /** 0 = play to the end. */
         val duaTrimEndMs: Long = 0,
+        /** The user's line timing for a picked file; null = none. */
+        val duaLineMs: List<Long>? = null,
     ) {
         /** True when the recording shipped in the app should play. */
         val duaBundled: Boolean get() = duaSource == SOURCE_BUNDLED
         /** The user's recording to play, or null for the bundled one / text-to-speech. */
         val duaFile: String? get() = duaSource.takeIf { it.startsWith(FILE_PREFIX) }?.removePrefix(FILE_PREFIX)?.takeIf { it.isNotBlank() }
+        /** Line timing for what will play: the Saudia marks when bundled, the user's for a file, else null. */
+        val lineStartsMs: List<Long>? get() = when {
+            duaBundled -> SAUDIA_LINE_MS
+            duaFile != null -> duaLineMs
+            else -> null
+        }
     }
 
     fun read(p: SharedPreferences): Values = Values(
@@ -49,7 +65,16 @@ object Ws2Prefs {
         welcomeCar = p.getString(WELCOME_CAR, null).orEmpty(),
         duaTrimStartMs = ms(p, DUA_TRIM_START),
         duaTrimEndMs = ms(p, DUA_TRIM_END),
+        duaLineMs = parseLineMs(p.getString(DUA_LINE_MS, null)),
     )
+
+    /** "400, 12300, …" → 7 rising times in ms, else null. */
+    fun parseLineMs(csv: String?): List<Long>? {
+        val parts = csv?.split(',', ';', ' ')?.map { it.trim() }?.filter { it.isNotEmpty() } ?: return null
+        val ms = parts.map { it.toDoubleOrNull()?.toLong() ?: return null }
+        if (ms.size != Greeting.DUA_LINES.size || ms.any { it < 0 } || ms.zipWithNext().any { (a, b) -> b <= a }) return null
+        return ms
+    }
 
     /** Trim values may be stored as Int, Long, Float or text, whichever the phone UI used. Bad values = 0. */
     private fun ms(p: SharedPreferences, key: String): Long {

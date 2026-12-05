@@ -53,9 +53,13 @@
 
     <string name="hub_prayer_screen_note">الهيئة المصرية العامة للمساحة</string>
     <string name="hub_prayer_next">الجاية</string>
-    <string name="hub_adhan_on">الأذان شغّال</string>
-    <string name="hub_adhan_off">الأذان مقفول</string>
-    <string name="hub_adhan_note">بيوطّي المزيكا ويشغّل الأذان</string>
+    <string name="hub_adhan">الأذان</string>
+    <string name="hub_adhan_pick_note">اختار صوت لكل صلاة</string>
+    <string name="hub_adhan_refaat">رفعت</string>
+    <string name="hub_adhan_menshawy">المنشاوي</string>
+    <string name="hub_adhan_beep">تنبيه</string>
+    <string name="hub_adhan_none">بدون</string>
+    <string name="hub_adhan_dua_after">دعاء الشعراوي بعد الأذان</string>
     <string name="hub_on">شغّال</string>
     <string name="hub_off">مقفول</string>
 
