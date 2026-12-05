@@ -5,6 +5,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.performClick
 import com.github.takahirom.roborazzi.captureRoboImage
 import dev.caraalink.hub.core.HubBackStack
@@ -15,6 +17,21 @@ import dev.caraalink.hub.core.fakes.HubFakes
 import dev.caraalink.hub.ui.HubRoot
 import dev.caraalink.hub.ui.video.LocalVideoPlayerHost
 import org.junit.Assume
+import androidx.preference.PreferenceManager
+import androidx.test.core.app.ApplicationProvider
+import dev.caraalink.hub.ui.speedo.SpeedoStyle
+import dev.caraalink.hub.ui.speedo.StyledSpeedGauge
+import dev.caraalink.hub.ui.speedo.GaugeNight
+import dev.caraalink.hub.ui.theme.Hub
+import dev.caraalink.hub.ui.theme.HubTheme
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -65,6 +82,47 @@ abstract class Ws4ScreenshotBase(private val theme: Int, private val size: Strin
             compose.mainClock.advanceTimeBy(300)
             compose.onNodeWithTag("fuel_saved").assertExists()
         }
+    }
+
+    /** The three photoreal speedometers (PLAN 8 #12), theme 0 only. */
+    @Test fun speedoRace() = styledSpeedo("race")
+    @Test fun speedoLux() = styledSpeedo("lux")
+    @Test fun speedoHud() = styledSpeedo("hud")
+
+    /** The gauge alone at 72 km/h, limit 90 (the fakes drive at 0), like the review renders. */
+    private fun styledSpeedo(key: String) {
+        Assume.assumeTrue(theme == 0)
+        compose.setContent {
+            HubTheme(theme) {
+                Box(Modifier.fillMaxSize().background(Hub.colors.background), contentAlignment = Alignment.Center) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(40.dp), verticalAlignment = Alignment.CenterVertically) {
+                        StyledSpeedGauge(SpeedoStyle.of(key), 72f, 90, 460.dp)
+                        StyledSpeedGauge(SpeedoStyle.of(key), 72f, 90, 300.dp, faceBrightness = GaugeNight.DEFAULT)
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        compose.onAllNodesWithTag("speed_gauge_$key", useUnmergedTree = true).assertCountEquals(2)
+        compose.onRoot().captureRoboImage("src/test/screenshots/ws4_speedo_${key}_${size}_t$theme.png")
+    }
+
+    @Test fun tappingTheGaugeCyclesStyles() {
+        Assume.assumeTrue(theme == 0 && size == "1280")
+        val prefs = PreferenceManager.getDefaultSharedPreferences(ApplicationProvider.getApplicationContext<android.content.Context>())
+        prefs.edit().remove(SpeedoStyle.PREF).commit()
+        compose.setContent {
+            CompositionLocalProvider(LocalVideoPlayerHost provides FakePlayerHost()) {
+                HubRoot(HubBackStack(start = HubScreen.SPEEDO), settings = HubSettings.Values(theme = theme), clock = fakes.clock, ticking = false)
+            }
+        }
+        compose.onNodeWithTag("speedo_gauge").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("speed_gauge_race", useUnmergedTree = true).assertExists()
+        org.junit.Assert.assertEquals("race", prefs.getString(SpeedoStyle.PREF, null))
+        repeat(3) { compose.onNodeWithTag("speedo_gauge").performClick() }
+        compose.waitForIdle()
+        org.junit.Assert.assertEquals("cockpit", prefs.getString(SpeedoStyle.PREF, null))
     }
 
     private fun shotAfter(screen: HubScreen, name: String, act: () -> Unit) {

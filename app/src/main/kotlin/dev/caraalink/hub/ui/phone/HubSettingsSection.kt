@@ -80,6 +80,8 @@ import dev.caraalink.hub.core.HubServices
 import dev.caraalink.hub.ui.fuel.FuelGrade
 import dev.caraalink.hub.ui.fuel.Refuel
 import dev.caraalink.hub.ui.fuel.RefuelFlow
+import dev.caraalink.hub.ui.speedo.SpeedoStyle
+import dev.caraalink.hub.ui.speedo.StyledSpeedGauge
 import dev.caraalink.hub.ui.trips.dayLabel
 import java.time.LocalDate
 import java.time.ZoneId
@@ -126,6 +128,8 @@ fun HubSettingsSection(store: HubSettingsStore? = null, liveData: Boolean = stor
             stringResource(R.string.hub_set_limit), stringResource(R.string.hub_kmh_value, v.speedLimitKmh.toString()), "hubset_limit",
             onMinus = { update { s.setSpeedLimit(v.speedLimitKmh - 5) } }, onPlus = { update { s.setSpeedLimit(v.speedLimitKmh + 5) } },
         )
+        Divider()
+        SpeedoStylePicker(s, v.theme, v.speedLimitKmh)
         Divider()
         SwitchRow(stringResource(R.string.hub_set_alert_sound), null, v.speedAlertSound, "hubset_alert") { on -> update { s.setAlertSound(on) } }
         Divider()
@@ -485,6 +489,34 @@ private fun FuelLog(theme: Int) {
             }
         }
     }
+}
+
+private val SPEEDO_NAMES = mapOf(
+    SpeedoStyle.COCKPIT to R.string.hub_set_speedo_cockpit, SpeedoStyle.RACE to R.string.hub_set_speedo_race,
+    SpeedoStyle.LUX to R.string.hub_set_speedo_lux, SpeedoStyle.HUD to R.string.hub_set_speedo_hud,
+)
+
+/** Big speedometer style with a live preview; the car also cycles styles when the gauge is tapped. */
+@Composable
+private fun SpeedoStylePicker(s: HubSettingsStore, theme: Int, limit: Int) {
+    var style by remember { mutableStateOf(s.speedoStyle()) }
+    Label(stringResource(R.string.hub_set_speedo_style))
+    Box(Modifier.fillMaxWidth().padding(vertical = 4.dp), contentAlignment = Alignment.Center) {
+        HubTheme(theme) { StyledSpeedGauge(style, 72f, limit, 180.dp, Modifier.testTag("hubset_speedo_preview")) }
+    }
+    Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        SpeedoStyle.entries.forEach { st ->
+            Chip(stringResource(SPEEDO_NAMES.getValue(st)), style == st, "hubset_speedo_${st.key}", Modifier.weight(1f)) {
+                s.setSpeedoStyle(st); style = st
+            }
+        }
+    }
+    var night by remember { mutableStateOf(s.gaugeNightDim()) }
+    StepperRow(
+        stringResource(R.string.hub_set_gauge_night), String.format(Locale.US, "%d%%", Math.round(night * 100)), "hubset_gauge_night",
+        onMinus = { s.setGaugeNightDim(night - 0.05f); night = s.gaugeNightDim() },
+        onPlus = { s.setGaugeNightDim(night + 0.05f); night = s.gaugeNightDim() },
+    )
 }
 
 private fun failed(context: Context) =

@@ -63,6 +63,7 @@ class HubSettingsSectionTest {
         compose.onNodeWithTag("hubset_fuel_92_plus").performScrollTo().performClick()
         compose.onNodeWithTag("hubset_fuel_95_minus").performScrollTo().performClick()
         compose.onNodeWithTag("hubset_dua_voice").performScrollTo().performClick()
+        compose.onNodeWithTag("hubset_speedo_lux").performScrollTo().performClick()
         compose.waitForIdle()
 
         val v = HubSettings.read(prefs)
@@ -73,6 +74,7 @@ class HubSettingsSectionTest {
         assertEquals(19.5f, v.fuelPriceEgpPerL, 0f)
         assertEquals(20.75f, store.fuelPrice(FuelGrade.G95), 0f)
         assertFalse(store.duaVoice())
+        assertEquals("lux", prefs.getString("hub_speedo_style", null))
     }
 
     @Test fun hubOffHidesEverythingElse() {

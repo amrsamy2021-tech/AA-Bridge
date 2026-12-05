@@ -148,4 +148,10 @@
     <string name="hub_set_fuel_row">%1$s • بنزين %2$s • %3$s لتر • %4$s ج</string>
     <string name="hub_set_fuel_row_full">فل</string>
     <string name="hub_set_fuel_edit">عدّل</string>
+    <string name="hub_set_speedo_style">شكل عداد السرعة</string>
+    <string name="hub_set_speedo_cockpit">كوكبيت</string>
+    <string name="hub_set_speedo_race">سباق</string>
+    <string name="hub_set_speedo_lux">فخم</string>
+    <string name="hub_set_speedo_hud">HUD</string>
+    <string name="hub_set_gauge_night">إضاءة العداد بعد المغرب</string>
 </resources>

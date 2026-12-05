@@ -157,4 +157,10 @@
     <string name="hub_set_fuel_row">%1$s • petrol %2$s • %3$s L • %4$s EGP</string>
     <string name="hub_set_fuel_row_full">full</string>
     <string name="hub_set_fuel_edit">Edit</string>
+    <string name="hub_set_speedo_style">Speedometer style</string>
+    <string name="hub_set_speedo_cockpit">Cockpit</string>
+    <string name="hub_set_speedo_race">Race</string>
+    <string name="hub_set_speedo_lux">Luxury</string>
+    <string name="hub_set_speedo_hud">HUD</string>
+    <string name="hub_set_gauge_night">Dial brightness after Maghrib</string>
 </resources>

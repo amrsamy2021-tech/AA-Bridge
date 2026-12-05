@@ -42,11 +42,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.layout.height
 import dev.caraalink.hub.ui.theme.HubDimens
-import dev.caraalink.hub.ui.theme.SpeedGauge
+import dev.caraalink.hub.ui.theme.hubClickable
 import dev.caraalink.hub.ui.theme.localDigits
 import dev.caraalink.hub.ui.trips.ScreenHeader
 import dev.caraalink.hub.ui.trips.km
 import dev.caraalink.hub.ui.trips.whole
+import java.time.ZonedDateTime
 import java.util.Locale
 
 /** Big GPS speedometer: top speed, speed-limit alert with +/-, best 0-100 time, this drive's numbers. */
@@ -62,6 +63,11 @@ fun SpeedoScreen(nav: HubNavigator) {
     var best by remember { mutableStateOf(prefs.getLong(HubPhoneKeys.BEST_0_100_MS, 0L).takeIf { it > 0 }) }
     val timer = remember { ZeroToHundred() }
     var running by remember { mutableStateOf(false) }
+    var style by remember { mutableStateOf(SpeedoStyle.of(prefs.getString(SpeedoStyle.PREF, null))) }
+    val prayerDay by HubServices.prayer.today.collectAsState()
+    val faceBrightness = GaugeNight.brightness(
+        prayerDay, ZonedDateTime.now(clock), prefs.getFloat(GaugeNight.PREF, GaugeNight.DEFAULT),
+    )
 
     LaunchedEffect(drive.speedKmh) {
         timer.feed(drive.speedKmh, clock.millis())?.let { ms ->
@@ -83,7 +89,13 @@ fun SpeedoScreen(nav: HubNavigator) {
         Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(HubDimens.Gap), verticalAlignment = Alignment.CenterVertically) {
             // RTL: the gauge on the reading side, the stat cards on the far side (prototype).
             Box(Modifier.weight(1f).fillMaxHeight().padding(bottom = 40.dp), contentAlignment = Alignment.Center) {
-                SpeedGauge(drive.speedKmh, limit, 500.dp, intro = true)
+                // Tap the gauge to try the next style (PLAN 8 #12); the phone picks it too.
+                Box(Modifier.hubClickable {
+                    style = style.next()
+                    prefs.edit().putString(SpeedoStyle.PREF, style.key).apply()
+                }.testTag("speedo_gauge")) {
+                    StyledSpeedGauge(style, drive.speedKmh, limit, 500.dp, intro = true, faceBrightness = faceBrightness)
+                }
             }
             Column(Modifier.width(330.dp).padding(bottom = 40.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Stat(HubIcons.Flag, Color(0xFF3B82F6), stringResource(R.string.hub_speedo_max), whole(drive.tripMaxKmh),
