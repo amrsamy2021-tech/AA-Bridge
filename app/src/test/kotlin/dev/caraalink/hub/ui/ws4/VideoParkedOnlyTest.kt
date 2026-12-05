@@ -21,7 +21,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** C-1, C-2, C-3 from PLAN.md, through the real HubRoot and back stack. */
+/** C-1 from PLAN.md; C-2/C-3 now check video plays any time (Amr, 2026-12-05), through the real HubRoot and back stack. */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34], application = Application::class, qualifiers = "ar-w1280dp-h720dp-land-mdpi")
@@ -59,43 +59,34 @@ class VideoParkedOnlyTest {
         assertEquals(1, opened)
     }
 
-    // C-2: opening Video while moving shows the lock screen and never creates the player.
+    // C-2 (changed 2026-12-05, Amr: video any time): opening Video while moving creates the player, no lock.
     @Test
-    fun c2_videoWhileMovingIsLockedAndPlayerNeverCreated() {
+    fun c2_videoWhileMovingOpensPlayer() {
         fakes.drive.setSpeed(60f)
         val nav = HubBackStack()
         render(nav)
         compose.onNodeWithTag("tile_video").performClick()
         compose.waitForIdle()
         assertEquals(HubScreen.VIDEO, nav.current.value)
-        compose.onNodeWithTag("video_locked").assertExists()
-        compose.onNodeWithTag("video_player").assertDoesNotExist()
-        // Taps on the cover do nothing.
-        compose.onNodeWithTag("video_locked").performClick()
-        compose.waitForIdle()
-        assertEquals(0, host.created)
+        compose.onNodeWithTag("video_player").assertExists()
+        assertEquals(1, host.created)
     }
 
-    // C-3: playing, then moving: paused within 1 s and the banner shows; stopping again never resumes playback.
+    // C-3 (changed): playing, then the car moves: nothing pauses the video.
     @Test
-    fun c3_pausesWithinOneSecondWhenCarMoves() {
+    fun c3_keepsPlayingWhenCarMoves() {
         val nav = HubBackStack(start = HubScreen.VIDEO)
         render(nav)
         compose.onNodeWithTag("video_player").assertExists()
         assertEquals(1, host.created)
-        assertEquals(0, host.pauses)
 
         compose.mainClock.autoAdvance = false
         fakes.drive.setSpeed(40f)
-        compose.mainClock.advanceTimeBy(1_000)
-        assertEquals(1, host.pauses)
-        compose.onNodeWithTag("video_paused_moving").assertExists()
-
+        compose.mainClock.advanceTimeBy(2_000)
         compose.mainClock.autoAdvance = true
-        fakes.drive.setSpeed(0f)
         compose.waitForIdle()
-        compose.onNodeWithTag("video_paused_moving").assertDoesNotExist()
-        assertEquals(0, host.plays)
+        assertEquals(0, host.pauses)
+        compose.onNodeWithTag("video_player").assertExists()
         assertEquals(1, host.created)
     }
 }

@@ -58,9 +58,6 @@
     <string name="hub_parked_notif_text">دوس عشان تفتح المكان على خرائط جوجل</string>
     <string name="hub_parked_channel">مكان الركنة</string>
 
-    <string name="hub_video_locked_title">الفيديو وقت الركنة بس</string>
-    <string name="hub_video_locked_text">اقف بالعربية وهيفتح لوحده.</string>
-    <string name="hub_video_paused_moving">وقفناه: العربية بتتحرك</string>
 
     <string name="hub_set_title">شاشة العربية (Hub)</string>
     <string name="hub_set_enabled">اعرض الـ Hub على شاشة العربية</string>
@@ -106,7 +103,6 @@
     <string name="hub_fuel_last_when">آخر تفويلة • %1$s</string>
     <string name="hub_speedo_sec_unit">ثانية</string>
     <string name="hub_parked_saved">مكان العربية اتحفظ</string>
-    <string name="hub_video_parked_pill">شغال لإن العربية واقفة</string>
     <string name="hub_set_car">فيديو العربية في الترحيب</string>
     <string name="hub_set_car_hint">فيديو MP4 للعربية وهي بتلف (أول ٦ ثواني)</string>
     <string name="hub_set_car_pick">اختار فيديو</string>
