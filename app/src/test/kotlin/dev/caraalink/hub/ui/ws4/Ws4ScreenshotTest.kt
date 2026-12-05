@@ -5,6 +5,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.performClick
 import com.github.takahirom.roborazzi.captureRoboImage
 import dev.caraalink.hub.core.HubBackStack
@@ -101,7 +103,7 @@ abstract class Ws4ScreenshotBase(private val theme: Int, private val size: Strin
             }
         }
         compose.waitForIdle()
-        compose.onNodeWithTag("speed_gauge_$key", useUnmergedTree = true).assertExists()
+        compose.onAllNodesWithTag("speed_gauge_$key", useUnmergedTree = true).assertCountEquals(2)
         compose.onRoot().captureRoboImage("src/test/screenshots/ws4_speedo_${key}_${size}_t$theme.png")
     }
 
