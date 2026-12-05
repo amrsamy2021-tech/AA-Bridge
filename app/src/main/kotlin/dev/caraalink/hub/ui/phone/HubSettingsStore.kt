@@ -40,9 +40,20 @@ class HubSettingsStore(private val p: SharedPreferences) {
     fun duaFile(): String? = duaSource().takeIf { it.startsWith(HubPhoneKeys.DUA_SOURCE_FILE_PREFIX) }
         ?.removePrefix(HubPhoneKeys.DUA_SOURCE_FILE_PREFIX)?.takeIf { it.isNotEmpty() }
 
+    fun welcomeCar(): String = p.getString(HubPhoneKeys.WELCOME_CAR, null).orEmpty()
+    fun setWelcomeCar(path: String?) = p.edit().putString(HubPhoneKeys.WELCOME_CAR, path.orEmpty()).apply()
+    fun duaTrimStartMs(): Long = p.getLong(HubPhoneKeys.DUA_TRIM_START, 0L)
+    fun duaTrimEndMs(): Long = p.getLong(HubPhoneKeys.DUA_TRIM_END, 0L)
+    /** Start and end in ms (0 = from the start / to the end). An end at or before the start is stored as 0. */
+    fun setDuaTrim(startMs: Long, endMs: Long) {
+        val s = startMs.coerceAtLeast(0L)
+        val e = if (endMs > s) endMs else 0L
+        p.edit().putLong(HubPhoneKeys.DUA_TRIM_START, s).putLong(HubPhoneKeys.DUA_TRIM_END, e).apply()
+    }
+
     companion object {
         const val MAX_NAME = 24
-        private const val MAX_BYTES = 20L * 1024 * 1024
+        private const val MAX_BYTES = 80L * 1024 * 1024 // a 1080p 8 s turntable MP4 fits
 
         /** Copies a picked file into filesDir/hub/[name] and returns its absolute path, or null if it can't be read. */
         fun copyIn(context: Context, uri: Uri, name: String): String? = runCatching {

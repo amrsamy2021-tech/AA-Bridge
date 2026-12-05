@@ -3,6 +3,8 @@ package dev.caraalink.hub.ui.phone
 import android.content.Context
 import android.content.Intent
 import android.graphics.BitmapFactory
+import android.media.MediaMetadataRetriever
+import android.media.MediaPlayer
 import android.net.Uri
 import android.provider.Settings
 import android.widget.Toast
@@ -35,6 +37,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -156,6 +160,7 @@ fun HubSettingsSection(store: HubSettingsStore? = null) {
                     pickAudio.launch("audio/*")
                 }
             }
+            duaFile?.let { DuaTrim(s, it) }
         }
     }
 
@@ -165,6 +170,11 @@ fun HubSettingsSection(store: HubSettingsStore? = null) {
             stringResource(R.string.hub_set_logo), stringResource(R.string.hub_set_logo_hint),
             s.welcomeLogo(), HubPhoneKeys.FILE_WELCOME_LOGO, "hubset_logo",
         ) { path -> s.setWelcomeLogo(path) }
+        Divider()
+        PictureRow(
+            stringResource(R.string.hub_set_car), stringResource(R.string.hub_set_car_hint),
+            s.welcomeCar(), HubPhoneKeys.FILE_WELCOME_CAR, "hubset_car", mime = "video/*", pickLabel = R.string.hub_set_car_pick,
+        ) { path -> s.setWelcomeCar(path) }
         Divider()
         PictureRow(
             stringResource(R.string.hub_set_photo), null,
@@ -177,6 +187,74 @@ fun HubSettingsSection(store: HubSettingsStore? = null) {
 }
 
 private fun signed(n: Int) = if (n > 0) "+$n" else n.toString()
+
+private fun seconds(ms: Long) = String.format(Locale.US, "%.1f", ms / 1000f)
+
+/**
+ * Cut a clip out of a long recording (PLAN 8 #6): start and end in 0.5 s steps, end 0 = to the end of the file,
+ * and a preview that plays exactly that part on the phone.
+ */
+@Composable
+private fun DuaTrim(s: HubSettingsStore, path: String) {
+    var start by remember(path) { mutableStateOf(s.duaTrimStartMs()) }
+    var end by remember(path) { mutableStateOf(s.duaTrimEndMs()) }
+    val toEnd = stringResource(R.string.hub_set_dua_to_end)
+    fun save(newStart: Long, newEnd: Long) {
+        s.setDuaTrim(newStart, newEnd); start = s.duaTrimStartMs(); end = s.duaTrimEndMs()
+    }
+    Divider()
+    StepperRow(
+        stringResource(R.string.hub_set_dua_start), seconds(start), "hubset_trim_start",
+        onMinus = { save(start - STEP_MS, end) }, onPlus = { save(start + STEP_MS, end) },
+    )
+    StepperRow(
+        stringResource(R.string.hub_set_dua_end), if (end == 0L) toEnd else seconds(end), "hubset_trim_end",
+        onMinus = { save(start, if (end == 0L) 0L else end - STEP_MS) },
+        onPlus = { save(start, if (end == 0L) start + 10 * STEP_MS else end + STEP_MS) },
+    )
+    PreviewRow(path, start, end)
+}
+
+private const val STEP_MS = 500L
+
+@Composable
+private fun PreviewRow(path: String, startMs: Long, endMs: Long) {
+    val context = LocalContext.current
+    var player by remember { mutableStateOf<MediaPlayer?>(null) }
+    DisposableEffect(Unit) { onDispose { player?.release(); player = null } }
+    if (player != null && endMs > 0) {
+        LaunchedEffect(player, endMs) {
+            val p = player ?: return@LaunchedEffect
+            while (true) {
+                if (runCatching { p.currentPosition >= endMs }.getOrDefault(true)) {
+                    p.release(); player = null; break
+                }
+                delay(50)
+            }
+        }
+    }
+    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp)) {
+        Chip(
+            stringResource(if (player == null) R.string.hub_set_dua_preview else R.string.hub_set_dua_stop),
+            player != null, "hubset_dua_preview", Modifier.weight(1f),
+        ) {
+            val current = player
+            if (current != null) {
+                current.release(); player = null
+            } else {
+                player = runCatching {
+                    MediaPlayer().apply {
+                        setDataSource(path)
+                        prepare()
+                        seekTo(startMs.toInt())
+                        setOnCompletionListener { mp -> mp.release(); player = null }
+                        start()
+                    }
+                }.getOrElse { failed(context); null }
+            }
+        }
+    }
+}
 
 private fun failed(context: Context) =
     Toast.makeText(context, context.getString(R.string.hub_set_pick_failed), Toast.LENGTH_SHORT).show()
@@ -317,7 +395,10 @@ private fun OwnerField(current: String, onSave: (String) -> Unit) {
 
 /** Pick / preview / remove a picture that is copied into filesDir/hub/[fileName]. */
 @Composable
-private fun PictureRow(label: String, hint: String?, initialPath: String, fileName: String, tag: String, save: (String?) -> Unit) {
+private fun PictureRow(
+    label: String, hint: String?, initialPath: String, fileName: String, tag: String,
+    mime: String = "image/*", pickLabel: Int = R.string.hub_set_photo_pick, save: (String?) -> Unit,
+) {
     val context = LocalContext.current
     var path by remember { mutableStateOf(initialPath) }
     var version by remember { mutableStateOf(0) }
@@ -327,7 +408,7 @@ private fun PictureRow(label: String, hint: String?, initialPath: String, fileNa
             if (copied == null) failed(context) else { save(copied); path = copied; version++ }
         }
     }
-    val thumb = remember(path, version) { loadThumb(path) }
+    val thumb = remember(path, version) { if (mime.startsWith("video")) loadVideoThumb(path) else loadThumb(path) }
     Row64 {
         Box(
             Modifier.size(56.dp).clip(RoundedCornerShape(12.dp)).background(Dash.Track),
@@ -346,9 +427,23 @@ private fun PictureRow(label: String, hint: String?, initialPath: String, fileNa
                 HubSettingsStore.deleteCopy(context, fileName); save(null); path = ""
             }, modifier = Modifier.testTag("${tag}_clear")) { Text(stringResource(R.string.hub_set_photo_clear), color = Dash.Amber) }
         }
-        TextButton(onClick = { pick.launch("image/*") }, modifier = Modifier.testTag("${tag}_pick")) {
-            Text(stringResource(R.string.hub_set_photo_pick), color = Dash.Teal, fontWeight = FontWeight.Bold)
+        TextButton(onClick = { pick.launch(mime) }, modifier = Modifier.testTag("${tag}_pick")) {
+            Text(stringResource(pickLabel), color = Dash.Teal, fontWeight = FontWeight.Bold)
         }
+    }
+}
+
+/** First frame of a video, small. */
+private fun loadVideoThumb(path: String): ImageBitmap? {
+    if (path.isEmpty() || !File(path).isFile) return null
+    val r = MediaMetadataRetriever()
+    return try {
+        r.setDataSource(path)
+        r.getScaledFrameAtTime(0L, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, 160, 160)?.asImageBitmap()
+    } catch (e: RuntimeException) {
+        null
+    } finally {
+        runCatching { r.release() }
     }
 }
 

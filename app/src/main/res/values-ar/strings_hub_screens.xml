@@ -108,4 +108,12 @@
     <string name="hub_speedo_sec_unit">ثانية</string>
     <string name="hub_parked_saved">مكان العربية اتحفظ</string>
     <string name="hub_video_parked_pill">شغال لإن العربية واقفة</string>
+    <string name="hub_set_car">فيديو العربية في الترحيب</string>
+    <string name="hub_set_car_hint">فيديو MP4 للعربية وهي بتلف (أول ٦ ثواني)</string>
+    <string name="hub_set_car_pick">اختار فيديو</string>
+    <string name="hub_set_dua_start">يبدأ من (ثانية)</string>
+    <string name="hub_set_dua_end">يخلص عند (ثانية)</string>
+    <string name="hub_set_dua_to_end">لآخر الملف</string>
+    <string name="hub_set_dua_preview">اسمع المقطع</string>
+    <string name="hub_set_dua_stop">وقّف</string>
 </resources>

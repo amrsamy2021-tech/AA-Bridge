@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.sp
 import dev.caraalink.hub.ui.theme.BackButton
 import dev.caraalink.hub.ui.theme.Hub
 import dev.caraalink.hub.ui.theme.numerals
+import dev.caraalink.hub.ui.theme.tightLine
 
 /** Shared bits of the WS4 screens in the PLAN §9 "Night cockpit" style. */
 object Ws4 {
@@ -59,7 +60,11 @@ fun ScreenHeader(title: String?, onBack: (() -> Unit)?, subtitle: String? = null
 fun BigValue(value: String, unit: String?, size: Int = 44, hot: Boolean = false, color: Color? = null, modifier: Modifier = Modifier) {
     Row(modifier, verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         val base: TextStyle = Hub.type.number.copy(fontSize = size.sp, lineHeight = (size * 1.1f).sp)
-        Text(value, style = if (color != null) base.copy(brush = Brush.verticalGradient(listOf(color, color.copy(alpha = 0.7f)))) else base.numerals(hot))
+        Text(
+            value, style = if (color != null) base.copy(brush = Brush.verticalGradient(listOf(color, color.copy(alpha = 0.7f)))) else base.numerals(hot),
+            // Cairo's line box is ~1.9 em; report a tight box so the label under the number stays inside its card.
+            modifier = Modifier.tightLine((size * 1.1f).dp),
+        )
         if (unit != null) Text(unit, style = Hub.type.caption, color = Hub.colors.label, modifier = Modifier.padding(bottom = 6.dp))
     }
 }

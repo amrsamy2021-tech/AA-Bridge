@@ -98,6 +98,19 @@ class HubSettingsStoreTest {
         store.setWaitingPhoto("/p/photo"); assertEquals("/p/photo", store.waitingPhoto())
     }
 
+    @Test fun welcomeCarAndDuaTrim() {
+        assertEquals("", store.welcomeCar())
+        store.setWelcomeCar("/f/hub/welcome_car.mp4")
+        assertEquals("/f/hub/welcome_car.mp4", prefs.getString("hub_welcome_car", null))
+        assertEquals(0L, store.duaTrimStartMs()); assertEquals(0L, store.duaTrimEndMs())
+        store.setDuaTrim(1_500, 9_000)
+        assertEquals(1_500L, prefs.getLong("hub_dua_trim_start", -1)); assertEquals(9_000L, prefs.getLong("hub_dua_trim_end", -1))
+        store.setDuaTrim(5_000, 4_000) // end before start: to the end of the file
+        assertEquals(5_000L, store.duaTrimStartMs()); assertEquals(0L, store.duaTrimEndMs())
+        store.setDuaTrim(-3, 0)
+        assertEquals(0L, store.duaTrimStartMs())
+    }
+
     @Test fun copyInPutsFileUnderFilesDirHub() {
         val uri = Uri.parse("content://media/picked/1")
         shadowOf(context.contentResolver).registerInputStream(uri, ByteArrayInputStream(byteArrayOf(1, 2, 3, 4)))

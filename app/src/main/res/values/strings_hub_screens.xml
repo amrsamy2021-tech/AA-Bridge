@@ -117,4 +117,12 @@
     <string name="hub_speedo_sec_unit">s</string>
     <string name="hub_parked_saved">Parking spot saved</string>
     <string name="hub_video_parked_pill">Playing because the car is parked</string>
+    <string name="hub_set_car">Car video on welcome</string>
+    <string name="hub_set_car_hint">An MP4 of your car turning (first 6 s are used)</string>
+    <string name="hub_set_car_pick">Choose video</string>
+    <string name="hub_set_dua_start">Starts at (s)</string>
+    <string name="hub_set_dua_end">Ends at (s)</string>
+    <string name="hub_set_dua_to_end">End of file</string>
+    <string name="hub_set_dua_preview">Play the clip</string>
+    <string name="hub_set_dua_stop">Stop</string>
 </resources>
