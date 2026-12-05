@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- WS2: Home, Welcome, Waiting and Prayer screens. -->
+<resources>
+    <string name="hub_car_name" translatable="false">BAIC X3</string>
+    <string name="hub_status_connected">Connected to the car</string>
+    <string name="hub_speed_alert">Speed alert</string>
+    <string name="hub_left">left</string>
+    <string name="hub_am">AM</string>
+    <string name="hub_pm">PM</string>
+    <string name="hub_hijri_suffix">AH</string>
+
+    <string name="hub_trip_km">Trip km</string>
+    <string name="hub_trip_time">Driving time</string>
+    <string name="hub_trip_max">Top speed</string>
+    <string name="hub_aa_sub">Maps and music</string>
+    <string name="hub_minutes">%1$s min</string>
+    <string name="hub_trip_cost">Fuel cost</string>
+    <string name="hub_unit_min">%1$s min</string>
+    <string name="hub_unit_egp">%1$s EGP</string>
+
+    <string name="hub_weather_maxmin">High %1$s° · Low %2$s°</string>
+    <string name="hub_weather_age">Offline · updated %1$s min ago</string>
+    <string name="hub_weather_none">No weather yet</string>
+    <string name="hub_wx_clear">Clear</string>
+    <string name="hub_wx_partly">Partly cloudy</string>
+    <string name="hub_wx_cloudy">Cloudy</string>
+    <string name="hub_wx_fog">Fog</string>
+    <string name="hub_wx_drizzle">Drizzle</string>
+    <string name="hub_wx_rain">Rain</string>
+    <string name="hub_wx_snow">Snow</string>
+    <string name="hub_wx_storm">Thunderstorm</string>
+
+    <string name="hub_qibla">Qibla</string>
+    <string name="hub_makkah_km">Makkah · %1$s km</string>
+    <string-array name="hub_compass_points">
+        <item>north</item>
+        <item>north-east</item>
+        <item>east</item>
+        <item>south-east</item>
+        <item>south</item>
+        <item>south-west</item>
+        <item>west</item>
+        <item>north-west</item>
+    </string-array>
+    <string name="hub_nav_next">Next turn</string>
+    <string name="hub_parked_only">Parked only</string>
+
+    <string name="hub_good_morning">Good morning</string>
+    <string name="hub_good_evening">Good evening</string>
+    <string name="hub_greeting_name">%1$s, %2$s</string>
+    <string name="hub_dua_title">Travel dua</string>
+    <string name="hub_welcome_tap">Touch the screen to start</string>
+    <string name="hub_welcome_tap_car">Touch the screen to start · drag to turn the car</string>
+
+    <string name="hub_prayer_screen_note">Egyptian General Authority for Survey</string>
+    <string name="hub_prayer_next">Next</string>
+    <string name="hub_adhan_on">Adhan on</string>
+    <string name="hub_adhan_off">Adhan off</string>
+    <string name="hub_adhan_note">Lowers the music and plays the adhan</string>
+    <string name="hub_on">On</string>
+    <string name="hub_off">Off</string>
+
+    <string name="hub_waiting_next">%1$s in %2$s</string>
+</resources>
