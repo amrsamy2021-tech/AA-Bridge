@@ -4,6 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -144,7 +145,7 @@ private fun SpendBars(months: List<Pair<YearMonth, Float>>, modifier: Modifier) 
                 drawLine(Color.White.copy(alpha = 0.04f), Offset(0f, y), Offset(size.width, y), 1f)
             }
         }
-        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(28.dp), verticalAlignment = Alignment.Bottom) {
+        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
             months.forEachIndexed { i, (month, egp) ->
                 val color = when (i) {
                     months.lastIndex -> c.accent1
@@ -152,46 +153,36 @@ private fun SpendBars(months: List<Pair<YearMonth, Float>>, modifier: Modifier) 
                     else -> null
                 }
                 Column(Modifier.weight(1f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Canvas(Modifier.fillMaxWidth().weight(1f)) {
-                        val frac = egp / max
-                        val h = (size.height - 34.dp.toPx()) * frac
-                        if (egp <= 0f) return@Canvas
-                        val top = size.height - h
-                        val r = CornerRadius(10.dp.toPx())
-                        val bw = size.width * 0.5f
-                        val left = (size.width - bw) / 2
-                        if (color != null) {
-                            listOf(16f to 0.08f, 9f to 0.14f).forEach { (g, a) ->
-                                drawRoundRect(color.copy(alpha = a), Offset(left - g, top - g), Size(bw + 2 * g, h + g), CornerRadius(r.x + g))
-                            }
+                    BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
+                        val barH = (maxHeight - 34.dp) * (egp / max)
+                        if (egp > 0f) {
+                            Canvas(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(barH)) { bar(color) }
+                            Text(grouped(egp), style = Hub.type.caption, color = if (color != null) c.textStrong else c.label,
+                                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = barH + 8.dp))
                         }
-                        val brush = if (color != null) Brush.verticalGradient(listOf(color, color.copy(alpha = 0.35f)), top, size.height)
-                        else Brush.verticalGradient(listOf(Color(0xFF3A4048), Color(0xFF1E2228)), top, size.height)
-                        drawRoundRect(brush, Offset(left, top), Size(bw, h), r)
-                        // Value above the bar.
                     }
                     Text(month.month.getDisplayName(TextStyle.FULL_STANDALONE, locale), style = Hub.type.caption, color = c.label,
                         maxLines = 1, modifier = Modifier.padding(top = 8.dp))
                 }
             }
         }
-        // Values sit above each bar; laid out in a second row so text is not drawn on the canvas.
-        Row(Modifier.fillMaxSize().padding(bottom = 34.dp), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
-            months.forEach { (_, egp) ->
-                Box(Modifier.weight(1f).fillMaxHeight()) {
-                    if (egp > 0f) {
-                        val frac = egp / max
-                        Column(Modifier.fillMaxSize()) {
-                            Box(Modifier.fillMaxWidth().weight((1f - frac).coerceAtLeast(0.001f)), contentAlignment = Alignment.BottomCenter) {
-                                Text(grouped(egp), style = Hub.type.caption, color = c.textStrong, modifier = Modifier.padding(bottom = 6.dp))
-                            }
-                            Box(Modifier.weight(frac.coerceAtLeast(0.001f)))
-                        }
-                    }
-                }
-            }
+    }
+}
+
+/** One bar, half the slot wide: coloured with a soft glow, or neutral grey. */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.bar(color: Color?) {
+    val bw = size.width * 0.5f
+    val left = (size.width - bw) / 2
+    val r = 10.dp.toPx()
+    if (color != null) {
+        for (k in 8 downTo 1) {
+            val g = k * 2.2f.dp.toPx()
+            drawRoundRect(color.copy(alpha = 0.035f), Offset(left - g, -g * 0.6f), Size(bw + 2 * g, size.height + g * 0.6f), CornerRadius(r + g))
         }
     }
+    val brush = if (color != null) Brush.verticalGradient(listOf(color, color.copy(alpha = 0.35f)))
+    else Brush.verticalGradient(listOf(Color(0xFF3A4048), Color(0xFF1E2228)))
+    drawRoundRect(brush, Offset(left, 0f), Size(bw, size.height), CornerRadius(r))
 }
 
 /** The car-screen form: big steppers instead of a keyboard. Saves a fill dated now. */

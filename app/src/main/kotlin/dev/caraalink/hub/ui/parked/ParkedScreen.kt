@@ -15,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -62,7 +63,7 @@ fun ParkedScreen(@Suppress("UNUSED_PARAMETER") nav: HubNavigator) {
         }
         if (spot != null) {
             // The pin icon, centred on the spot drawn above (48 % across, 36 % down; icon tip at the spot).
-            BoxWithConstraints(Modifier.fillMaxSize()) {
+            BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = AbsoluteAlignment.TopLeft) {
                 // absoluteOffset: the canvas is never mirrored, so place the icon in the same left-to-right space.
                 HubIcon(
                     HubIcons.Pin, tint = red, size = 96.dp,
@@ -71,7 +72,7 @@ fun ParkedScreen(@Suppress("UNUSED_PARAMETER") nav: HubNavigator) {
             }
         }
         HubGlass(
-            Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(HubDimens.ScreenPadding).height(142.dp),
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(HubDimens.ScreenPadding).height(176.dp),
         ) {
             val s = spot
             Row(Modifier.fillMaxSize().padding(horizontal = 28.dp), verticalAlignment = Alignment.CenterVertically,

@@ -38,7 +38,8 @@ import dev.caraalink.hub.ui.theme.HubThemes
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
-import dev.caraalink.hub.ui.trips.ScreenHeader
+import dev.caraalink.hub.ui.theme.BackButton
+import androidx.compose.foundation.layout.Spacer
 
 /**
  * Video, only while parked (C-2, C-3). Opened while moving: a lock screen, and the player is never created.
@@ -60,8 +61,10 @@ fun VideoScreen(nav: HubNavigator) {
     }
 
     Column(Modifier.fillMaxSize().padding(HubDimens.ScreenPadding).testTag("hub_video")) {
-        ScreenHeader(null, onBack = { nav.back() }) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             ParkedPill(moving = drive.moving)
+            Spacer(Modifier.weight(1f))
+            BackButton({ nav.back() })
         }
         Box(
             Modifier.fillMaxSize().padding(top = 16.dp).clip(RoundedCornerShape(HubDimens.CardRadius)).background(Color(0xFF05070A)),
@@ -78,7 +81,7 @@ fun VideoScreen(nav: HubNavigator) {
 @Composable
 private fun ParkedPill(moving: Boolean) {
     val color = if (moving) Hub.colors.warn else Hub.colors.accent1
-    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
+    run {
         HubGlass(radius = 30.dp) {
             Row(Modifier.padding(horizontal = 22.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)) {
