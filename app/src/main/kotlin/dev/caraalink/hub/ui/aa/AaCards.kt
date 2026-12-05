@@ -18,10 +18,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -36,50 +38,54 @@ import dev.caraalink.R
 import dev.caraalink.hub.core.MediaCmd
 import dev.caraalink.hub.core.NavStep
 import dev.caraalink.hub.core.NowPlaying
-import dev.caraalink.hub.core.PrayerName
 import dev.caraalink.hub.ui.theme.Hub
 import dev.caraalink.hub.ui.theme.HubDimens
+import dev.caraalink.hub.ui.theme.HubGlass
+import dev.caraalink.hub.ui.theme.HubIcon
+import dev.caraalink.hub.ui.theme.HubIcons
 import dev.caraalink.hub.ui.theme.hubClickable
 import dev.caraalink.hub.ui.theme.localDigits
+import dev.caraalink.hub.ui.theme.numerals
+import dev.caraalink.hub.ui.theme.softShadow
 
-// Cards for what plays and where to turn. Used by the split sidebar here, and by Home (WS2) when present:
-// HomeScreen calls NavStepCard(step) and NowPlayingCard(np, HubServices.media::send) with null-checks.
+// Cards for what plays and where to turn (PLAN §9 "Night cockpit"). Used by the split sidebar, and by Home
+// (WS2) when present: NavStepCard(step, compact = true) and NowPlayingCard(np, HubServices.media::send, compact = true).
 
-/** Google Maps' next turn: lit green panel, turn icon, distance, street, arrival time. */
+private val NavGreenTop = Color(0xFF1F9A66)
+private val NavGreenBottom = Color(0xFF0D5A3B)
+
+/** Google Maps' next turn: lit green panel with a soft green glow, turn icon, distance, street, arrival time. */
 @Composable
 fun NavStepCard(step: NavStep, modifier: Modifier = Modifier, compact: Boolean = false) {
-    val c = Hub.colors
-    val shape = RoundedCornerShape(24.dp)
-    val green = Color(0xFF1E9E63)
+    val r = HubDimens.CardRadius
     Box(
         modifier.testTag("nav_step_card")
-            .shadow(16.dp, shape, ambientColor = green, spotColor = green)
-            .clip(shape)
-            .background(Brush.linearGradient(listOf(Color(0xFF23B472), Color(0xFF0E6B45))))
-            .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.16f), Color.Transparent)))
-            .border(1.dp, Color.White.copy(alpha = 0.22f), shape),
+            .drawBehind {
+                val cr = r.toPx()
+                softShadow(NavGreenTop.copy(alpha = 0.45f), cr, blur = 22.dp.toPx(), offsetY = 8.dp.toPx(), spread = -4.dp.toPx())
+                drawRoundRect(Brush.linearGradient(listOf(NavGreenTop, NavGreenBottom)), cornerRadius = CornerRadius(cr))
+                drawRoundRect(Brush.verticalGradient(0f to Color.White.copy(alpha = 0.16f), 0.5f to Color.Transparent),
+                    cornerRadius = CornerRadius(cr))
+            }
+            .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.30f), Color.White.copy(alpha = 0.05f))),
+                RoundedCornerShape(r)),
     ) {
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = if (compact) 10.dp else 16.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = if (compact) 12.dp else 18.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            val iconSize = if (compact) 52.dp else 72.dp
-            Box(
-                Modifier.size(iconSize).clip(RoundedCornerShape(16.dp)).background(Color.Black.copy(alpha = 0.18f)),
-                contentAlignment = Alignment.Center,
-            ) {
-                val icon = step.icon
-                if (icon != null) Image(icon.asImageBitmap(), null, Modifier.size(iconSize * 0.75f))
-                else AaGlyph(turnIcon(step.instruction), Color.White, iconSize * 0.7f)
-            }
+            val iconSize = if (compact) 44.dp else 60.dp
+            val icon = step.icon
+            if (icon != null) Image(icon.asImageBitmap(), null, Modifier.size(iconSize))
+            else TurnIcon(step.instruction, Color.White, iconSize)
             Column(Modifier.weight(1f)) {
                 step.distance?.let {
-                    Text(localDigits(it), color = Color.White, maxLines = 1,
-                        style = Hub.type.title.copy(fontSize = if (compact) 26.sp else 34.sp, lineHeight = if (compact) 30.sp else 38.sp))
+                    Text(localDigits(it), maxLines = 1, color = Color.White,
+                        style = Hub.type.number.copy(fontSize = if (compact) 30.sp else 40.sp, lineHeight = if (compact) 34.sp else 44.sp))
                 }
                 Text(
-                    step.street ?: step.instruction, color = Color.White.copy(alpha = 0.9f),
+                    step.street ?: step.instruction, color = Color.White.copy(alpha = 0.88f),
                     style = (if (compact) Hub.type.caption else Hub.type.body).copy(fontWeight = FontWeight.SemiBold),
                     maxLines = if (compact) 1 else 2, overflow = TextOverflow.Ellipsis,
                 )
@@ -87,7 +93,7 @@ fun NavStepCard(step: NavStep, modifier: Modifier = Modifier, compact: Boolean =
             if (!compact) step.eta?.let {
                 Text(
                     stringResource(R.string.hub_aa_eta, localDigits(it)), style = Hub.type.label, color = Color.White,
-                    modifier = Modifier.clip(RoundedCornerShape(20.dp)).background(Color.Black.copy(alpha = 0.2f))
+                    modifier = Modifier.clip(RoundedCornerShape(20.dp)).background(Color.Black.copy(alpha = 0.22f))
                         .padding(horizontal = 12.dp, vertical = 4.dp),
                 )
             }
@@ -95,40 +101,49 @@ fun NavStepCard(step: NavStep, modifier: Modifier = Modifier, compact: Boolean =
     }
 }
 
-/** What plays on the phone: art, title, artist, progress with times, controls. [compact]: play/pause only. */
+/** What plays on the phone: art, title, artist, progress, controls. [compact]: play/pause only, no times. */
 @Composable
 fun NowPlayingCard(np: NowPlaying, onCmd: (MediaCmd) -> Unit, modifier: Modifier = Modifier, compact: Boolean = false) {
     val c = Hub.colors
-    GlassCard(modifier.testTag("now_playing_card"), accent = Color(0xFFB45CFF)) {
-        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                AlbumArt(np, if (compact) 60.dp else 76.dp)
-                Column(Modifier.weight(1f)) {
-                    Text(np.title, style = Hub.type.body.copy(fontWeight = FontWeight.ExtraBold, fontSize = 19.sp), color = c.textStrong,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    np.artist?.let {
-                        Text(it, style = Hub.type.caption.copy(fontSize = 14.sp), color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
+    HubGlass(modifier.testTag("now_playing_card")) {
+        Row(
+            Modifier.fillMaxWidth().padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            AlbumArt(np, if (compact) 64.dp else 84.dp)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(np.title, style = Hub.type.body.copy(fontWeight = FontWeight.Bold, fontSize = 19.sp), color = c.textStrong,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                np.artist?.let {
+                    Text(it, style = Hub.type.label.copy(fontSize = 14.sp), color = c.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                if (!compact) MediaButton(AaIcon.PREVIOUS, R.string.hub_aa_previous, "media_previous", primary = false) { onCmd(MediaCmd.PREVIOUS) }
-                MediaButton(if (np.playing) AaIcon.PAUSE else AaIcon.PLAY, R.string.hub_aa_play_pause, "media_play_pause", primary = true) {
-                    onCmd(MediaCmd.PLAY_PAUSE)
-                }
-                if (!compact) MediaButton(AaIcon.NEXT, R.string.hub_aa_next, "media_next", primary = false) { onCmd(MediaCmd.NEXT) }
+                Progress(np, showTimes = !compact)
             }
-            val pos = np.positionMs
-            val dur = np.durationMs
-            if (pos != null && dur != null && dur > 0) {
-                val f = (pos.toFloat() / dur).coerceIn(0f, 1f)
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(clock(pos), style = Hub.type.caption.copy(fontSize = 12.sp), color = c.muted)
-                    Box(Modifier.weight(1f).height(5.dp).clip(RoundedCornerShape(3.dp)).background(Color.White.copy(alpha = 0.10f))) {
-                        Box(Modifier.fillMaxWidth(f).height(5.dp).clip(RoundedCornerShape(3.dp))
-                            .background(Brush.horizontalGradient(listOf(c.accent2, c.accent1))))
-                    }
-                    Text(clock(dur), style = Hub.type.caption.copy(fontSize = 12.sp), color = c.muted)
-                }
+            if (!compact) MediaButton(HubIcons.Next, R.string.hub_aa_previous, "media_previous", mirrored = true) { onCmd(MediaCmd.PREVIOUS) }
+            MediaButton(if (np.playing) HubIcons.Pause else HubIcons.Play, R.string.hub_aa_play_pause, "media_play_pause") {
+                onCmd(MediaCmd.PLAY_PAUSE)
             }
+            if (!compact) MediaButton(HubIcons.Next, R.string.hub_aa_next, "media_next") { onCmd(MediaCmd.NEXT) }
+        }
+    }
+}
+
+@Composable
+private fun Progress(np: NowPlaying, showTimes: Boolean) {
+    val c = Hub.colors
+    val pos = np.positionMs
+    val dur = np.durationMs
+    if (pos == null || dur == null || dur <= 0) return
+    val f = (pos.toFloat() / dur).coerceIn(0f, 1f)
+    Column(Modifier.padding(top = 6.dp)) {
+        Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(Color.White.copy(alpha = 0.10f))) {
+            Box(Modifier.fillMaxWidth(f).height(4.dp).clip(RoundedCornerShape(2.dp))
+                .background(Brush.horizontalGradient(listOf(c.accent1, c.accent2))))
+        }
+        if (showTimes) Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(clock(pos), style = Hub.type.caption.copy(fontSize = 12.sp).numerals(), color = c.label)
+            Text(clock(dur), style = Hub.type.caption.copy(fontSize = 12.sp).numerals(), color = c.label)
         }
     }
 }
@@ -143,44 +158,29 @@ private fun clock(ms: Long): String {
 private fun AlbumArt(np: NowPlaying, size: Dp) {
     val shape = RoundedCornerShape(16.dp)
     val art = np.art
-    val m = Modifier.size(size).shadow(10.dp, shape, ambientColor = Color(0xFFB45CFF), spotColor = Color(0xFFB45CFF)).clip(shape)
+    val m = Modifier.size(size).drawBehind {
+        softShadow(Color(0xFFE0457B).copy(alpha = 0.5f), 16.dp.toPx(), blur = 14.dp.toPx(), offsetY = 6.dp.toPx(), spread = -4.dp.toPx())
+    }.clip(shape)
     if (art != null) {
         Image(art.asImageBitmap(), null, m, contentScale = ContentScale.Crop)
     } else {
-        Box(m.background(Brush.linearGradient(listOf(Color(0xFFFF4D8D), Color(0xFF8B5CF6), Color(0xFF3B82F6)))),
-            contentAlignment = Alignment.Center) { AaGlyph(AaIcon.NOTE, Color.White, size * 0.5f) }
+        Box(
+            m.background(Brush.linearGradient(listOf(Color(0xFFFF5E7E), Color(0xFFE0457B), Color(0xFF8B5CF6)))),
+            contentAlignment = Alignment.Center,
+        ) { HubIcon(HubIcons.Music, tint = Color.White.copy(alpha = 0.9f), size = size * 0.42f) }
     }
 }
 
 @Composable
-private fun MediaButton(icon: AaIcon, label: Int, tag: String, primary: Boolean, onClick: () -> Unit) {
+private fun MediaButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: Int, tag: String, mirrored: Boolean = false, onClick: () -> Unit) {
     val description = stringResource(label)
-    val c = Hub.colors
     Box(
         Modifier.size(HubDimens.MinTouch).clip(CircleShape)
-            .background(if (primary) Brush.linearGradient(listOf(Color.White, Color(0xFFDDE6EE))) else Brush.linearGradient(
-                listOf(Color.White.copy(alpha = 0.10f), Color.White.copy(alpha = 0.05f))))
+            .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.12f), Color.White.copy(alpha = 0.04f))))
+            .border(1.dp, Color.White.copy(alpha = 0.12f), CircleShape)
             .hubClickable(onClick = onClick).testTag(tag).semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
-    ) { AaGlyph(icon, if (primary) Color(0xFF0B131C) else c.textStrong, 26.dp) }
+    ) {
+        HubIcon(icon, Modifier.graphicsLayer { if (mirrored) scaleX = -1f }, tint = Hub.colors.textStrong, size = 26.dp)
+    }
 }
-
-/** A text arrow for a turn when Maps sent no icon (kept for plain-text uses such as logs). */
-internal fun turnArrow(instruction: String): String = when (turnIcon(instruction)) {
-    AaIcon.U_TURN -> "↶"
-    AaIcon.TURN_LEFT -> "↰"
-    AaIcon.TURN_RIGHT -> "↱"
-    else -> "↑"
-}
-
-@Composable
-internal fun prayerLabel(name: PrayerName): String = stringResource(
-    when (name) {
-        PrayerName.FAJR -> R.string.hub_prayer_fajr
-        PrayerName.SUNRISE -> R.string.hub_prayer_sunrise
-        PrayerName.DHUHR -> R.string.hub_prayer_dhuhr
-        PrayerName.ASR -> R.string.hub_prayer_asr
-        PrayerName.MAGHRIB -> R.string.hub_prayer_maghrib
-        PrayerName.ISHA -> R.string.hub_prayer_isha
-    },
-)

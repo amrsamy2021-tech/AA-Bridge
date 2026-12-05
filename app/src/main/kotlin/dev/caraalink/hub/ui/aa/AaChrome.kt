@@ -7,9 +7,11 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.absolutePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
@@ -90,20 +92,22 @@ object AaChrome {
             root.addView(hub, FrameLayout.LayoutParams(carWidth - aaWidth, match, Gravity.END or Gravity.TOP))
         } else {
             root.addView(aaArea, FrameLayout.LayoutParams(match, match))
-            hub.setContent {
-                Themed(settings, density, clock, ticking) {
-                    HubOverlayBar(onHome, Modifier.padding(top = AaLayouts.BAR_TOP_DP.dp))
-                }
-            }
-            // Only as big as the bar: a touch anywhere else never reaches the Hub and goes straight to AA.
+            hub.setContent { Themed(settings, density, clock, ticking) { HubOverlayBar(onHome, BarPadding) } }
+            // Only as big as the bar (plus room for its shadow): a touch anywhere else goes straight to AA,
+            // and a touch on the shadow margin finds nothing to hit in Compose and falls through to AA too.
             val wrap = ViewGroup.LayoutParams.WRAP_CONTENT
-            root.addView(hub, FrameLayout.LayoutParams(wrap, wrap, Gravity.CENTER_HORIZONTAL or Gravity.TOP))
+            root.addView(hub, FrameLayout.LayoutParams(wrap, wrap, Gravity.LEFT or Gravity.TOP))
         }
         host.attach(root)
         return host
     }
 
     const val TAG_HUB_VIEW = "aa_hub_chrome"
+
+    /** The bar sits in the top-left corner (Android Auto keeps its own turn card top-right), with room for its shadow. */
+    internal val BarPadding: Modifier = Modifier.absolutePadding(
+        left = AaLayouts.BAR_INSET_DP.dp, top = AaLayouts.BAR_INSET_DP.dp, right = 24.dp, bottom = 30.dp,
+    )
 
     @Composable
     private fun Themed(
@@ -186,7 +190,7 @@ fun AaChromePreview(
             }
             AaLayout.FULL_BAR -> {
                 aa()
-                HubOverlayBar(onHome, Modifier.align(Alignment.TopCenter).padding(top = AaLayouts.BAR_TOP_DP.dp))
+                HubOverlayBar(onHome, Modifier.align(AbsoluteAlignment.TopLeft).then(BarPadding))
             }
             AaLayout.PLAIN -> aa()
         }

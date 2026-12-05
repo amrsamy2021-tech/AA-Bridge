@@ -73,11 +73,13 @@ class AaChromeTouchTest {
         build(AaLayout.FULL_BAR)
         val bar = hubView()
         assertTrue("bar is a strip, not a full-screen layer: ${bar.width}x${bar.height}", bar.width < 1280 && bar.height < 150)
+        assertEquals("bar sits in the top-left corner", 0, bar.left)
         tap(640f, 500f) // middle of the map
-        tap(40f, 40f) // top-left corner, beside the bar
-        assertEquals(2, aaTouches)
-        tap(bar.left + bar.width / 2f, bar.top + bar.height - 20f) // on the capsule
-        assertEquals("a tap on the bar must not reach Android Auto", 2, aaTouches)
+        tap(1240f, 40f) // top-right corner, away from the bar
+        tap(bar.left + 10f, bar.top + 10f) // the bar's shadow margin, outside the pill
+        assertEquals(3, aaTouches)
+        tap(bar.left + bar.width / 2f, bar.top + 20f + 40f) // on the pill
+        assertEquals("a tap on the bar must not reach Android Auto", 3, aaTouches)
         assertEquals(1280, aa.width)
     }
 

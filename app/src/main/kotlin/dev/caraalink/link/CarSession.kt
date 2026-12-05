@@ -524,6 +524,8 @@ class CarSession(
         // First point the car display exists; once per session, since every CONFIG_CAPTURE lands here.
         if (!autoLaunchedAa) {
             autoLaunchedAa = true
+            // The speed gauge's startup sweep plays once per link-up (PLAN §9).
+            dev.caraalink.hub.ui.theme.GaugeIntro.reset()
             // Re-checked here: wireless reaches this point seconds after the user may have tapped «دعمت قبل كده».
             val hub = hubSettings()
             val support = showSupportPage && !dev.caraalink.settings.AppSettings.supported(context)

@@ -57,6 +57,6 @@ object AaLayouts {
     }
 
     /** Height of the floating bar, in Hub dp (1 dp = 1 prototype px on a 1280x720 screen). */
-    const val BAR_HEIGHT_DP = 84
-    const val BAR_TOP_DP = 14
+    const val BAR_HEIGHT_DP = 80
+    const val BAR_INSET_DP = 20
 }

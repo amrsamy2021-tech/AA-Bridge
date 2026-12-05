@@ -13,5 +13,6 @@ class TurnArrowTest {
         assertEquals("↰", turnArrow("انعطف يسارًا"))
         assertEquals("↶", turnArrow("Make a U-turn"))
         assertEquals("↑", turnArrow("Continue on Salah Salem"))
+        assertEquals(TurnDir.LEFT, turnDir("Keep left toward Ring Road"))
     }
 }
