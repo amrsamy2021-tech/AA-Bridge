@@ -56,7 +56,7 @@ class HubThemeGalleryTest(private val theme: Int) {
                             Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
                                 HubGlass(Modifier.size(330.dp)) { SpeedGauge(120f, 90, 310.dp, Modifier.align(Alignment.Center)) }
                                 Text("7:04", style = Hub.type.clock.numerals().glow(Hub.colors.accent2.copy(alpha = 0.3f)))
-                                Text("٤٧٫٣", style = Hub.type.number.numerals())
+                                Text("47.3", style = Hub.type.number.numerals())
                             }
                             Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
                                 Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -76,7 +76,7 @@ class HubThemeGalleryTest(private val theme: Int) {
                                     BackButton({})
                                     LiveDot()
                                 }
-                                Pill(accent = HubThemes.TilePrayer) { Text("المغرب ٤:٥٧ م", style = Hub.type.body, color = Hub.colors.textStrong) }
+                                Pill(accent = HubThemes.TilePrayer) { Text("المغرب 4:57 م", style = Hub.type.body, color = Hub.colors.textStrong) }
                                 HubPrimaryButton({}, Hub.colors.aaTile, Modifier.width(420.dp).height(100.dp)) {
                                     Text("Android Auto", style = Hub.type.heading, color = Hub.colors.textStrong)
                                     HubGlyphIcon(HubGlyph.AA)
