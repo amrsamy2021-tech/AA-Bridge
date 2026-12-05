@@ -159,7 +159,8 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: chmod +x gradlew && ./gradlew connectedDebugAndroidTest --no-daemon 2>&1 | tee gradle.log; exit ${PIPESTATUS[0]}
+          # The runner executes each line with sh, so pipefail needs an explicit bash.
+          script: bash -c 'set -o pipefail; chmod +x gradlew && ./gradlew connectedDebugAndroidTest --no-daemon 2>&1 | tee gradle.log'
 
       - name: Report failure
         if: failure()
