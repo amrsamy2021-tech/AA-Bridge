@@ -4,9 +4,9 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.BitmapFactory
 import android.media.MediaMetadataRetriever
-import android.media.AudioManager
+import android.media.AudioAttributes
 import android.media.MediaPlayer
-import android.media.ToneGenerator
+import android.media.RingtoneManager
 import android.net.Uri
 import android.provider.Settings
 import android.widget.Toast
@@ -400,12 +400,19 @@ private class SoundPreview(private val context: Context) {
         if (player != null) playing = id
     }
 
+    /** Same sound the car side uses for "beep": the phone's default notification sound. */
     fun beep() {
         stop()
-        runCatching {
-            val tone = ToneGenerator(AudioManager.STREAM_MUSIC, 90)
-            tone.startTone(ToneGenerator.TONE_PROP_BEEP2, 700)
-            android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({ tone.release() }, 900)
+        player = runCatching {
+            val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+            MediaPlayer().apply {
+                setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).build())
+                setDataSource(context, uri)
+                prepare()
+            }
+        }.getOrElse { failed(context); null }?.apply {
+            setOnCompletionListener { stop() }
+            start()
         }
     }
 
