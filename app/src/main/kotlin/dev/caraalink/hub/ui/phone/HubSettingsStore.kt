@@ -6,6 +6,7 @@ import android.net.Uri
 import dev.caraalink.hub.core.HubSettings
 import dev.caraalink.hub.ui.fuel.FuelGrade
 import dev.caraalink.hub.ui.fuel.Refuel
+import dev.caraalink.hub.ui.speedo.SpeedoStyle
 import java.io.File
 import java.util.Locale
 
@@ -53,6 +54,10 @@ class HubSettingsStore(private val p: SharedPreferences) {
         val e = if (endMs > s) endMs else 0L
         p.edit().putLong(HubPhoneKeys.DUA_TRIM_START, s).putLong(HubPhoneKeys.DUA_TRIM_END, e).apply()
     }
+
+    // Big speedometer style (PLAN 8 #12).
+    fun speedoStyle(): SpeedoStyle = SpeedoStyle.of(p.getString(SpeedoStyle.PREF, null))
+    fun setSpeedoStyle(style: SpeedoStyle) = p.edit().putString(SpeedoStyle.PREF, style.key).apply()
 
     // Fuel grades (PLAN 8 #11): price per litre of 92 and 95.
     fun fuelPrice(g: FuelGrade): Float = Refuel.price(p, g)

@@ -10,6 +10,7 @@ import dev.caraalink.hub.core.FuelFill
 import dev.caraalink.hub.core.HubSettings
 import dev.caraalink.hub.ui.fuel.FuelGrade
 import dev.caraalink.hub.ui.fuel.Refuel
+import dev.caraalink.hub.ui.speedo.SpeedoStyle
 import dev.caraalink.hub.core.ParkingSpot
 import dev.caraalink.hub.ui.parked.ParkedNotifier
 import dev.caraalink.hub.ui.phone.HubPhoneKeys
@@ -124,6 +125,13 @@ class HubSettingsStoreTest {
         val e = Refuel.editDraft(prefs, FuelFill(42L, 42L, 20f, 440f, 1000f, true))
         assertEquals(22f, e.pricePerL, 1e-4f); assertEquals(440f, e.amount, 0f); assertEquals(42L, e.id)
         assertTrue(e.full)
+    }
+
+    @Test fun speedoStyleKey() {
+        assertEquals(SpeedoStyle.COCKPIT, store.speedoStyle())
+        store.setSpeedoStyle(SpeedoStyle.HUD)
+        assertEquals("hud", prefs.getString("hub_speedo_style", null))
+        assertEquals(SpeedoStyle.HUD, store.speedoStyle())
     }
 
     @Test fun adhanPerPrayerKeys() {

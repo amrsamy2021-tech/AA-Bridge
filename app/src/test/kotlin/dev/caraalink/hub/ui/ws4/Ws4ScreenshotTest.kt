@@ -15,6 +15,9 @@ import dev.caraalink.hub.core.fakes.HubFakes
 import dev.caraalink.hub.ui.HubRoot
 import dev.caraalink.hub.ui.video.LocalVideoPlayerHost
 import org.junit.Assume
+import androidx.preference.PreferenceManager
+import androidx.test.core.app.ApplicationProvider
+import dev.caraalink.hub.ui.speedo.SpeedoStyle
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -65,6 +68,36 @@ abstract class Ws4ScreenshotBase(private val theme: Int, private val size: Strin
             compose.mainClock.advanceTimeBy(300)
             compose.onNodeWithTag("fuel_saved").assertExists()
         }
+    }
+
+    /** The three photoreal speedometers (PLAN 8 #12), theme 0 only. */
+    @Test fun speedoRace() = styledSpeedo("race")
+    @Test fun speedoLux() = styledSpeedo("lux")
+    @Test fun speedoHud() = styledSpeedo("hud")
+
+    private fun styledSpeedo(key: String) {
+        Assume.assumeTrue(theme == 0)
+        PreferenceManager.getDefaultSharedPreferences(ApplicationProvider.getApplicationContext())
+            .edit().putString(SpeedoStyle.PREF, key).commit()
+        shotAfter(HubScreen.SPEEDO, "speedo_$key") { compose.onNodeWithTag("speed_gauge_$key").assertExists() }
+    }
+
+    @Test fun tappingTheGaugeCyclesStyles() {
+        Assume.assumeTrue(theme == 0 && size == "1280")
+        val prefs = PreferenceManager.getDefaultSharedPreferences(ApplicationProvider.getApplicationContext<android.content.Context>())
+        prefs.edit().remove(SpeedoStyle.PREF).commit()
+        compose.setContent {
+            CompositionLocalProvider(LocalVideoPlayerHost provides FakePlayerHost()) {
+                HubRoot(HubBackStack(start = HubScreen.SPEEDO), settings = HubSettings.Values(theme = theme), clock = fakes.clock, ticking = false)
+            }
+        }
+        compose.onNodeWithTag("speedo_gauge").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("speed_gauge_race").assertExists()
+        org.junit.Assert.assertEquals("race", prefs.getString(SpeedoStyle.PREF, null))
+        repeat(3) { compose.onNodeWithTag("speedo_gauge").performClick() }
+        compose.waitForIdle()
+        org.junit.Assert.assertEquals("cockpit", prefs.getString(SpeedoStyle.PREF, null))
     }
 
     private fun shotAfter(screen: HubScreen, name: String, act: () -> Unit) {

@@ -8,6 +8,8 @@ import dev.caraalink.hub.ui.fuel.FuelStats
 import dev.caraalink.hub.ui.fuel.Refuel
 import dev.caraalink.hub.ui.fuel.RefuelDraft
 import dev.caraalink.hub.ui.maint.MaintStatus
+import dev.caraalink.hub.ui.speedo.FaceGeometry
+import dev.caraalink.hub.ui.speedo.SpeedoStyle
 import dev.caraalink.hub.ui.speedo.ZeroToHundred
 import dev.caraalink.hub.ui.trips.LatLon
 import dev.caraalink.hub.ui.trips.Polyline
@@ -174,5 +176,23 @@ class Ws4LogicTest {
         // Reading at a fill: that reading plus trips after it.
         val fill = FuelFill(5L, 5L, 20f, 400f, 1_000f, true)
         assertEquals(1_020f, Refuel.odometerKm(listOf(fill), listOf(trip(1L, 10f), trip(6L, 20f)))!!, 1e-3f)
+    }
+
+    // --- Speedometer styles (PLAN 8 #12) ---
+
+    @Test fun speedoStylesCycleAndParse() {
+        assertEquals(SpeedoStyle.COCKPIT, SpeedoStyle.of(null))
+        assertEquals(SpeedoStyle.COCKPIT, SpeedoStyle.of("nope"))
+        assertEquals(SpeedoStyle.LUX, SpeedoStyle.of("lux"))
+        assertEquals(listOf("cockpit", "race", "lux", "hud"), SpeedoStyle.entries.map { it.key })
+        assertEquals(SpeedoStyle.RACE, SpeedoStyle.COCKPIT.next())
+        assertEquals(SpeedoStyle.COCKPIT, SpeedoStyle.HUD.next())
+    }
+
+    @Test fun faceAnglesSpanTheDial() {
+        assertEquals(-130f, FaceGeometry.angle(0f, FaceGeometry.RACE_SPAN), 1e-4f)
+        assertEquals(130f, FaceGeometry.angle(160f, FaceGeometry.RACE_SPAN), 1e-4f)
+        assertEquals(0f, FaceGeometry.angle(80f, FaceGeometry.LUX_SPAN), 1e-4f)
+        assertEquals(119f, FaceGeometry.angle(250f, FaceGeometry.HUD_SPAN), 1e-4f) // clamped
     }
 }
