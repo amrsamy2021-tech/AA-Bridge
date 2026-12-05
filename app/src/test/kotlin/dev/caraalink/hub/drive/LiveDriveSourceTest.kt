@@ -5,6 +5,7 @@ import android.app.Application
 import android.location.Location
 import android.location.LocationManager
 import android.os.Looper
+import android.os.SystemClock
 import androidx.preference.PreferenceManager
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -58,6 +59,8 @@ class LiveDriveSourceTest {
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(1_000))
         val loc = Location(LocationManager.GPS_PROVIDER).apply {
             latitude = f.lat; longitude = f.lon; time = f.timeMs
+            // The interval filter compares elapsed-realtime stamps, so each fix needs its own.
+            elapsedRealtimeNanos = SystemClock.elapsedRealtimeNanos()
             f.speedMps?.let { speed = it }; f.accuracyM?.let { accuracy = it }; f.bearingDeg?.let { bearing = it }
         }
         shadowOf(lm).simulateLocation(loc)
@@ -78,7 +81,7 @@ class LiveDriveSourceTest {
             maxSeen = maxOf(maxSeen, source.state.value.speedKmh)
             sawOver = sawOver || source.state.value.overLimit
         }
-        assertTrue(source.state.value.hasFix)
+        assertTrue("state ${source.state.value}", source.state.value.hasFix)
         assertFalse(source.state.value.moving)
         assertTrue("limit 60 from settings, fixture peaks at ${fx.refMaxKmh}", sawOver)
         assertEquals(fx.refMaxKmh, maxSeen.toDouble(), 0.01)
