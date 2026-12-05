@@ -10,6 +10,7 @@ Golden of every piece, per colour set: `app/src/test/screenshots/theme/gallery_<
 | `HubChip(glyph \| icon, color, size)` | `HubGlyph` glyphs draw Amr's 3D icons from `res/drawable-nodpi/hub_ic_<name>.png` on their own; without a PNG, the line icon in a glossy colour chip. |
 | `HubIcons` / `HubIcon(icon, tint, size)` | The one line-icon set. No emoji on the car screen. |
 | `Hub.type.number`, `Hub.type.clock`, `TextStyle.numerals(hot)`, `TextStyle.glow(color)` | Big numbers: Cairo Light/ExtraLight with the white→#A9BCCB gradient, tabular figures. Labels in `Hub.colors.label`. |
+| `Modifier.tightLine(height)` | Put on every big Cairo number. Cairo's line box is ~1.9 em tall whatever the line height, so without it a 150 sp clock pushes the date and labels under it out of their card. About 0.9 × font size for clocks, 1.1 × for numbers. |
 | `SpeedGauge(speed, limit, size, intro)` | Instrument gauge. `intro = true` on Home/Speedo; `GaugeIntro.reset()` on each link-up. |
 | `CompassDial(bearing, size)` | Qibla and other headings. |
 | `HubPrimaryButton(onClick, color) { … }` | Android Auto tile and primary actions (glossy, slow sheen). |
