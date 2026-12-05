@@ -47,6 +47,7 @@ import dev.caraalink.hub.core.NavStep
 import dev.caraalink.hub.core.PrayerDay
 import dev.caraalink.hub.core.Weather
 import dev.caraalink.hub.ui.LocalHubClock
+import dev.caraalink.hub.ui.aa.NavStepCard
 import dev.caraalink.hub.ui.LocalHubSettings
 import dev.caraalink.hub.ui.prayer.countdownWords
 import dev.caraalink.hub.ui.prayer.prayerClock
@@ -143,8 +144,12 @@ fun HomeScreen(nav: HubNavigator) {
             Column(Modifier.width(350.dp).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 WeatherCard(weather, now, Modifier.fillMaxWidth().weight(1f))
                 val s = step
-                if (s != null) NavCard(s, Modifier.fillMaxWidth().weight(1f), onClick = { nav.openAndroidAuto() })
-                else QiblaCard(today, Modifier.fillMaxWidth().weight(1f), onClick = { nav.go(HubScreen.PRAYER) })
+                // WS3's lit next-turn card while navigating, else the qibla.
+                if (s != null) {
+                    Box(Modifier.fillMaxWidth().weight(1f).testTag("home_nav").hubClickable { nav.openAndroidAuto() }) {
+                        NavStepCard(s, Modifier.fillMaxSize(), compact = true)
+                    }
+                } else QiblaCard(today, Modifier.fillMaxWidth().weight(1f), onClick = { nav.go(HubScreen.PRAYER) })
             }
         }
         Dock(nav)
@@ -309,28 +314,6 @@ private fun QiblaCard(today: PrayerDay?, modifier: Modifier, onClick: () -> Unit
                 Text(qiblaLine(deg), style = Hub.type.label.copy(fontWeight = FontWeight.Normal), color = c.label)
             }
             CompassDial(deg, 128.dp)
-        }
-    }
-}
-
-@Composable
-private fun NavCard(s: NavStep, modifier: Modifier, onClick: () -> Unit) {
-    val c = Hub.colors
-    HubGlass(modifier.testTag("home_nav"), onClick = onClick) {
-        Column(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 14.dp), verticalArrangement = Arrangement.Center) {
-            Text(stringResource(R.string.hub_nav_next), style = Hub.type.label, color = c.accent1)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                HubIcon(HubIcons.Turn, tint = c.textStrong, size = 44.dp)
-                Spacer(Modifier.width(12.dp))
-                Column {
-                    Text(s.instruction, style = Hub.type.heading.copy(fontWeight = FontWeight.ExtraBold), color = c.textStrong,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    s.distance?.let { Text(localDigits(it), style = Hub.type.body, color = c.accent2) }
-                }
-            }
-            listOfNotNull(s.street, s.eta).takeIf { it.isNotEmpty() }?.let {
-                Text(localDigits(it.joinToString(" • ")), style = Hub.type.caption, color = c.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
         }
     }
 }
