@@ -65,19 +65,24 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.caraalink.R
+import dev.caraalink.hub.calc.Digits
+import java.util.Locale
 import kotlin.math.min
 import kotlin.math.roundToInt
 
 // Shared car-screen widgets. Every Hub screen builds from these, so the three themes stay consistent.
 
-/** "١٢٣" when the UI is Arabic, "123" otherwise. */
+/**
+ * Every number on the car screens in Western digits, whatever the UI language (Amr, 2026-12-05): "72", not
+ * "٧٢". Wrap any text with numbers in it; digits the system localised (ICU, Maps) are turned back to 0-9.
+ * See [Digits] for the non-Compose helpers and [hubLocale] for formatters.
+ */
 @Composable
-fun localDigits(text: String): String =
-    if (LocalConfiguration.current.locales[0]?.language == "ar") arabicDigits(text) else text
+fun localDigits(text: String): String = Digits.latinDigits(text)
 
-fun arabicDigits(text: String): String = buildString(text.length) {
-    for (c in text) append(if (c in '0'..'9') '٠' + (c - '0') else if (c == '.') '٫' else c)
-}
+/** The UI locale with Latin numbering, for NumberFormat / String.format / DateTimeFormatter. */
+@Composable
+fun hubLocale(): Locale = Digits.latnLocale(LocalConfiguration.current.locales[0] ?: Locale.getDefault())
 
 /** Press feedback from the prototype: shrink a little while the finger is down. */
 fun Modifier.hubClickable(role: Role = Role.Button, onClick: () -> Unit): Modifier = composed {

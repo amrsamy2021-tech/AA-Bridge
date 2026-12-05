@@ -29,7 +29,7 @@ fun prayerLabel(name: PrayerName): String = stringResource(
     },
 )
 
-/** "٥:٠٢ ص" / "5:02 AM". */
+/** "5:02 ص" / "5:02 AM". */
 @Composable
 fun prayerClock(t: ZonedDateTime): String {
     val hm = t.format(DateTimeFormatter.ofPattern("h:mm", Locale.US))
@@ -48,18 +48,18 @@ fun countdown(now: ZonedDateTime, at: ZonedDateTime): String {
 @Composable
 fun compassPointLabel(deg: Double): String = stringArrayResource(R.array.hub_compass_points)[Qibla.compassPoint(deg)]
 
-/** Time left in words under an hour ("٢٣ دقيقة"), else "h:mm". */
+/** Time left in words under an hour ("23 دقيقة"), else "h:mm". */
 @Composable
 fun countdownWords(now: ZonedDateTime, at: ZonedDateTime): String {
     val m = Duration.between(now, at).toMinutes().coerceAtLeast(0)
     return if (m < 60) stringResource(R.string.hub_minutes, localDigits(m.toString())) else countdown(now, at)
 }
 
-/** "١٣٦° جنوب شرق". */
+/** "136° جنوب شرق". */
 @Composable
 fun qiblaLine(deg: Double): String = localDigits("${deg.roundToInt()}°") + " " + compassPointLabel(deg)
 
-/** Distance to Makkah, rounded to 10 km: "مكة · ١٬٢٩٠ كم". */
+/** Distance to Makkah, rounded to 10 km: "مكة · 1,290 كم". */
 @Composable
 fun makkahLine(lat: Double, lon: Double): String {
     val km = (Qibla.distanceKm(lat, lon) / 10).roundToInt() * 10
