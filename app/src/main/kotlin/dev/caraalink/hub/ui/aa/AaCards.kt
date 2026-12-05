@@ -38,6 +38,7 @@ import dev.caraalink.R
 import dev.caraalink.hub.core.MediaCmd
 import dev.caraalink.hub.core.NavStep
 import dev.caraalink.hub.core.NowPlaying
+import dev.caraalink.hub.ui.theme.tightLine
 import dev.caraalink.hub.ui.theme.Hub
 import dev.caraalink.hub.ui.theme.HubDimens
 import dev.caraalink.hub.ui.theme.HubGlass
@@ -82,6 +83,7 @@ fun NavStepCard(step: NavStep, modifier: Modifier = Modifier, compact: Boolean =
             Column(Modifier.weight(1f)) {
                 step.distance?.let {
                     Text(localDigits(it), maxLines = 1, color = Color.White,
+                        modifier = Modifier.tightLine(if (compact) 33.dp else 44.dp),
                         style = Hub.type.number.copy(fontSize = if (compact) 30.sp else 40.sp, lineHeight = if (compact) 34.sp else 44.sp))
                 }
                 Text(

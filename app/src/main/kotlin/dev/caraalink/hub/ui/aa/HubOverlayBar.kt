@@ -32,6 +32,7 @@ import dev.caraalink.hub.core.HubServices
 import dev.caraalink.hub.core.PrayerTime
 import dev.caraalink.hub.ui.LocalHubSettings
 import dev.caraalink.hub.ui.rememberHubNow
+import dev.caraalink.hub.ui.theme.tightLine
 import dev.caraalink.hub.ui.theme.Hub
 import dev.caraalink.hub.ui.theme.HubIcon
 import dev.caraalink.hub.ui.theme.HubIcons
@@ -83,7 +84,8 @@ fun HubOverlayBarContent(
         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp),
             modifier = Modifier.testTag("aa_bar_speed")) {
             Text(localDigits(speedKmh.roundToInt().toString()),
-                style = Hub.type.number.copy(fontSize = 38.sp, lineHeight = 40.sp).numerals(hot = over))
+                style = Hub.type.number.copy(fontSize = 38.sp, lineHeight = 40.sp).numerals(hot = over),
+                modifier = Modifier.tightLine(42.dp))
             Text(stringResource(R.string.hub_aa_kmh), style = Hub.type.label.copy(fontSize = 14.sp),
                 color = c.label, modifier = Modifier.padding(bottom = 4.dp))
         }
@@ -91,6 +93,7 @@ fun HubOverlayBarContent(
         Text(
             now.format(DateTimeFormatter.ofPattern("h:mm", Locale.US)),
             style = Hub.type.number.copy(fontSize = 34.sp, lineHeight = 36.sp, fontWeight = FontWeight.ExtraLight).numerals(),
+            modifier = Modifier.tightLine(31.dp),
         )
         if (next != null) {
             Divider()

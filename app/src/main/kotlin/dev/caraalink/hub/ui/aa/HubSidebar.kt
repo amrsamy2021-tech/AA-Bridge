@@ -32,6 +32,7 @@ import dev.caraalink.hub.core.NowPlaying
 import dev.caraalink.hub.core.PrayerDay
 import dev.caraalink.hub.ui.LocalHubSettings
 import dev.caraalink.hub.ui.rememberHubNow
+import dev.caraalink.hub.ui.theme.tightLine
 import dev.caraalink.hub.ui.theme.Hub
 import dev.caraalink.hub.ui.theme.HubBackground
 import dev.caraalink.hub.ui.theme.HubGlass
@@ -84,7 +85,7 @@ fun HubSidebarContent(
                     Text(
                         now.format(DateTimeFormatter.ofPattern("h:mm", Locale.US)),
                         style = Hub.type.clock.copy(fontSize = 84.sp, lineHeight = 90.sp).numerals().glow(c.accent2.copy(alpha = 0.30f)),
-                        modifier = Modifier.testTag("aa_sidebar_clock"),
+                        modifier = Modifier.tightLine(76.dp).testTag("aa_sidebar_clock"),
                     )
                     val date = now.format(DateTimeFormatter.ofPattern("EEEE", locale)) + (today?.let { " " + hijriNoYear(it.hijri) } ?: "")
                     Text(localDigits(date), style = Hub.type.label.copy(fontSize = 16.sp), color = c.label,
