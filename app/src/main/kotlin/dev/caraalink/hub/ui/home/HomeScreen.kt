@@ -66,6 +66,7 @@ import dev.caraalink.hub.ui.theme.HubThemes
 import dev.caraalink.hub.ui.theme.LiveDot
 import dev.caraalink.hub.ui.theme.Pill
 import dev.caraalink.hub.ui.theme.SpeedGauge
+import dev.caraalink.hub.ui.theme.tightLine
 import dev.caraalink.hub.ui.theme.Tile
 import dev.caraalink.hub.ui.theme.glow
 import dev.caraalink.hub.ui.theme.hubClickable

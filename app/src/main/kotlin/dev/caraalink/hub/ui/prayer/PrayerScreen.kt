@@ -41,7 +41,7 @@ import dev.caraalink.hub.core.HubServices
 import dev.caraalink.hub.core.HubSettings
 import dev.caraalink.hub.core.PrayerTime
 import dev.caraalink.hub.ui.LocalHubSettings
-import dev.caraalink.hub.ui.home.tightLine
+import dev.caraalink.hub.ui.theme.tightLine
 import dev.caraalink.hub.ui.rememberHubNow
 import dev.caraalink.hub.ui.theme.BackButton
 import dev.caraalink.hub.ui.theme.Hub

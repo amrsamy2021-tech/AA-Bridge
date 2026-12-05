@@ -46,7 +46,7 @@ import dev.caraalink.hub.core.HubScreen
 import dev.caraalink.hub.core.HubServices
 import dev.caraalink.hub.core.MediaCmd
 import dev.caraalink.hub.core.NowPlaying
-import dev.caraalink.hub.ui.home.tightLine
+import dev.caraalink.hub.ui.theme.tightLine
 import dev.caraalink.hub.ui.prayer.countdownWords
 import dev.caraalink.hub.ui.prayer.prayerLabel
 import dev.caraalink.hub.ui.rememberHubNow
