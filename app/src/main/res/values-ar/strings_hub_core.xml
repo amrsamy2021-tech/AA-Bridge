@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="hub_gauge_unit">كم/س • GPS</string>
+    <string name="hub_gauge_unit">كم/س · GPS</string>
     <string name="hub_back">رجوع</string>
     <string name="hub_slow_down">هدّي السرعة • الحد %1$s</string>
 

@@ -19,10 +19,12 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
@@ -131,12 +133,14 @@ fun CarTurntable(frames: List<ImageBitmap>, animate: Boolean, modifier: Modifier
                     }
                 }
             }
-            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
             .drawWithContent {
+                // Own layer, so the fade masks only the car and the screen behind shows through.
+                drawIntoCanvas { it.saveLayer(Rect(Offset.Zero, size), Paint()) }
                 drawContent()
                 val fade = listOf(Color.Transparent, Color.Black, Color.Black, Color.Transparent)
                 drawRect(Brush.horizontalGradient(0f to fade[0], 0.16f to fade[1], 0.84f to fade[2], 1f to fade[3]), blendMode = BlendMode.DstIn)
                 drawRect(Brush.verticalGradient(0f to fade[0], 0.14f to fade[1], 0.82f to fade[2], 1f to fade[3]), blendMode = BlendMode.DstIn)
+                drawIntoCanvas { it.restore() }
             },
     ) {
         Image(frames[index], null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
