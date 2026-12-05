@@ -11,7 +11,7 @@ object Ws2Prefs {
     const val WELCOME_LOGO = "hub_welcome_logo"
     /** Speak the travel dua on Welcome. Default on. */
     const val DUA_VOICE = "hub_dua_voice"
-    /** "tts" (Android Arabic text-to-speech, default) or "file:<absolute path>" to a recording. */
+    /** "bundled" (the Saudia recording shipped in the app, default), "tts" (Android Arabic text-to-speech) or "file:<absolute path>". */
     const val DUA_SOURCE = "hub_dua_source"
     /** Absolute path of the Waiting screen photo; empty = theme background. */
     const val WAITING_PHOTO = "hub_waiting_photo"
@@ -22,26 +22,29 @@ object Ws2Prefs {
     const val DUA_TRIM_END = "hub_dua_trim_end"
 
     const val SOURCE_TTS = "tts"
+    const val SOURCE_BUNDLED = "bundled"
     private const val FILE_PREFIX = "file:"
 
     data class Values(
         val welcomeLogo: String = "",
         val duaVoice: Boolean = true,
-        val duaSource: String = SOURCE_TTS,
+        val duaSource: String = SOURCE_BUNDLED,
         val waitingPhoto: String = "",
         val welcomeCar: String = "",
         val duaTrimStartMs: Long = 0,
         /** 0 = play to the end. */
         val duaTrimEndMs: Long = 0,
     ) {
-        /** The recording to play, or null for text-to-speech. */
+        /** True when the recording shipped in the app should play. */
+        val duaBundled: Boolean get() = duaSource == SOURCE_BUNDLED
+        /** The user's recording to play, or null for the bundled one / text-to-speech. */
         val duaFile: String? get() = duaSource.takeIf { it.startsWith(FILE_PREFIX) }?.removePrefix(FILE_PREFIX)?.takeIf { it.isNotBlank() }
     }
 
     fun read(p: SharedPreferences): Values = Values(
         welcomeLogo = p.getString(WELCOME_LOGO, null).orEmpty(),
         duaVoice = p.getBoolean(DUA_VOICE, true),
-        duaSource = p.getString(DUA_SOURCE, null)?.takeIf { it.isNotBlank() } ?: SOURCE_TTS,
+        duaSource = p.getString(DUA_SOURCE, null)?.takeIf { it.isNotBlank() } ?: SOURCE_BUNDLED,
         waitingPhoto = p.getString(WAITING_PHOTO, null).orEmpty(),
         welcomeCar = p.getString(WELCOME_CAR, null).orEmpty(),
         duaTrimStartMs = ms(p, DUA_TRIM_START),

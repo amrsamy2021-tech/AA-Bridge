@@ -47,12 +47,16 @@ class AaCarPresentation(
 ) : Presentation(context, display) {
 
     private var surface: Surface? = null
+    /** The Hub's bar or sidebar around AA (WS3); null in the plain layout and with the Hub off. */
+    private var hubChrome: dev.caraalink.hub.ui.aa.ComposeHost? = null
     private val touchLogger = dev.caraalink.diagnostics.DiagnosticLogger(context, "aa-touch")
 
     @SuppressLint("ClickableViewAccessibility")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val root = FrameLayout(context).apply { setBackgroundColor(Color.BLACK) }
+        val hubSettings = dev.caraalink.hub.ui.aa.AaChrome.settings(context)
+        val layout = dev.caraalink.hub.ui.aa.AaLayouts.active(hubSettings)
         val area = FrameLayout(context)
         val texture = TextureView(context)
         // The handshake can take a while; say so until the first frame lands instead of showing black.
@@ -150,7 +154,10 @@ class AaCarPresentation(
             // exactly as the protocol doc describes.
             val contentWidth = (videoWidth - widthMargin).coerceAtLeast(1)
             val contentHeight = (videoHeight - heightMargin).coerceAtLeast(1)
-            val scale = if (dev.caraalink.settings.AppSettings.aaFillMode(context) == dev.caraalink.settings.AppSettings.AaFillMode.FILL) {
+            // Split always fits: AA was asked for exactly its part's shape, and FILL would crop under the sidebar.
+            val fill = layout != dev.caraalink.hub.core.HubSettings.AaLayout.SPLIT &&
+                dev.caraalink.settings.AppSettings.aaFillMode(context) == dev.caraalink.settings.AppSettings.AaFillMode.FILL
+            val scale = if (fill) {
                 maxOf(aw.toFloat() / contentWidth, ah.toFloat() / contentHeight)
             } else {
                 minOf(aw.toFloat() / contentWidth, ah.toFloat() / contentHeight)
@@ -164,10 +171,31 @@ class AaCarPresentation(
                 texture.post { texture.layoutParams = lp }
             }
         }
-        root.addView(area, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        // Plain layout (and Hub off): AA fills the screen as in v1.3.0. Otherwise the Hub's bar or sidebar joins it.
+        val metrics = context.resources.displayMetrics
+        hubChrome = dev.caraalink.hub.ui.aa.AaChrome.install(
+            root, area, layout, hubSettings, metrics.widthPixels, metrics.heightPixels,
+            onHome = { dev.caraalink.hub.ui.aa.AaHubHooks.onHome?.invoke() },
+        )
         root.addView(starting, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         dev.caraalink.diagnostics.PerfStats.attachHud(context, root)
         setContentView(root)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        hubChrome?.start()
+    }
+
+    override fun onStop() {
+        hubChrome?.stop()
+        super.onStop()
+    }
+
+    override fun onDetachedFromWindow() {
+        super.onDetachedFromWindow()
+        hubChrome?.destroy()
+        hubChrome = null
     }
 
     private fun dp(v: Int) = TypedValue.applyDimension(

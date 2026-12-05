@@ -5,6 +5,7 @@
 ### WS2 — Home, Welcome, Waiting, Prayer
 - Home laid out like the prototype: speed gauge with speed-alert chip, big clock, Gregorian and Hijri dates, next prayer with time left, trip strip (km, minutes, top speed, fuel cost), weather, qibla (next turn while navigating), dock of six tiles.
 - Welcome: logo circle with its intro animation (neutral steering-wheel mark unless you pick an image on the phone, `hub_welcome_logo`), good morning / good evening with your name, and the full travel dua (seven lines, shown one at a time) said through the phone's media audio (`hub_dua_voice`, `hub_dua_source`, optional trim `hub_dua_trim_start` / `hub_dua_trim_end` in ms). With a car clip picked on the phone (`hub_welcome_car`, an MP4) the logo moves up and your car turns on a turntable (forward loop); drag to turn it. Stays until you touch the screen, and goes to Home on its own once you drive faster than 10 km/h.
+- The Saudia travel-dua recording ships in the app and plays by default (`hub_dua_source` = `bundled`); text-to-speech or your own recording still override it.
 - Waiting: photo picked on the phone (`hub_waiting_photo`) or the theme background, big clock, dates, next prayer, now-playing mini player.
 - Prayer: today's five times (next one highlighted), adhan switch, qibla compass.
 - Live data: prayer times offline with the Adhan library (Egyptian authority method, checked against the official Cairo table), Hijri date with your day offset, qibla bearing, weather from Open-Meteo every 30 minutes (last forecast and its age shown when offline). Adhan plays at prayer time only when turned on, lowering other audio.
@@ -37,3 +38,10 @@
 - Video (parked only): YouTube's mobile site; locked while moving, paused at once if the car starts moving, never plays by itself.
 - Phone Settings → Car Hub: on/off, colours with live preview, name, speed limit, alert sound, AA layout, adhan, Hijri adjustment, fuel price, welcome logo, waiting photo, travel dua voice, notification access.
 - Phone Settings → Car Hub: travel dua defaults to the built-in Saudia recording; adhan voice per prayer (Refaat, Menshawy, beep or off) with a play button, Sharawi dua after the adhan, and own-file overrides under "Advanced".
+
+### WS3 — Android Auto integration
+- Bar over Android Auto (layout "full_bar", the default): speed, time, next prayer and a Home button; touches outside the bar go to Android Auto.
+- Split layout: Android Auto draws in the left 880/1280 of the screen, the Hub sidebar (clock and Hijri date, speed gauge, now playing, Home) fills the rest. Changing the layout reconnects Android Auto by itself.
+- Now playing from the phone's media apps and Google Maps' next turn, after the user allows notification access (one phone notification asks).
+- Hub Home button and car HOME keep the Android Auto session alive; the AA tile brings it straight back.
+- Home's next-turn card is the lit green turn card used on the AA screens.
