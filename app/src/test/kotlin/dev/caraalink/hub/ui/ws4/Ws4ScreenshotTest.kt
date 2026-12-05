@@ -79,7 +79,7 @@ abstract class Ws4ScreenshotBase(private val theme: Int, private val size: Strin
         Assume.assumeTrue(theme == 0)
         PreferenceManager.getDefaultSharedPreferences(ApplicationProvider.getApplicationContext())
             .edit().putString(SpeedoStyle.PREF, key).commit()
-        shotAfter(HubScreen.SPEEDO, "speedo_$key") { compose.onNodeWithTag("speed_gauge_$key").assertExists() }
+        shotAfter(HubScreen.SPEEDO, "speedo_$key") { compose.onNodeWithTag("speed_gauge_$key", useUnmergedTree = true).assertExists() }
     }
 
     @Test fun tappingTheGaugeCyclesStyles() {
@@ -93,7 +93,7 @@ abstract class Ws4ScreenshotBase(private val theme: Int, private val size: Strin
         }
         compose.onNodeWithTag("speedo_gauge").performClick()
         compose.waitForIdle()
-        compose.onNodeWithTag("speed_gauge_race").assertExists()
+        compose.onNodeWithTag("speed_gauge_race", useUnmergedTree = true).assertExists()
         org.junit.Assert.assertEquals("race", prefs.getString(SpeedoStyle.PREF, null))
         repeat(3) { compose.onNodeWithTag("speedo_gauge").performClick() }
         compose.waitForIdle()
