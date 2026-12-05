@@ -1,7 +1,6 @@
 package dev.caraalink.hub.ui.fuel
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -12,16 +11,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -34,14 +30,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.caraalink.R
 import dev.caraalink.hub.core.FuelFill
 import dev.caraalink.hub.core.HubNavigator
 import dev.caraalink.hub.core.HubServices
 import dev.caraalink.hub.ui.LocalHubClock
-import dev.caraalink.hub.ui.LocalHubSettings
 import dev.caraalink.hub.ui.theme.Hub
 import dev.caraalink.hub.ui.theme.HubChip
 import dev.caraalink.hub.ui.theme.HubDimens
@@ -56,7 +50,6 @@ import dev.caraalink.hub.ui.trips.ScreenHeader
 import dev.caraalink.hub.ui.trips.dayLabel
 import dev.caraalink.hub.ui.trips.grouped
 import dev.caraalink.hub.ui.trips.whole
-import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.TextStyle
@@ -70,6 +63,7 @@ fun FuelScreen(nav: HubNavigator) {
     val clock = LocalHubClock.current
     val locale = LocalConfiguration.current.locales[0] ?: Locale.getDefault()
     var adding by rememberSaveable { mutableStateOf(false) }
+    var editing by remember { mutableStateOf<FuelFill?>(null) }
     val months = FuelStats.monthlySpend(fills, YearMonth.now(clock), clock.zone)
     val c = Hub.colors
 
@@ -100,8 +94,9 @@ fun FuelScreen(nav: HubNavigator) {
                             Text(stringResource(R.string.hub_fuel_per100), style = Hub.type.body, color = c.label)
                         }
                     }
-                    HubGlass(Modifier.fillMaxWidth().height(170.dp)) {
-                        val last = FuelStats.lastFill(fills)
+                    val last = FuelStats.lastFill(fills)
+                    // Tapping the last fill opens it for editing.
+                    HubGlass(Modifier.fillMaxWidth().height(170.dp).testTag("fuel_last"), onClick = last?.let { { editing = it } }) {
                         Row(Modifier.fillMaxSize().padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                             HubChip(HubIcons.Fuel, HubThemes.TileFuel)
@@ -127,7 +122,8 @@ fun FuelScreen(nav: HubNavigator) {
                 }
             }
         }
-        if (adding) QuickAdd(onDone = { adding = false })
+        if (adding) RefuelFlow(onDone = { adding = false })
+        editing?.let { f -> RefuelFlow(onDone = { editing = null }, edit = f) }
     }
 }
 
@@ -183,78 +179,4 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.bar(color: Color?) 
     val brush = if (color != null) Brush.verticalGradient(listOf(color, color.copy(alpha = 0.35f)))
     else Brush.verticalGradient(listOf(Color(0xFF3A4048), Color(0xFF1E2228)))
     drawRoundRect(brush, Offset(left, 0f), Size(bw, size.height), CornerRadius(r))
-}
-
-/** The car-screen form: big steppers instead of a keyboard. Saves a fill dated now. */
-@Composable
-private fun QuickAdd(onDone: () -> Unit) {
-    val c = Hub.colors
-    val settings = LocalHubSettings.current
-    val clock = LocalHubClock.current
-    val scope = rememberCoroutineScope()
-    var liters by remember { mutableFloatStateOf(20f) }
-    var price by remember { mutableFloatStateOf(FuelStats.clampPrice(settings.fuelPriceEgpPerL)) }
-    var full by remember { mutableStateOf(true) }
-    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.66f)).testTag("fuel_quick_add"), contentAlignment = Alignment.Center) {
-        HubGlass(Modifier.width(840.dp)) {
-            Column(Modifier.padding(30.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    HubChip(HubIcons.Fuel, HubThemes.TileFuel)
-                    Text(stringResource(R.string.hub_fuel_add), style = Hub.type.title, color = c.textStrong)
-                }
-                Stepper(stringResource(R.string.hub_fuel_liters), whole(liters), "liters",
-                    listOf(-5f, -1f, 1f, 5f)) { liters = FuelStats.clampLiters(liters + it) }
-                Stepper(stringResource(R.string.hub_fuel_price_l), localDigits(String.format(Locale.US, "%.2f", price)), "price",
-                    listOf(-1f, -0.25f, 0.25f, 1f)) { price = FuelStats.clampPrice(price + it) }
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                    HubGlass(Modifier.size(HubDimens.MinTouch).testTag("fuel_full"), onClick = { full = !full },
-                        hot = if (full) c.accent1 else null, radius = HubDimens.CardRadiusSmall, contentAlignment = Alignment.Center) {
-                        if (full) Text("✓", style = Hub.type.heading, color = c.textStrong)
-                    }
-                    Text(stringResource(R.string.hub_fuel_full), style = Hub.type.heading, color = c.text, modifier = Modifier.weight(1f))
-                    BigValue(grouped(liters * price), stringResource(R.string.hub_egp_unit), size = 40)
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    HubGlass(Modifier.weight(1f).height(HubDimens.MinTouch + 8.dp).testTag("fuel_cancel"), onClick = onDone,
-                        radius = HubDimens.CardRadiusSmall, contentAlignment = Alignment.Center) {
-                        Text(stringResource(R.string.hub_cancel), style = Hub.type.heading, color = c.text)
-                    }
-                    HubPrimaryButton(
-                        onClick = {
-                            val now = clock.millis()
-                            scope.launch { HubServices.fuel.add(FuelFill(now, now, liters, liters * price, odometerKm = null, full = full)) }
-                            onDone()
-                        },
-                        color = HubThemes.TileFuel, sheen = false,
-                        modifier = Modifier.weight(1f).height(HubDimens.MinTouch + 8.dp).testTag("fuel_save"),
-                    ) {
-                        Text(stringResource(R.string.hub_save), style = Hub.type.heading, color = Color.White)
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun Stepper(label: String, value: String, tag: String, steps: List<Float>, onStep: (Float) -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(label, style = Hub.type.heading, color = Hub.colors.label, modifier = Modifier.width(190.dp))
-        steps.take(2).forEach { s -> StepButton(s, "${tag}_$s", onStep) }
-        Box(Modifier.weight(1f).testTag("${tag}_value"), contentAlignment = Alignment.Center) {
-            BigValue(value, null, size = 52)
-        }
-        steps.drop(2).forEach { s -> StepButton(s, "${tag}_$s", onStep) }
-    }
-}
-
-@Composable
-private fun StepButton(step: Float, tag: String, onStep: (Float) -> Unit) {
-    val text = (if (step > 0) "+" else "−") + localDigits(
-        if (step % 1f == 0f) Math.abs(step).toInt().toString() else String.format(Locale.US, "%.2f", Math.abs(step)),
-    )
-    HubGlass(Modifier.size(width = 92.dp, height = HubDimens.MinTouch).testTag(tag), onClick = { onStep(step) },
-        radius = HubDimens.CardRadiusSmall, contentAlignment = Alignment.Center) {
-        Text(text, style = Hub.type.heading, color = Hub.colors.textStrong, textAlign = TextAlign.Center)
-    }
 }

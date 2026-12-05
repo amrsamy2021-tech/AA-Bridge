@@ -40,6 +40,7 @@
 - Video (parked only): YouTube's mobile site; locked while moving, paused at once if the car starts moving, never plays by itself.
 - Phone Settings → Car Hub: on/off, colours with live preview, name, speed limit, alert sound, AA layout, adhan, Hijri adjustment, fuel price, welcome logo, waiting photo, travel dua voice, notification access.
 - Phone Settings → Car Hub: travel dua defaults to the built-in Saudia recording; adhan voice per prayer (Refaat, Menshawy, beep or off) with a play button, Sharawi dua after the adhan, and own-file overrides under "Advanced".
+- Fuel: "فوّلت دلوقتي" opens a refuel sheet: 92 or 95 with its price per liter, amount by money or liters (−/+ and quick chips, the other unit worked out live), "فوّلت فل", odometer from GPS, one tap "سجّل" and a 2 s confirmation. Tap the last fill to edit it. Phone Settings has the 92/95 prices and a fuel log to add or edit fills with the same sheet.
 
 ### WS3 — Android Auto integration
 - Bar over Android Auto (layout "full_bar", the default): speed, time, next prayer and a Home button; touches outside the bar go to Android Auto.

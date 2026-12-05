@@ -16,6 +16,12 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
 import dev.caraalink.hub.core.HubSettings
+import dev.caraalink.hub.ui.fuel.FuelGrade
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.flow.first
+import dev.caraalink.hub.ui.fuel.Refuel
+import dev.caraalink.hub.core.fakes.HubFakes
+import dev.caraalink.hub.core.HubServices
 import dev.caraalink.hub.ui.phone.HubPhoneKeys
 import dev.caraalink.hub.ui.phone.HubSettingsSection
 import dev.caraalink.hub.ui.phone.HubSettingsStore
@@ -54,7 +60,8 @@ class HubSettingsSectionTest {
         compose.onNodeWithTag("hubset_limit_plus").performScrollTo().performClick()
         compose.onNodeWithTag("hubset_aa_plain").performScrollTo().performClick()
         compose.onNodeWithTag("hubset_hijri_minus").performScrollTo().performClick()
-        compose.onNodeWithTag("hubset_fuel_plus").performScrollTo().performClick()
+        compose.onNodeWithTag("hubset_fuel_92_plus").performScrollTo().performClick()
+        compose.onNodeWithTag("hubset_fuel_95_minus").performScrollTo().performClick()
         compose.onNodeWithTag("hubset_dua_voice").performScrollTo().performClick()
         compose.waitForIdle()
 
@@ -63,7 +70,8 @@ class HubSettingsSectionTest {
         assertEquals(95, v.speedLimitKmh)
         assertEquals(HubSettings.AaLayout.PLAIN, v.aaLayout)
         assertEquals(-1, v.hijriOffsetDays)
-        assertEquals(17.5f, v.fuelPriceEgpPerL, 0f)
+        assertEquals(19.5f, v.fuelPriceEgpPerL, 0f)
+        assertEquals(20.75f, store.fuelPrice(FuelGrade.G95), 0f)
         assertFalse(store.duaVoice())
     }
 
@@ -98,6 +106,30 @@ class HubSettingsSectionTest {
         compose.onNodeWithTag("hubset_adhan_maghrib_off").performScrollTo()
         compose.waitForIdle()
         compose.onRoot().captureRoboImage("src/test/screenshots/ws4_phone_adhan.png")
+    }
+
+    @Test fun phoneFuelLogAddsAndEdits() {
+        val fakes = HubFakes.fixed()
+        HubServices.installFakes(fakes)
+        val before = runBlocking { HubServices.fuel.fills.first() }
+        compose.setContent {
+            Column(Modifier.background(Dash.Background).verticalScroll(rememberScrollState())) { HubSettingsSection(store, liveData = true) }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithTag("hubset_fuel_add").performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("fuel_grade_95").performClick()
+        compose.onNodeWithTag("fuel_chip_800").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("fuel_quick_add").captureRoboImage("src/test/screenshots/ws4_phone_refuel.png")
+        compose.onNodeWithTag("fuel_save").performClick()
+        compose.waitForIdle()
+        val after = runBlocking { HubServices.fuel.fills.first() }
+        assertEquals(before.size + 1, after.size)
+        val added = after.maxBy { it.atMs }
+        assertEquals(800f, added.priceEgp, 0f)
+        assertEquals(800f / 21f, added.liters, 1e-3f)
+        assertEquals(FuelGrade.G95, Refuel.gradeOf(prefs, added.id))
     }
 
     @Test fun phoneSettingsGolden() {

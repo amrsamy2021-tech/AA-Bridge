@@ -135,4 +135,26 @@
     <string name="hub_set_adhan_file_menshawy">Menshawy adhan</string>
     <string name="hub_set_adhan_file_dua">Sharawi dua</string>
     <string name="hub_set_adhan_builtin">Built in</string>
+    <string name="hub_refuel_new">New fill</string>
+    <string name="hub_refuel_edit">Edit fill</string>
+    <string name="hub_refuel_odo">Odometer %1$s km • logged automatically</string>
+    <string name="hub_refuel_odo_none">Odometer is logged from GPS</string>
+    <string name="hub_refuel_per_l">%1$s EGP/L</string>
+    <string name="hub_refuel_by_money">By money</string>
+    <string name="hub_refuel_by_liters">By liters</string>
+    <string name="hub_refuel_equals_l">= %1$s L</string>
+    <string name="hub_refuel_equals_egp">= %1$s EGP</string>
+    <string name="hub_refuel_egp_chip">%1$s EGP</string>
+    <string name="hub_refuel_l_chip">%1$s L</string>
+    <string name="hub_refuel_full">Full tank</string>
+    <string name="hub_refuel_save">Save</string>
+    <string name="hub_refuel_saved">Saved</string>
+    <string name="hub_refuel_saved_line">Petrol %1$s • %2$s L • %3$s EGP</string>
+    <string name="hub_refuel_saved_odo">Odometer %1$s km • worked out from GPS</string>
+    <string name="hub_set_fuel_price_grade">Price of %1$s (EGP per liter)</string>
+    <string name="hub_set_fuel_log">Fuel log</string>
+    <string name="hub_set_fuel_add">Add a fill</string>
+    <string name="hub_set_fuel_row">%1$s • petrol %2$s • %3$s L • %4$s EGP</string>
+    <string name="hub_set_fuel_row_full">full</string>
+    <string name="hub_set_fuel_edit">Edit</string>
 </resources>

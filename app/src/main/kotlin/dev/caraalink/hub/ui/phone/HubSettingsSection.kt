@@ -71,14 +71,27 @@ import dev.caraalink.hub.ui.theme.SpeedGauge
 import dev.caraalink.ui.theme.Dash
 import java.io.File
 import java.util.Locale
+import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import dev.caraalink.hub.core.FuelFill
+import dev.caraalink.hub.core.HubGraph
+import dev.caraalink.hub.core.HubServices
+import dev.caraalink.hub.ui.fuel.FuelGrade
+import dev.caraalink.hub.ui.fuel.Refuel
+import dev.caraalink.hub.ui.fuel.RefuelFlow
+import dev.caraalink.hub.ui.trips.dayLabel
+import java.time.LocalDate
+import java.time.ZoneId
 
 /**
  * Phone-side Hub settings, shown inside the app's Settings screen (one call in ui/SettingsScreen.kt).
  * Everything writes through [HubSettingsStore]; the car screen reads it the next time the Hub shows.
  * When the Hub is off, only the on/off switch is shown and the app behaves like v1.3.0.
+ * [liveData] shows the fuel log, which needs the Hub's data (installed on first use); tests leave it off.
  */
 @Composable
-fun HubSettingsSection(store: HubSettingsStore? = null) {
+fun HubSettingsSection(store: HubSettingsStore? = null, liveData: Boolean = store == null) {
     val context = LocalContext.current
     val s = store ?: remember { HubSettingsStore(PreferenceManager.getDefaultSharedPreferences(context)) }
     var v by remember { mutableStateOf(s.read()) }
@@ -127,11 +140,19 @@ fun HubSettingsSection(store: HubSettingsStore? = null) {
             }
         }
         Divider()
-        StepperRow(
-            stringResource(R.string.hub_set_fuel_price), String.format(Locale.US, "%.2f", v.fuelPriceEgpPerL), "hubset_fuel",
-            onMinus = { update { s.setFuelPrice(v.fuelPriceEgpPerL - 0.25f) } }, onPlus = { update { s.setFuelPrice(v.fuelPriceEgpPerL + 0.25f) } },
-        )
+        FuelGrade.entries.forEach { g ->
+            Divider()
+            var price by remember { mutableStateOf(s.fuelPrice(g)) }
+            StepperRow(
+                stringResource(R.string.hub_set_fuel_price_grade, g.key), String.format(Locale.US, "%.2f", price), "hubset_fuel_${g.key}",
+                onMinus = { update { s.setFuelPrice(g, price - 0.25f) }; price = s.fuelPrice(g) },
+                onPlus = { update { s.setFuelPrice(g, price + 0.25f) }; price = s.fuelPrice(g) },
+            )
+        }
     }
+
+    // Fuel log: add and edit fills from the phone, with the same sheet as the car.
+    if (liveData) FuelLog(v.theme)
 
     // Prayer and dua
     var duaVoice by remember { mutableStateOf(s.duaVoice()) }
@@ -417,6 +438,52 @@ private class SoundPreview(private val context: Context) {
 
     fun stop() {
         player?.release(); player = null; playing = null
+    }
+}
+
+/** Last fills with an edit button each, and "فوّلت دلوقتي"; both open [RefuelFlow] in a phone-sized dialog. */
+@Composable
+private fun FuelLog(theme: Int) {
+    val context = LocalContext.current
+    val ready = remember { HubServices.installed || runCatching { HubGraph.install(context) }.isSuccess }
+    if (!ready) return
+    val prefs = remember { PreferenceManager.getDefaultSharedPreferences(context) }
+    val fills by HubServices.fuel.fills.collectAsState(initial = emptyList())
+    var open by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf<FuelFill?>(null) }
+    val today = LocalDate.now()
+    val zone = ZoneId.systemDefault()
+
+    SectionTitle(stringResource(R.string.hub_set_fuel_log))
+    Group {
+        fills.sortedByDescending { it.atMs }.take(5).forEach { f ->
+            Row64 {
+                Column(Modifier.weight(1f)) {
+                    val grade = Refuel.gradeOf(prefs, f.id)?.key ?: "—"
+                    Text(
+                        stringResource(
+                            R.string.hub_set_fuel_row, dayLabel(f.atMs, today, zone), grade,
+                            String.format(Locale.US, "%.1f", f.liters), String.format(Locale.US, "%.0f", f.priceEgp),
+                        ) + if (f.full) " • " + stringResource(R.string.hub_set_fuel_row_full) else "",
+                        color = Dash.Text, fontSize = 15.sp,
+                    )
+                }
+                TextButton(onClick = { editing = f }, modifier = Modifier.testTag("hubset_fuel_edit_${f.id}")) {
+                    Text(stringResource(R.string.hub_set_fuel_edit), color = Dash.Teal, fontWeight = FontWeight.Bold)
+                }
+            }
+            Divider()
+        }
+        Row(Modifier.fillMaxWidth().padding(16.dp)) {
+            Chip(stringResource(R.string.hub_set_fuel_add), false, "hubset_fuel_add", Modifier.weight(1f)) { open = true }
+        }
+    }
+    if (open || editing != null) {
+        Dialog(onDismissRequest = { open = false; editing = null }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+            HubTheme(theme) {
+                RefuelFlow(onDone = { open = false; editing = null }, edit = editing, dense = true)
+            }
+        }
     }
 }
 

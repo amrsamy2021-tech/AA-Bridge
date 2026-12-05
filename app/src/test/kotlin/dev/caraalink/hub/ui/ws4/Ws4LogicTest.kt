@@ -2,7 +2,11 @@ package dev.caraalink.hub.ui.ws4
 
 import dev.caraalink.hub.core.FuelFill
 import dev.caraalink.hub.core.MaintItem
+import dev.caraalink.hub.core.Trip
+import dev.caraalink.hub.ui.fuel.FuelGrade
 import dev.caraalink.hub.ui.fuel.FuelStats
+import dev.caraalink.hub.ui.fuel.Refuel
+import dev.caraalink.hub.ui.fuel.RefuelDraft
 import dev.caraalink.hub.ui.maint.MaintStatus
 import dev.caraalink.hub.ui.speedo.ZeroToHundred
 import dev.caraalink.hub.ui.trips.LatLon
@@ -121,5 +125,54 @@ class Ws4LogicTest {
         assertEquals(8_000L, ZeroToHundred.better(9_000L, 8_000L))
         assertEquals(8_000L, ZeroToHundred.better(8_000L, 9_000L))
         assertEquals(9_000L, ZeroToHundred.better(null, 9_000L))
+    }
+
+    // --- Refuel sheet (PLAN 8 #11) ---
+
+    @Test fun refuelConvertsLiveBothWays() {
+        val d = RefuelDraft(FuelGrade.G92, 20f) // 500 EGP by default
+        assertEquals(500f, d.egp, 0f)
+        assertEquals(25f, d.liters, 1e-4f)
+        val byL = d.mode(false)
+        assertEquals(25f, byL.amount, 0f)
+        assertEquals(500f, byL.egp, 1e-3f)
+        assertEquals(500f, byL.mode(true).amount, 0f)
+    }
+
+    @Test fun refuelStepsAndClamps() {
+        val d = RefuelDraft(FuelGrade.G95, 21f, amount = 500f)
+        assertEquals(550f, d.step(true).amount, 0f)
+        assertEquals(450f, d.step(false).amount, 0f)
+        assertEquals(Refuel.MIN_EGP, d.copy(amount = 20f).step(false).amount, 0f)
+        val l = d.mode(false).copy(amount = 30f)
+        assertEquals(31f, l.step(true).amount, 0f)
+        assertEquals(Refuel.MAX_L, l.copy(amount = 80f).step(true).amount, 0f)
+    }
+
+    @Test fun refuelOnlyOffers92And95() {
+        assertEquals(listOf("92", "95"), FuelGrade.entries.map { it.key })
+        assertEquals(19.25f, FuelGrade.G92.defaultPrice, 0f)
+        assertEquals(21.00f, FuelGrade.G95.defaultPrice, 0f)
+        assertEquals("hub_fuel_price_92", FuelGrade.G92.priceKey)
+        assertEquals(listOf(200f, 300f, 500f, 800f), Refuel.EGP_CHIPS)
+    }
+
+    @Test fun refuelFillKeepsIdWhenEditing() {
+        val fresh = RefuelDraft(FuelGrade.G92, 20f, full = true).toFill(nowMs = 1_000L, odometer = 45_230f)
+        assertEquals(1_000L, fresh.id); assertEquals(1_000L, fresh.atMs)
+        assertEquals(45_230f, fresh.odometerKm!!, 0f); assertTrue(fresh.full)
+        val edited = RefuelDraft(FuelGrade.G92, 20f, amount = 300f, id = 7L, atMs = 500L, odometerKm = 44_000f).toFill(2_000L, 45_230f)
+        assertEquals(7L, edited.id); assertEquals(500L, edited.atMs)
+        assertEquals(44_000f, edited.odometerKm!!, 0f); assertEquals(15f, edited.liters, 1e-4f)
+    }
+
+    @Test fun odometerFromGpsTrips() {
+        val trip = { start: Long, km: Float -> Trip(start, start, start + 1, km, 0f, 0f, null, null, null, "") }
+        assertNull(Refuel.odometerKm(emptyList(), emptyList()))
+        // No reading yet: all GPS km.
+        assertEquals(30f, Refuel.odometerKm(emptyList(), listOf(trip(1L, 10f), trip(2L, 20f)))!!, 1e-3f)
+        // Reading at a fill: that reading plus trips after it.
+        val fill = FuelFill(5L, 5L, 20f, 400f, 1_000f, true)
+        assertEquals(1_020f, Refuel.odometerKm(listOf(fill), listOf(trip(1L, 10f), trip(6L, 20f)))!!, 1e-3f)
     }
 }
