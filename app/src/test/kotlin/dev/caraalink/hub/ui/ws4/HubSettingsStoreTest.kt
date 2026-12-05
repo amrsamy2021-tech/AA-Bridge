@@ -40,7 +40,7 @@ class HubSettingsStoreTest {
     @Test fun defaultsWhenNothingWritten() {
         assertEquals(HubSettings.Values(), store.read())
         assertTrue(store.duaVoice())
-        assertEquals(HubPhoneKeys.DUA_SOURCE_TTS, store.duaSource())
+        assertEquals(HubPhoneKeys.DUA_SOURCE_BUNDLED, store.duaSource())
         assertEquals("", store.welcomeLogo())
     }
 
@@ -91,11 +91,40 @@ class HubSettingsStoreTest {
         assertEquals("file:/data/x/hub/dua_audio", prefs.getString("hub_dua_source", null))
         assertEquals("/data/x/hub/dua_audio", store.duaFile())
         store.setDuaTts()
+        assertEquals("tts", prefs.getString("hub_dua_source", null))
+        assertNull(store.duaFile())
+        store.setDuaBundled()
+        assertEquals("bundled", prefs.getString("hub_dua_source", null))
         assertNull(store.duaFile())
 
         store.setWelcomeLogo("/p/logo"); assertEquals("/p/logo", prefs.getString("hub_welcome_logo", null))
         store.setWelcomeLogo(null); assertEquals("", store.welcomeLogo())
         store.setWaitingPhoto("/p/photo"); assertEquals("/p/photo", store.waitingPhoto())
+    }
+
+    @Test fun adhanPerPrayerKeys() {
+        assertEquals(HubPhoneKeys.ADHAN_MENSHAWY, store.adhanVoice("fajr"))
+        assertEquals(HubPhoneKeys.ADHAN_REFAAT, store.adhanVoice("dhuhr"))
+        assertEquals(HubPhoneKeys.ADHAN_REFAAT, store.adhanVoice("asr"))
+        assertEquals(HubPhoneKeys.ADHAN_MENSHAWY, store.adhanVoice("maghrib"))
+        assertEquals(HubPhoneKeys.ADHAN_REFAAT, store.adhanVoice("isha"))
+        assertTrue(store.adhanDuaAfter())
+        assertEquals("", store.adhanFile(HubPhoneKeys.ADHAN_FILE_REFAAT))
+
+        store.setAdhanVoice("asr", HubPhoneKeys.ADHAN_BEEP)
+        store.setAdhanVoice("fajr", HubPhoneKeys.ADHAN_OFF)
+        store.setAdhanDuaAfter(false)
+        store.setAdhanFile(HubPhoneKeys.ADHAN_FILE_MENSHAWY, "/data/x/files/hub/adhan_menshawy")
+        // Exact strings WS2 reads.
+        assertEquals("beep", prefs.getString("hub_adhan_asr", null))
+        assertEquals("off", prefs.getString("hub_adhan_fajr", null))
+        assertFalse(prefs.getBoolean("hub_adhan_dua_after", true))
+        assertEquals("/data/x/files/hub/adhan_menshawy", prefs.getString("hub_adhan_file_menshawy", null))
+        store.setAdhanFile(HubPhoneKeys.ADHAN_FILE_MENSHAWY, null)
+        assertEquals("", prefs.getString("hub_adhan_file_menshawy", null))
+
+        prefs.edit().putString("hub_adhan_isha", "garbage").commit()
+        assertEquals(HubPhoneKeys.ADHAN_REFAAT, store.adhanVoice("isha"))
     }
 
     @Test fun welcomeCarAndDuaTrim() {
