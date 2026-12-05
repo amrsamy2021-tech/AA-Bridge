@@ -118,7 +118,8 @@ private fun PrayerCard(p: PrayerTime, isNext: Boolean, now: ZonedDateTime, modif
 private fun AdhanCard(modifier: Modifier) {
     val c = Hub.colors
     val ctx = LocalContext.current
-    var on by remember { mutableStateOf(LocalHubSettings.current.adhanEnabled) }
+    val initial = LocalHubSettings.current.adhanEnabled
+    var on by remember { mutableStateOf(initial) }
     val state = stringResource(if (on) R.string.hub_on else R.string.hub_off)
     HubCard(
         modifier.testTag("adhan_toggle").semantics { stateDescription = state; contentDescription = state },
