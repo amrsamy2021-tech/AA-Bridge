@@ -190,7 +190,7 @@ fun AaChromePreview(
             }
             AaLayout.FULL_BAR -> {
                 aa()
-                HubOverlayBar(onHome, Modifier.align(AbsoluteAlignment.TopLeft).then(BarPadding))
+                HubOverlayBar(onHome, Modifier.align(AbsoluteAlignment.TopLeft).then(AaChrome.BarPadding))
             }
             AaLayout.PLAIN -> aa()
         }
