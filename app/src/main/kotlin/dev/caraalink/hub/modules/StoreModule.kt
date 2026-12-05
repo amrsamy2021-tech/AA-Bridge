@@ -2,12 +2,24 @@ package dev.caraalink.hub.modules
 
 import android.content.Context
 import dev.caraalink.hub.core.HubGraph
-import dev.caraalink.hub.core.fakes.HubFakes
+import dev.caraalink.hub.store.HubDatabase
+import dev.caraalink.hub.store.RoomFuelRepo
+import dev.caraalink.hub.store.RoomMaintRepo
+import dev.caraalink.hub.store.RoomParkingRepo
+import dev.caraalink.hub.store.RoomTripRepo
 
-/** Live trip, fuel, maintenance and parking storage (Room). Owned by WS1: replace the body. Until then: sample data. */
+/** Live trip, fuel, maintenance and parking storage: the Hub's Room database. One set per process. */
 object StoreModule {
-    @Suppress("UNUSED_PARAMETER") // the live module will use it
-    fun create(context: Context): HubGraph.Stores = HubFakes.shared.let {
-        HubGraph.Stores(trips = it.trips, fuel = it.fuel, maint = it.maint, parking = it.parking)
+    @Volatile private var instance: HubGraph.Stores? = null
+
+    fun create(context: Context): HubGraph.Stores = instance ?: synchronized(this) {
+        instance ?: HubDatabase.get(context).let { db ->
+            HubGraph.Stores(
+                trips = RoomTripRepo(db.trips()),
+                fuel = RoomFuelRepo(db.fuel()),
+                maint = RoomMaintRepo(db.maint()),
+                parking = RoomParkingRepo(db.parking()),
+            )
+        }.also { instance = it }
     }
 }
