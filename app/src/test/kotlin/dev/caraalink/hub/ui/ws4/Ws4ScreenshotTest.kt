@@ -18,6 +18,18 @@ import org.junit.Assume
 import androidx.preference.PreferenceManager
 import androidx.test.core.app.ApplicationProvider
 import dev.caraalink.hub.ui.speedo.SpeedoStyle
+import dev.caraalink.hub.ui.speedo.StyledSpeedGauge
+import dev.caraalink.hub.ui.speedo.GaugeNight
+import dev.caraalink.hub.ui.theme.Hub
+import dev.caraalink.hub.ui.theme.HubTheme
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -75,11 +87,22 @@ abstract class Ws4ScreenshotBase(private val theme: Int, private val size: Strin
     @Test fun speedoLux() = styledSpeedo("lux")
     @Test fun speedoHud() = styledSpeedo("hud")
 
+    /** The gauge alone at 72 km/h, limit 90 (the fakes drive at 0), like the review renders. */
     private fun styledSpeedo(key: String) {
         Assume.assumeTrue(theme == 0)
-        PreferenceManager.getDefaultSharedPreferences(ApplicationProvider.getApplicationContext())
-            .edit().putString(SpeedoStyle.PREF, key).commit()
-        shotAfter(HubScreen.SPEEDO, "speedo_$key") { compose.onNodeWithTag("speed_gauge_$key", useUnmergedTree = true).assertExists() }
+        compose.setContent {
+            HubTheme(theme) {
+                Box(Modifier.fillMaxSize().background(Hub.colors.background), contentAlignment = Alignment.Center) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(40.dp), verticalAlignment = Alignment.CenterVertically) {
+                        StyledSpeedGauge(SpeedoStyle.of(key), 72f, 90, 460.dp)
+                        StyledSpeedGauge(SpeedoStyle.of(key), 72f, 90, 300.dp, faceBrightness = GaugeNight.DEFAULT)
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithTag("speed_gauge_$key", useUnmergedTree = true).assertExists()
+        compose.onRoot().captureRoboImage("src/test/screenshots/ws4_speedo_${key}_${size}_t$theme.png")
     }
 
     @Test fun tappingTheGaugeCyclesStyles() {

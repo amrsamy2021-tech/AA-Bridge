@@ -233,8 +233,8 @@ private fun DrawScope.lux(kmh: Float, limit: Int, u: Float) {
     limitTick(limit, span, 380f, 430f, Color(0xFFFF3B3B), u)
     // Needle: white body, red outer 37 %, shadow first.
     val tail = polar(-40f, a, u, center)
-    val tip = polar(372f, a, u, center)
-    val redFrom = polar(372f * 0.63f, a, u, center)
+    val tip = polar(340f, a, u, center)
+    val redFrom = polar(340f * 0.63f, a, u, center)
     drawLine(Color.Black.copy(alpha = 0.45f), tail + Offset(4f * u, 6f * u), tip + Offset(4f * u, 6f * u), 12f * u, StrokeCap.Round)
     drawLine(Color(0xFFF4F4F4), tail, redFrom, 9f * u, StrokeCap.Round)
     drawLine(Color(0xFFE02424), redFrom, tip, 7f * u, StrokeCap.Round)
