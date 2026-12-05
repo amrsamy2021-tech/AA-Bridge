@@ -10,6 +10,12 @@
 - CI: screenshot tests (Roborazzi), lint, emulator device tests, debug APK on every PR, release APK on `v*` tags.
 - With the Hub turned off the app behaves exactly like AA Bridge v1.3.0.
 
+### WS1 — Drive engine and storage
+- Live speed from the phone's GPS at 1 Hz (fused provider on Android 12+, else GPS), with bad fixes dropped (accuracy over 30 m, jumps over 200 km/h).
+- Moving/parked detection that ignores red lights; speed-limit alert that beeps once and re-arms 5 km/h under the limit; 0–100 km/h timer with best time kept.
+- Trips recorded from link up or first movement to unplug or 10 minutes parked, with route, max/average speed and fuel cost; parking spot saved on unplug.
+- Hub database (Room): trips, fuel fills (L/100 km between full fills), maintenance items, parking.
+
 ### WS3 — Android Auto integration
 - Bar over Android Auto (layout "full_bar", the default): speed, time, next prayer and a Home button; touches outside the bar go to Android Auto.
 - Split layout: Android Auto draws in the left 880/1280 of the screen, the Hub sidebar (clock, speed, next turn, now playing, prayer, Home) fills the rest. Changing the layout reconnects Android Auto by itself.
