@@ -1,5 +1,41 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.preference.PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
+<androidx.preference.PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <!-- Car Hub (WS0). Keys must match hub/core/HubSettings.kt; WS4 adds the rest of the Hub settings. -->
+    <PreferenceCategory android:title="@string/pref_hub_category">
+        <SwitchPreferenceCompat
+            android:key="hub_enabled"
+            android:title="@string/pref_hub_enabled"
+            android:summary="@string/pref_hub_enabled_summary"
+            android:defaultValue="true" />
+        <SwitchPreferenceCompat
+            android:key="hub_start_on_connect"
+            android:dependency="hub_enabled"
+            android:title="@string/pref_hub_start_on_connect"
+            android:summary="@string/pref_hub_start_on_connect_summary"
+            android:defaultValue="true" />
+        <ListPreference
+            android:key="hub_theme"
+            android:dependency="hub_enabled"
+            android:title="@string/pref_hub_theme"
+            android:entries="@array/hub_theme_entries"
+            android:entryValues="@array/hub_theme_values"
+            android:defaultValue="0"
+            app:useSimpleSummaryProvider="true" />
+        <EditTextPreference
+            android:key="hub_owner_name"
+            android:dependency="hub_enabled"
+            android:title="@string/pref_hub_owner_name"
+            app:useSimpleSummaryProvider="true" />
+        <EditTextPreference
+            android:key="speed_limit_kmh"
+            android:dependency="hub_enabled"
+            android:title="@string/pref_speed_limit"
+            android:inputType="number"
+            android:defaultValue="90"
+            app:useSimpleSummaryProvider="true" />
+    </PreferenceCategory>
 
     <PreferenceCategory android:title="Video">
         <ListPreference

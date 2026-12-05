@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Long-press the app icon: open the car Hub on the phone. Release package; see build.gradle.kts applicationId. -->
+    <shortcut
+        android:shortcutId="hub_preview"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/hub_preview_label">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="io.github.amrsamy.aabridgeplus"
+            android:targetClass="dev.caraalink.hub.preview.HubPreviewActivity" />
+    </shortcut>
+</shortcuts>

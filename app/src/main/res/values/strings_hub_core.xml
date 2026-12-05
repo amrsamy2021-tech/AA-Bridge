@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Hub core strings (WS0). Each workstream adds its own strings_hub_<area>.xml next to this one. -->
+<resources>
+    <string name="hub_gauge_unit">km/h · GPS</string>
+    <string name="hub_back">Back</string>
+    <string name="hub_slow_down">Slow down · limit %1$s</string>
+    <string name="hub_coming_soon">This screen is coming in the next update.</string>
+
+    <string name="hub_tile_aa">Android Auto</string>
+    <string name="hub_tile_trips">Trips</string>
+    <string name="hub_tile_prayer">Prayer</string>
+    <string name="hub_tile_video">Video</string>
+    <string name="hub_tile_maint">Service</string>
+    <string name="hub_tile_fuel">Fuel</string>
+    <string name="hub_tile_speedo">Speed</string>
+
+    <string name="hub_prayer_fajr">Fajr</string>
+    <string name="hub_prayer_sunrise">Sunrise</string>
+    <string name="hub_prayer_dhuhr">Dhuhr</string>
+    <string name="hub_prayer_asr">Asr</string>
+    <string name="hub_prayer_maghrib">Maghrib</string>
+    <string name="hub_prayer_isha">Isha</string>
+
+    <string name="hub_title_welcome">Welcome</string>
+    <string name="hub_title_home">Home</string>
+    <string name="hub_title_speedo">Speedometer</string>
+    <string name="hub_title_prayer">Prayer times</string>
+    <string name="hub_title_trips">Trips</string>
+    <string name="hub_title_fuel">Fuel</string>
+    <string name="hub_title_maint">Service</string>
+    <string name="hub_title_video">Video</string>
+    <string name="hub_title_parked">Parked</string>
+    <string name="hub_title_waiting">Waiting for Android Auto</string>
+
+    <string name="hub_note_welcome">Greeting, today\'s date and the next prayer.</string>
+    <string name="hub_note_speedo">Big GPS speed, limit alert and trip numbers.</string>
+    <string name="hub_note_prayer">Today\'s five prayers, the next one and the Qibla.</string>
+    <string name="hub_note_trips">Every drive with distance, time and cost.</string>
+    <string name="hub_note_fuel">Fill-ups and litres per 100 km.</string>
+    <string name="hub_note_maint">Oil, filters, licence and insurance reminders.</string>
+    <string name="hub_note_video">Videos, only while the car is parked.</string>
+    <string name="hub_note_parked">Where you parked and for how long.</string>
+    <string name="hub_note_waiting">Open Android Auto on your phone, then Start head unit server.</string>
+    <string name="hub_trip_today">Today: %1$s km · %2$s min</string>
+
+    <string name="hub_preview_label">Hub preview</string>
+    <string name="hub_preview_fake">Sample data</string>
+    <string name="hub_preview_live">Live data</string>
+
+    <string name="pref_hub_category">Car Hub</string>
+    <string name="pref_hub_enabled">Show the Hub on the car screen</string>
+    <string name="pref_hub_enabled_summary">Off = the app works exactly like before (Android Auto only)</string>
+    <string name="pref_hub_start_on_connect">Start on the Hub</string>
+    <string name="pref_hub_start_on_connect_summary">Show the welcome screen when the phone connects, instead of opening Android Auto</string>
+    <string name="pref_hub_theme">Hub colours</string>
+    <string name="pref_hub_owner_name">Your name (for the greeting)</string>
+    <string name="pref_speed_limit">Speed limit alert (km/h)</string>
+    <string-array name="hub_theme_entries">
+        <item>Blue</item>
+        <item>Green</item>
+        <item>Purple</item>
+    </string-array>
+</resources>

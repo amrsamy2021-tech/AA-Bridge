@@ -1,3 +1,22 @@
+# AA Bridge+
+
+AA Bridge+ is a fork of [AA Bridge](https://github.com/alimorgaan/AA-Bridge) that adds a **car Hub**: home, speedometer, trips, fuel, maintenance and prayer screens drawn by the phone on the car's CarbitLink screen, next to Android Auto. It installs beside the original app (package `io.github.amrsamy.aabridgeplus`), so AA Bridge stays as the fallback.
+
+- Turn the Hub off in Settings → Car Hub and the app behaves exactly like AA Bridge v1.3.0.
+- On the phone, long-press the app icon → **Hub preview** to try the car screens without a car.
+- Downloads: [releases](https://github.com/amrsamy2021-tech/AA-Bridge/releases). Changes: [CHANGELOG.md](CHANGELOG.md).
+
+### Credits and license
+
+- [CarAALink](https://github.com/JObersi10/CarAALink) by JObersi10: the original CarbitLink protocol work and Android Auto receiver.
+- [AA Bridge](https://github.com/alimorgaan/AA-Bridge) by Ali Morgaan: wireless, QDLink, the app this fork builds on. Everything below this section is AA Bridge's own README.
+- [Cairo](https://fonts.google.com/specimen/Cairo) font, SIL Open Font License 1.1 (see [docs/third-party/Cairo-OFL.txt](docs/third-party/Cairo-OFL.txt)).
+- [Adhan](https://github.com/batoulapps/adhan-java) prayer times library, MIT.
+
+Like the projects it comes from, AA Bridge+ is licensed under the GNU GPL v3.0 (see [LICENSE](LICENSE)).
+
+---
+
 <p align="center">
   <a href="#download"><img src="docs/social-preview.jpg" alt="AA Bridge: Android Auto on CarbitLink and QDLink car screens. Reported working on Geely, Chery, Changan, BAIC and Livan." width="100%" /></a>
 </p>

@@ -1,0 +1,136 @@
+package dev.caraalink.hub.ui
+
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.Density
+import dev.caraalink.hub.core.HubBackStack
+import dev.caraalink.hub.core.HubNavigator
+import dev.caraalink.hub.core.HubScreen
+import dev.caraalink.hub.core.HubServices
+import dev.caraalink.hub.core.HubSettings
+import dev.caraalink.hub.ui.fuel.FuelScreen
+import dev.caraalink.hub.ui.home.HomeScreen
+import dev.caraalink.hub.ui.maint.MaintScreen
+import dev.caraalink.hub.ui.parked.ParkedScreen
+import dev.caraalink.hub.ui.prayer.PrayerScreen
+import dev.caraalink.hub.ui.speedo.SpeedoScreen
+import dev.caraalink.hub.ui.theme.Hub
+import dev.caraalink.hub.ui.theme.HubTheme
+import dev.caraalink.hub.ui.theme.OverLimitEdge
+import dev.caraalink.hub.ui.theme.hubCanvasScale
+import dev.caraalink.hub.ui.trips.TripsScreen
+import dev.caraalink.hub.ui.video.VideoScreen
+import dev.caraalink.hub.ui.waiting.WaitingScreen
+import dev.caraalink.hub.ui.welcome.WelcomeScreen
+import kotlinx.coroutines.delay
+import java.time.Clock
+import java.time.ZonedDateTime
+
+/** The clock every car screen shows. Tests and screenshots pass a fixed one. */
+val LocalHubClock = staticCompositionLocalOf<Clock> { Clock.systemDefaultZone() }
+
+/** False in screenshot tests: [rememberHubNow] then never ticks, so a frame never waits on a timer. */
+val LocalHubTicks = staticCompositionLocalOf { true }
+
+/** The current time from [LocalHubClock], refreshed on every whole second while [LocalHubTicks]. */
+@Composable
+fun rememberHubNow(): ZonedDateTime {
+    val clock = LocalHubClock.current
+    val ticks = LocalHubTicks.current
+    var now by remember(clock) { mutableStateOf(ZonedDateTime.now(clock)) }
+    if (ticks) {
+        LaunchedEffect(clock) {
+            while (true) {
+                delay(1_000 - clock.millis() % 1_000)
+                now = ZonedDateTime.now(clock)
+            }
+        }
+    }
+    return now
+}
+
+/** The user's Hub settings, read once per show of the Hub. */
+val LocalHubSettings = staticCompositionLocalOf { HubSettings.Values() }
+
+/**
+ * Everything the car sees while the Hub is up. Routes [nav]'s current screen to the screen entry point
+ * in each workstream's package; those files keep their signatures so this router never changes.
+ * Needs [HubServices] filled (HubGraph.install or installFakes) before it composes.
+ */
+@Composable
+fun HubRoot(
+    nav: HubBackStack,
+    settings: HubSettings.Values = HubSettings.Values(),
+    clock: Clock = Clock.systemDefaultZone(),
+    modifier: Modifier = Modifier,
+    ticking: Boolean = true,
+) {
+    val screen by nav.current.collectAsState()
+    val drive by HubServices.drive.state.collectAsState()
+    CompositionLocalProvider(
+        LocalHubClock provides clock, LocalHubSettings provides settings, LocalHubTicks provides ticking,
+    ) {
+        HubTheme(settings.theme) {
+            HubCanvas(modifier) {
+                Box(Modifier.fillMaxSize().background(Hub.colors.backgroundBrush).testTag("hub_root")) {
+                    AnimatedContent(
+                        targetState = screen,
+                        transitionSpec = { fadeIn() togetherWith fadeOut() },
+                        label = "hub-screen",
+                    ) { s -> HubScreenContent(s, nav) }
+                    val showEdge = screen != HubScreen.WELCOME && screen != HubScreen.PARKED
+                    OverLimitEdge(showEdge && drive.speedKmh > settings.speedLimitKmh, settings.speedLimitKmh)
+                }
+            }
+        }
+    }
+}
+
+/** One screen, by its entry point. Kept separate so tests can render a screen without the router. */
+@Composable
+fun HubScreenContent(screen: HubScreen, nav: HubNavigator) {
+    when (screen) {
+        HubScreen.WELCOME -> WelcomeScreen(nav)
+        HubScreen.HOME -> HomeScreen(nav)
+        HubScreen.SPEEDO -> SpeedoScreen(nav)
+        HubScreen.PRAYER -> PrayerScreen(nav)
+        HubScreen.TRIPS -> TripsScreen(nav)
+        HubScreen.FUEL -> FuelScreen(nav)
+        HubScreen.MAINT -> MaintScreen(nav)
+        HubScreen.VIDEO -> VideoScreen(nav)
+        HubScreen.PARKED -> ParkedScreen(nav)
+        HubScreen.WAITING -> WaitingScreen(nav)
+    }
+}
+
+/**
+ * Makes 1 dp equal one prototype pixel: the layout always sees at least 1280x720 dp, whatever the
+ * car's resolution (1024x600 becomes 1280x750, 1920x720 stays 1920x720). Font scale is pinned to 1.
+ */
+@Composable
+fun HubCanvas(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    BoxWithConstraints(modifier.fillMaxSize()) {
+        val scale = hubCanvasScale(constraints.maxWidth, constraints.maxHeight)
+        CompositionLocalProvider(LocalDensity provides Density(scale, 1f)) {
+            Box(Modifier.fillMaxSize()) { content() }
+        }
+    }
+}

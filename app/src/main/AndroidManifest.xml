@@ -59,7 +59,20 @@
             <meta-data
                 android:name="android.hardware.usb.action.USB_ACCESSORY_ATTACHED"
                 android:resource="@xml/accessory_filter" />
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
         </activity>
+
+        <!-- Car Hub on the phone: launcher shortcut "Hub preview". -->
+        <activity
+            android:name=".hub.preview.HubPreviewActivity"
+            android:label="@string/hub_preview_label"
+            android:screenOrientation="sensorLandscape"
+            android:theme="@style/Theme.CarAALink"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+            android:exported="true"
+            tools:ignore="DiscouragedApi,LockedOrientationActivity" />
 
         <activity
             android:name=".settings.SettingsActivity"
@@ -89,6 +102,17 @@
             android:exported="false"
             android:foregroundServiceType="connectedDevice|microphone|location" />
 
+
+        <!-- Media and Maps notifications for the Hub (WS3 implements it; the user grants access on the phone). -->
+        <service
+            android:name=".hub.media.HubNotificationListener"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
 
         <provider
             android:name="androidx.core.content.FileProvider"
