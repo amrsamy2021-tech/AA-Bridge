@@ -6,7 +6,10 @@ import android.net.Uri
 import androidx.preference.PreferenceManager
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.caraalink.hub.core.FuelFill
 import dev.caraalink.hub.core.HubSettings
+import dev.caraalink.hub.ui.fuel.FuelGrade
+import dev.caraalink.hub.ui.fuel.Refuel
 import dev.caraalink.hub.core.ParkingSpot
 import dev.caraalink.hub.ui.parked.ParkedNotifier
 import dev.caraalink.hub.ui.phone.HubPhoneKeys
@@ -100,6 +103,27 @@ class HubSettingsStoreTest {
         store.setWelcomeLogo("/p/logo"); assertEquals("/p/logo", prefs.getString("hub_welcome_logo", null))
         store.setWelcomeLogo(null); assertEquals("", store.welcomeLogo())
         store.setWaitingPhoto("/p/photo"); assertEquals("/p/photo", store.waitingPhoto())
+    }
+
+    @Test fun fuelGradePricesAndGradePerFill() {
+        assertEquals(19.25f, store.fuelPrice(FuelGrade.G92), 0f)
+        assertEquals(21.00f, store.fuelPrice(FuelGrade.G95), 0f)
+        store.setFuelPrice(FuelGrade.G95, 22.1f)
+        assertEquals("22.00", prefs.getString("hub_fuel_price_95", null)) // 0.25 steps
+        store.setFuelPrice(FuelGrade.G92, 19.5f)
+        // 92 is the default grade, so its price also feeds trip cost.
+        assertEquals(19.5f, store.read().fuelPriceEgpPerL, 0f)
+
+        Refuel.remember(prefs, 42L, FuelGrade.G95)
+        assertEquals(FuelGrade.G95, Refuel.gradeOf(prefs, 42L))
+        assertEquals(FuelGrade.G95, Refuel.lastGrade(prefs))
+        assertEquals(22f, store.read().fuelPriceEgpPerL, 0f)
+        val d = Refuel.newDraft(prefs)
+        assertEquals(FuelGrade.G95, d.grade); assertEquals(22f, d.pricePerL, 0f); assertEquals(500f, d.amount, 0f)
+
+        val e = Refuel.editDraft(prefs, FuelFill(42L, 42L, 20f, 440f, 1000f, true))
+        assertEquals(22f, e.pricePerL, 1e-4f); assertEquals(440f, e.amount, 0f); assertEquals(42L, e.id)
+        assertTrue(e.full)
     }
 
     @Test fun adhanPerPrayerKeys() {

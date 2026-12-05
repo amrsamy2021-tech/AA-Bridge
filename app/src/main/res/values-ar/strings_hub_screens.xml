@@ -126,4 +126,26 @@
     <string name="hub_set_adhan_file_menshawy">أذان المنشاوي</string>
     <string name="hub_set_adhan_file_dua">دعاء الشعراوي</string>
     <string name="hub_set_adhan_builtin">المدمج في التطبيق</string>
+    <string name="hub_refuel_new">تفويلة جديدة</string>
+    <string name="hub_refuel_edit">تعديل التفويلة</string>
+    <string name="hub_refuel_odo">العداد %1$s كم • بيتسجل لوحده</string>
+    <string name="hub_refuel_odo_none">العداد بيتسجل لوحده من الـ GPS</string>
+    <string name="hub_refuel_per_l">%1$s ج/لتر</string>
+    <string name="hub_refuel_by_money">بالفلوس</string>
+    <string name="hub_refuel_by_liters">باللتر</string>
+    <string name="hub_refuel_equals_l">= %1$s لتر</string>
+    <string name="hub_refuel_equals_egp">= %1$s ج</string>
+    <string name="hub_refuel_egp_chip">%1$s ج</string>
+    <string name="hub_refuel_l_chip">%1$s لتر</string>
+    <string name="hub_refuel_full">فوّلت فل</string>
+    <string name="hub_refuel_save">سجّل</string>
+    <string name="hub_refuel_saved">اتسجلت</string>
+    <string name="hub_refuel_saved_line">بنزين %1$s • %2$s لتر • %3$s ج</string>
+    <string name="hub_refuel_saved_odo">العداد %1$s كم • اتحسب لوحده من الـ GPS</string>
+    <string name="hub_set_fuel_price_grade">سعر بنزين %1$s (جنيه للتر)</string>
+    <string name="hub_set_fuel_log">سجل البنزين</string>
+    <string name="hub_set_fuel_add">فوّلت دلوقتي</string>
+    <string name="hub_set_fuel_row">%1$s • بنزين %2$s • %3$s لتر • %4$s ج</string>
+    <string name="hub_set_fuel_row_full">فل</string>
+    <string name="hub_set_fuel_edit">عدّل</string>
 </resources>

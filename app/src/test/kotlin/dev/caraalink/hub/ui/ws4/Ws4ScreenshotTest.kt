@@ -5,6 +5,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import com.github.takahirom.roborazzi.captureRoboImage
 import dev.caraalink.hub.core.HubBackStack
 import dev.caraalink.hub.core.HubScreen
@@ -13,6 +14,7 @@ import dev.caraalink.hub.core.HubSettings
 import dev.caraalink.hub.core.fakes.HubFakes
 import dev.caraalink.hub.ui.HubRoot
 import dev.caraalink.hub.ui.video.LocalVideoPlayerHost
+import org.junit.Assume
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -43,6 +45,37 @@ abstract class Ws4ScreenshotBase(private val theme: Int, private val size: Strin
         }
         compose.waitForIdle()
         compose.onNodeWithTag(tag).assertExists()
+        compose.onRoot().captureRoboImage("src/test/screenshots/ws4_${name}_${size}_t$theme.png")
+    }
+
+    /** Refuel sheet (PLAN 8 #11) and its 2 s confirmation, theme 0 only. */
+    @Test fun fuelAddSheet() {
+        Assume.assumeTrue(theme == 0)
+        shotAfter(HubScreen.FUEL, "fuel_add") { compose.onNodeWithTag("fuel_add").performClick() }
+    }
+
+    @Test fun fuelSaved() {
+        Assume.assumeTrue(theme == 0)
+        shotAfter(HubScreen.FUEL, "fuel_saved") {
+            compose.onNodeWithTag("fuel_add").performClick()
+            compose.waitForIdle()
+            compose.mainClock.autoAdvance = false
+            compose.onNodeWithTag("fuel_full").performClick()
+            compose.onNodeWithTag("fuel_save").performClick()
+            compose.mainClock.advanceTimeBy(300)
+            compose.onNodeWithTag("fuel_saved").assertExists()
+        }
+    }
+
+    private fun shotAfter(screen: HubScreen, name: String, act: () -> Unit) {
+        compose.setContent {
+            CompositionLocalProvider(LocalVideoPlayerHost provides FakePlayerHost()) {
+                HubRoot(HubBackStack(start = screen), settings = HubSettings.Values(theme = theme), clock = fakes.clock, ticking = false)
+            }
+        }
+        compose.waitForIdle()
+        act()
+        if (compose.mainClock.autoAdvance) compose.waitForIdle()
         compose.onRoot().captureRoboImage("src/test/screenshots/ws4_${name}_${size}_t$theme.png")
     }
 
