@@ -52,7 +52,8 @@ fun SpeedoScreen(nav: HubNavigator) {
     val prefs = remember(context) { PreferenceManager.getDefaultSharedPreferences(context) }
     val drive by HubServices.drive.state.collectAsState()
     val clock = LocalHubClock.current
-    var limit by remember { mutableIntStateOf(LocalHubSettings.current.speedLimitKmh) }
+    val startLimit = LocalHubSettings.current.speedLimitKmh
+    var limit by remember { mutableIntStateOf(startLimit) }
     var best by remember { mutableStateOf(prefs.getLong(HubPhoneKeys.BEST_0_100_MS, 0L).takeIf { it > 0 }) }
     val timer = remember { ZeroToHundred() }
     var running by remember { mutableStateOf(false) }
