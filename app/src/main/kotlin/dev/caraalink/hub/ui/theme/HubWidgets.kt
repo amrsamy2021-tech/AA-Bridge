@@ -1,6 +1,29 @@
 package dev.caraalink.hub.ui.theme
 
 import androidx.compose.foundation.Canvas
+import android.graphics.BlurMaskFilter
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
+import dev.caraalink.hub.ui.LocalHubTicks
+import kotlin.math.cos
+import kotlin.math.sin
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -65,64 +88,174 @@ fun Modifier.hubClickable(role: Role = Role.Button, onClick: () -> Unit): Modifi
         .clickable(interactionSource = source, indication = null, role = role, onClick = onClick)
 }
 
-/** The prototype's glass card: 5% white, hairline border, 22 radius. Clickable when [onClick] is set. */
+/** Older name for [HubGlass]; [background] becomes the active ("hot") colour. Prefer HubGlass. */
 @Composable
 fun HubCard(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
     background: Color? = null,
-    borderColor: Color? = null,
+    @Suppress("UNUSED_PARAMETER") borderColor: Color? = null,
     contentAlignment: Alignment = Alignment.TopStart,
     content: @Composable BoxScope.() -> Unit,
-) {
-    val c = Hub.colors
-    val shape = RoundedCornerShape(HubDimens.CardRadius)
-    var m = modifier.clip(shape).background(background ?: c.card).border(1.dp, borderColor ?: c.cardBorder, shape)
-    if (onClick != null) m = m.hubClickable(onClick = onClick)
-    Box(m, contentAlignment = contentAlignment, content = content)
+) = HubGlass(modifier, onClick, hot = background, contentAlignment = contentAlignment, content = content)
+
+/** The gauge's startup sweep runs once per link-up (PLAN §9); the session resets it when the phone connects. */
+object GaugeIntro {
+    @Volatile var played: Boolean = false
+    fun reset() { played = false }
 }
 
+private const val GAUGE_START = 135f
+private const val GAUGE_SPAN = 270f
+
 /**
- * 270-degree speed arc from the prototype: theme gradient up to 160 km/h, all red once over [limitKmh].
- * [size] is the square it draws in; the number and unit scale with it.
+ * The instrument speed gauge (PLAN §9): dark dial with a gradient bezel, 33 ticks every 5 km/h over 270°
+ * (majors every 20 with labels), ticks up to the current speed lit in accent two (red over the limit), a
+ * glowing a1→a2 value arc with a white tip, and a red limit tick outside the ring. [intro] = do the startup
+ * sweep 0 → 160 → current (1.8 s, ease-out) the first time after link-up.
  */
+@OptIn(ExperimentalTextApi::class)
 @Composable
-fun SpeedGauge(speedKmh: Float, limitKmh: Int, size: Dp, modifier: Modifier = Modifier, maxKmh: Float = 160f) {
+fun SpeedGauge(
+    speedKmh: Float, limitKmh: Int, size: Dp, modifier: Modifier = Modifier, maxKmh: Float = 160f, intro: Boolean = false,
+) {
     val c = Hub.colors
     val over = speedKmh > limitKmh
-    val fraction = (speedKmh / maxKmh).coerceIn(0f, 1f)
+    val animate = intro && LocalHubTicks.current && !rememberReducedMotion() && !GaugeIntro.played
+    val sweep = remember { Animatable(0f) }
+    var sweeping by remember { mutableStateOf(animate) }
+    if (animate) {
+        LaunchedEffect(Unit) {
+            GaugeIntro.played = true
+            sweep.animateTo(maxKmh, tween(900, easing = { t -> 1f - (1f - t) * (1f - t) * (1f - t) }))
+            sweep.animateTo(speedKmh, tween(900, easing = { t -> 1f - (1f - t) * (1f - t) * (1f - t) }))
+            sweeping = false
+        }
+    }
+    val shown = if (sweeping) sweep.value else speedKmh
+    val fraction = (shown / maxKmh).coerceIn(0f, 1f)
+    val measurer = rememberTextMeasurer()
+    val labelStyle = Hub.type.caption.copy(fontSize = (size.value * 0.042f).sp, color = c.label, fontFeatureSettings = "tnum")
+    val labels = (0..maxKmh.toInt() step 20).map { localDigits(it.toString()) }
     Box(modifier.size(size).testTag("speed_gauge"), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
-            val stroke = this.size.minDimension * 0.07f
-            val inset = stroke / 2 + this.size.minDimension * 0.09f
-            val arcSize = Size(this.size.width - 2 * inset, this.size.height - 2 * inset)
-            val topLeft = Offset(inset, inset)
-            drawArc(c.track, 135f, 270f, false, topLeft, arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
-            if (speedKmh > 0.5f) {
-                val brush = if (over) Brush.linearGradient(listOf(c.hot, c.hot))
-                else Brush.sweepGradient(0f to c.accent1, 0.52f to c.accent2, 0.75f to c.hot, center = center)
-                // The sweep gradient starts at 3 o'clock; turn it so its start sits at the arc's start.
-                rotate(135f) {
-                    drawArc(brush, 0f, 270f * fraction, false, topLeft, arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
+            val r = this.size.minDimension / 2
+            val ctr = center
+            // Dial and bezel.
+            drawCircle(Brush.radialGradient(0f to Color(0xFF16222E), 0.6f to Color(0xFF070B10), 1f to Color(0xFF030508), ctr, r), r * 0.98f, ctr)
+            drawCircle(
+                Brush.sweepGradient(listOf(Color.White.copy(alpha = 0.22f), Color.White.copy(alpha = 0.04f), Color.White.copy(alpha = 0.16f), Color.White.copy(alpha = 0.03f), Color.White.copy(alpha = 0.22f)), ctr),
+                r * 0.98f, ctr, style = Stroke(r * 0.012f),
+            )
+            // Inner disc.
+            drawCircle(Color.White.copy(alpha = 0.06f), r * 0.6f, ctr, style = Stroke(1.dp.toPx()))
+            // Ticks.
+            val lit = if (over) c.hot else c.accent2
+            for (i in 0..32) {
+                val v = i * 5f
+                val ang = Math.toRadians((GAUGE_START + GAUGE_SPAN * v / maxKmh).toDouble())
+                val major = i % 4 == 0
+                val r1 = r * 0.84f
+                val r2 = r * (if (major) 0.74f else 0.78f)
+                val on = v <= shown + 0.01f && shown > 0.5f
+                val col = if (on) lit else Color.White.copy(alpha = if (major) 0.45f else 0.2f)
+                drawLine(
+                    col, Offset(ctr.x + r1 * cos(ang).toFloat(), ctr.y + r1 * sin(ang).toFloat()),
+                    Offset(ctr.x + r2 * cos(ang).toFloat(), ctr.y + r2 * sin(ang).toFloat()),
+                    if (major) r * 0.018f else r * 0.011f, StrokeCap.Round,
+                )
+                if (major) {
+                    val lr = r * 0.64f
+                    val t = measurer.measure(labels[i / 4], labelStyle)
+                    drawText(t, topLeft = Offset(ctr.x + lr * cos(ang).toFloat() - t.size.width / 2f, ctr.y + lr * sin(ang).toFloat() - t.size.height / 2f))
                 }
+            }
+            // Limit tick outside the ring.
+            val la = Math.toRadians((GAUGE_START + GAUGE_SPAN * (limitKmh / maxKmh).coerceIn(0f, 1f)).toDouble())
+            drawLine(c.hot, Offset(ctr.x + r * 0.88f * cos(la).toFloat(), ctr.y + r * 0.88f * sin(la).toFloat()),
+                Offset(ctr.x + r * 0.97f * cos(la).toFloat(), ctr.y + r * 0.97f * sin(la).toFloat()), r * 0.022f, StrokeCap.Round)
+            // Value arc: blurred copy under a crisp arc, then the tip.
+            if (fraction > 0.003f) {
+                val ar = r * 0.93f
+                val tl = Offset(ctr.x - ar, ctr.y - ar)
+                val sz = Size(ar * 2, ar * 2)
+                val brush = if (over) Brush.sweepGradient(listOf(c.hot, c.hot), ctr)
+                else Brush.sweepGradient(0f to c.accent1, 0.75f to c.accent2, 1f to c.accent1, center = ctr)
+                drawIntoCanvas { canvas ->
+                    val p = Paint().asFrameworkPaint().apply {
+                        isAntiAlias = true; style = android.graphics.Paint.Style.STROKE; strokeWidth = r * 0.06f
+                        strokeCap = android.graphics.Paint.Cap.ROUND
+                        color = (if (over) c.hot else c.accent2).copy(alpha = 0.9f).toArgb()
+                        maskFilter = BlurMaskFilter(7.dp.toPx(), BlurMaskFilter.Blur.NORMAL)
+                    }
+                    canvas.nativeCanvas.drawArc(tl.x, tl.y, tl.x + sz.width, tl.y + sz.height, GAUGE_START, GAUGE_SPAN * fraction, false, p)
+                }
+                rotate(GAUGE_START, ctr) {
+                    drawArc(brush, 0f, GAUGE_SPAN * fraction, false, tl, sz, style = Stroke(4.dp.toPx(), cap = StrokeCap.Round))
+                }
+                val ta = Math.toRadians((GAUGE_START + GAUGE_SPAN * fraction).toDouble())
+                val tip = Offset(ctr.x + ar * cos(ta).toFloat(), ctr.y + ar * sin(ta).toFloat())
+                drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha = 0.7f), Color.Transparent), tip, r * 0.07f), r * 0.07f, tip)
+                drawCircle(Color.White, r * 0.028f, tip)
             }
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
-                localDigits(speedKmh.roundToInt().toString()),
-                style = Hub.type.display.copy(fontSize = (size.value * 0.27f).sp),
-                color = if (over) c.hot else c.textStrong,
+                localDigits(shown.roundToInt().toString()),
+                style = Hub.type.number.copy(fontSize = (size.value * 0.27f).sp).numerals(hot = over),
             )
             Text(
                 stringResource(R.string.hub_gauge_unit),
-                style = Hub.type.caption.copy(fontSize = (size.value * 0.06f).coerceAtLeast(12f).sp),
-                color = c.muted,
+                style = Hub.type.label.copy(fontSize = (size.value * 0.05f).coerceAtLeast(12f).sp),
+                color = c.label,
             )
         }
     }
 }
 
-/** Rounded capsule used for the next-prayer line and small status chips. */
+/**
+ * Compass on the gauge's dial (PLAN §9): 72 ticks, N on top, gold needle with glow, Kaaba marker on the rim
+ * at [bearingDeg] (degrees from true north).
+ */
+@OptIn(ExperimentalTextApi::class)
+@Composable
+fun CompassDial(bearingDeg: Double, size: Dp, modifier: Modifier = Modifier) {
+    val c = Hub.colors
+    val measurer = rememberTextMeasurer()
+    val nStyle = Hub.type.label.copy(fontSize = (size.value * 0.09f).sp, color = c.label)
+    val kaaba = rememberVectorPainter(HubIcons.Kaaba)
+    Canvas(modifier.size(size).testTag("compass_dial")) {
+        val r = this.size.minDimension / 2
+        val ctr = center
+        drawCircle(Brush.radialGradient(0f to Color(0xFF16222E), 0.6f to Color(0xFF070B10), 1f to Color(0xFF030508), ctr, r), r * 0.98f, ctr)
+        drawCircle(Brush.sweepGradient(listOf(Color.White.copy(alpha = 0.22f), Color.White.copy(alpha = 0.04f), Color.White.copy(alpha = 0.22f)), ctr), r * 0.98f, ctr, style = Stroke(r * 0.015f))
+        for (i in 0 until 72) {
+            val ang = Math.toRadians(i * 5.0 - 90)
+            val major = i % 18 == 0
+            val r1 = r * 0.9f
+            val r2 = r * (if (major) 0.78f else if (i % 2 == 0) 0.83f else 0.86f)
+            drawLine(Color.White.copy(alpha = if (major) 0.5f else 0.18f),
+                Offset(ctr.x + r1 * cos(ang).toFloat(), ctr.y + r1 * sin(ang).toFloat()),
+                Offset(ctr.x + r2 * cos(ang).toFloat(), ctr.y + r2 * sin(ang).toFloat()), r * 0.014f, StrokeCap.Round)
+        }
+        val t = measurer.measure("N", nStyle)
+        drawText(t, topLeft = Offset(ctr.x - t.size.width / 2f, ctr.y - r * 0.68f - t.size.height / 2f))
+        rotate(bearingDeg.toFloat(), ctr) {
+            val tip = Offset(ctr.x, ctr.y - r * 0.66f)
+            softShadow(Color(0xFFE08A1E).copy(alpha = 0.6f), r * 0.03f, r * 0.08f, rectSize = Size(r * 0.05f, r * 0.66f), topLeft = Offset(ctr.x - r * 0.025f, tip.y))
+            drawLine(Brush.linearGradient(listOf(Color(0xFFFFD98A), Color(0xFFE08A1E)), tip, ctr), tip, ctr, r * 0.045f, StrokeCap.Round)
+            drawLine(Color.White.copy(alpha = 0.25f), ctr, Offset(ctr.x, ctr.y + r * 0.3f), r * 0.03f, StrokeCap.Round)
+            // Kaaba marker on the rim.
+            val k = r * 0.16f
+            translate(ctr.x - k / 2, ctr.y - r * 0.97f) {
+                with(kaaba) { draw(Size(k, k), colorFilter = ColorFilter.tint(Color(0xFFFFD98A))) }
+            }
+        }
+        drawCircle(Color(0xFFFFD98A), r * 0.05f, ctr)
+    }
+}
+
+/** Glass capsule for the next-prayer line and status chips: dark glass with an [accent] ring and glow. */
 @Composable
 fun Pill(
     modifier: Modifier = Modifier,
@@ -130,17 +263,48 @@ fun Pill(
     onClick: (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
-    val shape = RoundedCornerShape(40.dp)
-    var m = modifier.clip(shape).background(accent.copy(alpha = 0.13f)).border(1.dp, accent.copy(alpha = 0.33f), shape)
+    var m = modifier.drawWithContent {
+        val r = size.height / 2
+        softShadow(accent.copy(alpha = 0.35f), r, blur = 16.dp.toPx())
+        drawRoundRect(Color(0xFF071017).copy(alpha = 0.8f), cornerRadius = CornerRadius(r))
+        drawRoundRect(Brush.verticalGradient(listOf(accent.copy(alpha = 0.16f), accent.copy(alpha = 0.04f))), cornerRadius = CornerRadius(r))
+        drawRoundRect(accent.copy(alpha = 0.5f), cornerRadius = CornerRadius(r), style = Stroke(1.dp.toPx()))
+        drawContent()
+    }
     if (onClick != null) m = m.hubClickable(onClick = onClick)
     Row(
-        m.defaultMinSize(minHeight = 48.dp).padding(horizontal = 24.dp, vertical = 8.dp),
+        m.defaultMinSize(minHeight = 48.dp).padding(horizontal = 26.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) { content() }
 }
 
-/** A Home dock tile: coloured icon square over a label, optional small badge line. */
+/** A dock tile: glass panel, glossy [HubChip] with the swappable [glyph], label, optional badge. */
+@Composable
+fun Tile(
+    glyph: HubGlyph,
+    label: String,
+    color: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    badge: (@Composable () -> Unit)? = null,
+    tag: String? = null,
+) {
+    HubGlass(
+        modifier.defaultMinSize(minWidth = HubDimens.MinTouch, minHeight = HubDimens.MinTouch)
+            .then(if (tag != null) Modifier.testTag(tag) else Modifier),
+        onClick = onClick, radius = HubDimens.CardRadiusSmall, contentAlignment = Alignment.Center,
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            HubChip(glyph, color, size = 50.dp)
+            Text(label, style = Hub.type.label.copy(fontWeight = FontWeight.Bold), color = Hub.colors.textStrong)
+        }
+        if (badge != null) Box(Modifier.align(Alignment.TopStart).padding(10.dp)) { badge() }
+    }
+}
+
+/** Older emoji tile, kept so unported screens compile. Emoji are not allowed on the car screen: use the [HubGlyph] one. */
+@Deprecated("Use Tile(glyph = HubGlyph.…)")
 @Composable
 fun Tile(
     icon: String,
@@ -151,30 +315,29 @@ fun Tile(
     badge: String? = null,
     tag: String? = null,
 ) {
-    HubCard(
+    HubGlass(
         modifier.defaultMinSize(minWidth = HubDimens.MinTouch, minHeight = HubDimens.MinTouch)
             .then(if (tag != null) Modifier.testTag(tag) else Modifier),
-        onClick = onClick, contentAlignment = Alignment.Center,
+        onClick = onClick, radius = HubDimens.CardRadiusSmall, contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Box(
-                Modifier.size(50.dp).clip(RoundedCornerShape(15.dp)).background(color),
-                contentAlignment = Alignment.Center,
-            ) { Text(icon, fontSize = 24.sp) }
+            Box(Modifier.size(50.dp).clip(RoundedCornerShape(16.dp)).background(color), contentAlignment = Alignment.Center) {
+                Text(icon, fontSize = 24.sp)
+            }
             Text(label, style = Hub.type.label, color = Hub.colors.textStrong)
             if (badge != null) Text(badge, style = Hub.type.caption.copy(fontSize = 12.sp), color = Hub.colors.warn)
         }
     }
 }
 
-/** The prototype's 64x64 back card, top-left corner of every secondary screen. */
+/** The 64x64 glass back button, top start of every secondary screen. */
 @Composable
 fun BackButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     val label = stringResource(R.string.hub_back)
-    HubCard(modifier.size(HubDimens.MinTouch).testTag("hub_back"), onClick = onClick, contentAlignment = Alignment.Center) {
-        Text("‹", fontSize = 30.sp, color = Hub.colors.textStrong, fontWeight = FontWeight.Bold)
-        Text(label, Modifier.size(0.dp)) // spoken label for accessibility, takes no space
-    }
+    HubGlass(
+        modifier.size(HubDimens.MinTouch).testTag("hub_back").semantics { contentDescription = label },
+        onClick = onClick, radius = HubDimens.CardRadiusSmall, contentAlignment = Alignment.Center,
+    ) { HubIcon(HubIcons.Back, tint = Hub.colors.textStrong, size = 28.dp) }
 }
 
 /** Red inner glow and "slow down" banner over any screen while [visible] (C-4). Draw it last, on top. */

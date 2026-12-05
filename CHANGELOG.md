@@ -9,6 +9,11 @@
 - Prayer: today's five times (next one highlighted), adhan switch, qibla compass.
 - Live data: prayer times offline with the Adhan library (Egyptian authority method, checked against the official Cairo table), Hijri date with your day offset, qibla bearing, weather from Open-Meteo every 30 minutes (last forecast and its age shown when offline). Adhan plays at prayer time only when turned on, lowering other audio.
 
+### Hub theme — "Night cockpit" (PLAN §9)
+- Layered background (light pools, faint dot grid), glass panels with gradient rim and deep shadow, active "hot" panels with a coloured glow.
+- Cairo Light / ExtraLight numerals with a gradient fill; one line-icon set (no emoji); glossy icon chips whose glyphs can be swapped for PNGs (`hub_ic_<name>`).
+- Instrument speed gauge (ticks, labels, glowing arc, limit tick, startup sweep once per link-up), compass dial, glossy primary button with a slow sheen, breathing live dot. Reduced-motion setting respected.
+
 ### WS0 — Foundation
 - New app id `io.github.amrsamy.aabridgeplus` and name "AA Bridge+", so it installs beside AA Bridge. Updates come from `amrsamy2021-tech/AA-Bridge`.
 - Car Hub on the car screen: shown when the phone connects (Settings → Car Hub), car HOME opens Hub Home, car BACK goes back, the Android Auto tile opens AA. Android Auto keeps running behind the Hub.
@@ -16,3 +21,9 @@
 - Hub preview on the phone (long-press the app icon), with sample or live data.
 - CI: screenshot tests (Roborazzi), lint, emulator device tests, debug APK on every PR, release APK on `v*` tags.
 - With the Hub turned off the app behaves exactly like AA Bridge v1.3.0.
+
+### WS1 — Drive engine and storage
+- Live speed from the phone's GPS at 1 Hz (fused provider on Android 12+, else GPS), with bad fixes dropped (accuracy over 30 m, jumps over 200 km/h).
+- Moving/parked detection that ignores red lights; speed-limit alert that beeps once and re-arms 5 km/h under the limit; 0–100 km/h timer with best time kept.
+- Trips recorded from link up or first movement to unplug or 10 minutes parked, with route, max/average speed and fuel cost; parking spot saved on unplug.
+- Hub database (Room): trips, fuel fills (L/100 km between full fills), maintenance items, parking.
