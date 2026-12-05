@@ -1,6 +1,12 @@
 package dev.caraalink.hub.ui.prayer
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.graphics.Brush
+import dev.caraalink.hub.calc.AdhanPrefs
+import dev.caraalink.hub.ui.theme.HubIcon
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -129,37 +135,105 @@ private fun PrayerCard(p: PrayerTime, isNext: Boolean, now: ZonedDateTime, modif
     }
 }
 
-/** Switches `adhan_enabled`; the live prayer module reads it each time a prayer comes. */
+/**
+ * The adhan card (PLAN §8 rows 9 and 10): the master switch (`adhan_enabled`), one row per prayer with its
+ * voice (Refaat / Menshawy / tone / none) and a ▶ preview, and the Sha'rawi dua toggle.
+ */
 @Composable
 private fun AdhanCard(modifier: Modifier) {
     val c = Hub.colors
     val ctx = LocalContext.current
-    val initial = LocalHubSettings.current.adhanEnabled
-    var on by remember { mutableStateOf(initial) }
-    val state = stringResource(if (on) R.string.hub_on else R.string.hub_off)
-    HubGlass(
-        modifier.testTag("adhan_toggle").semantics { stateDescription = state; contentDescription = state },
-        onClick = {
-            on = !on
-            PreferenceManager.getDefaultSharedPreferences(ctx).edit().putBoolean(HubSettings.ADHAN_ENABLED, on).apply()
-        },
-        contentAlignment = Alignment.Center,
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            HubChip(HubIcons.Bell, if (on) HubThemes.TilePrayer else Color(0xFF3A4652), size = 60.dp)
-            Text(stringResource(if (on) R.string.hub_adhan_on else R.string.hub_adhan_off), style = Hub.type.heading.copy(fontWeight = FontWeight.ExtraBold), color = c.textStrong)
-            Switch(on)
-            Text(stringResource(R.string.hub_adhan_note), style = Hub.type.label.copy(fontWeight = FontWeight.Normal), color = c.label)
+    val prefs = remember { PreferenceManager.getDefaultSharedPreferences(ctx) }
+    var on by remember { mutableStateOf(HubSettings.read(prefs).adhanEnabled) }
+    var adhan by remember { mutableStateOf(AdhanPrefs.read(prefs)) }
+    val previewing by AdhanPlayer.previewing.collectAsState()
+    DisposableEffect(Unit) { onDispose { if (AdhanPlayer.previewing.value != null) AdhanPlayer.stop() } }
+    val onState = stringResource(if (on) R.string.hub_on else R.string.hub_off)
+    HubGlass(modifier.testTag("adhan_card")) {
+        Column(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 14.dp), verticalArrangement = Arrangement.SpaceBetween) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                HubChip(HubIcons.Bell, if (on) HubThemes.TilePrayer else Color(0xFF3A4652), size = 36.dp)
+                Text(stringResource(R.string.hub_adhan), style = Hub.type.heading.copy(fontWeight = FontWeight.ExtraBold), color = c.textStrong)
+                Text(stringResource(R.string.hub_adhan_pick_note), style = Hub.type.label.copy(fontWeight = FontWeight.Normal), color = c.label,
+                    modifier = Modifier.weight(1f), maxLines = 1)
+                Box(
+                    Modifier.testTag("adhan_toggle").semantics { stateDescription = onState; contentDescription = onState }
+                        .clickable {
+                            on = !on
+                            prefs.edit().putBoolean(HubSettings.ADHAN_ENABLED, on).apply()
+                        },
+                ) { Switch(on, small = true) }
+            }
+            AdhanPrefs.PRAYERS.forEach { p ->
+                val voice = adhan.voice(p)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(prayerLabel(p), style = Hub.type.label.copy(fontWeight = FontWeight.Bold, fontSize = 17.sp), color = c.textStrong,
+                        modifier = Modifier.width(64.dp))
+                    VoicePicker(voice, Modifier.weight(1f).testTag("adhan_${p.name.lowercase()}")) { v ->
+                        prefs.edit().putString(AdhanPrefs.key(p), v.key).apply()
+                        adhan = AdhanPrefs.read(prefs)
+                    }
+                    val playingThis = previewing != null && previewing == voice
+                    Box(
+                        Modifier.size(38.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.08f))
+                            .testTag("adhan_preview_${p.name.lowercase()}")
+                            .clickable(enabled = voice != AdhanPrefs.Voice.OFF) { AdhanPlayer.preview(ctx, voice) },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        HubIcon(if (playingThis) HubIcons.Stop else HubIcons.Triangle,
+                            tint = if (voice == AdhanPrefs.Voice.OFF) c.label else Color.White, size = 18.dp)
+                    }
+                }
+            }
+            Row(Modifier.fillMaxWidth().testTag("adhan_dua").clickable {
+                    prefs.edit().putBoolean(AdhanPrefs.DUA_AFTER, !adhan.duaAfter).apply()
+                    adhan = AdhanPrefs.read(prefs)
+                },
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(stringResource(R.string.hub_adhan_dua_after), style = Hub.type.label.copy(fontWeight = FontWeight.Bold, fontSize = 17.sp),
+                    color = c.textStrong, modifier = Modifier.weight(1f))
+                Switch(adhan.duaAfter, small = true)
+            }
+        }
+    }
+}
+
+/** Refaat | Menshawy | tone | none, as one glass track with the chosen voice lit. */
+@Composable
+private fun VoicePicker(selected: AdhanPrefs.Voice, modifier: Modifier, onPick: (AdhanPrefs.Voice) -> Unit) {
+    val c = Hub.colors
+    val labels = mapOf(
+        AdhanPrefs.Voice.REFAAT to R.string.hub_adhan_refaat,
+        AdhanPrefs.Voice.MENSHAWY to R.string.hub_adhan_menshawy,
+        AdhanPrefs.Voice.BEEP to R.string.hub_adhan_beep,
+        AdhanPrefs.Voice.OFF to R.string.hub_adhan_none,
+    )
+    Row(modifier.height(40.dp).clip(RoundedCornerShape(20.dp)).background(Color.White.copy(alpha = 0.05f)).padding(3.dp)) {
+        AdhanPrefs.Voice.entries.forEach { v ->
+            val sel = v == selected
+            val label = stringResource(labels.getValue(v))
+            Box(
+                Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(17.dp))
+                    .then(if (sel) Modifier.background(Brush.verticalGradient(listOf(Color(0xFF1FC7B4), Color(0xFF0E8F84)))) else Modifier)
+                    .semantics { contentDescription = label; if (sel) stateDescription = "selected" }
+                    .clickable { onPick(v) },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(label, style = Hub.type.label.copy(fontWeight = if (sel) FontWeight.ExtraBold else FontWeight.Normal, fontSize = 14.sp),
+                    color = if (sel) Color.White else c.label, maxLines = 1)
+            }
         }
     }
 }
 
 @Composable
-private fun Switch(on: Boolean) {
+private fun Switch(on: Boolean, small: Boolean = false) {
     val c = Hub.colors
+    val h = if (small) 30.dp else 44.dp
     Box(
-        Modifier.size(width = 84.dp, height = 44.dp)
-            .glass(hot = if (on) HubThemes.TilePrayer else null, radius = 22.dp),
+        Modifier.size(width = h * 1.9f, height = h)
+            .glass(hot = if (on) HubThemes.TilePrayer else null, radius = h / 2),
         contentAlignment = if (on) Alignment.CenterEnd else Alignment.CenterStart,
-    ) { Box(Modifier.padding(5.dp).size(34.dp).clip(CircleShape).background(if (on) Color.White else c.subtle)) }
+    ) { Box(Modifier.padding(4.dp).size(h - 8.dp).clip(CircleShape).background(if (on) Color.White else c.subtle)) }
 }

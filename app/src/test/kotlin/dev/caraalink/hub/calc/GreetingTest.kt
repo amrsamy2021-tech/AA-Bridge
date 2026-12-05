@@ -53,4 +53,28 @@ class GreetingTest {
         assertEquals(0L, v.duaTrimStartMs)
         assertEquals(0L, v.duaTrimEndMs)
     }
+
+    @Test fun dua_line_marks() {
+        val m = Ws2Prefs.SAUDIA_LINE_MS
+        assertEquals(0, Greeting.lineAtMarks(0, m))
+        assertEquals(0, Greeting.lineAtMarks(12_299, m))
+        assertEquals(1, Greeting.lineAtMarks(12_300, m))
+        assertEquals(3, Greeting.lineAtMarks(30_000, m))
+        assertEquals(6, Greeting.lineAtMarks(70_000, m))
+        // Bundled uses the Saudia marks; a file uses the user's; TTS none.
+        assertEquals(m, Ws2Prefs.Values().lineStartsMs)
+        assertNull(Ws2Prefs.Values(duaSource = "tts", duaLineMs = m).lineStartsMs)
+        assertNull(Ws2Prefs.Values(duaSource = "file:/x.mp3").lineStartsMs)
+        assertEquals(listOf(1L, 2, 3, 4, 5, 6, 7), Ws2Prefs.Values(duaSource = "file:/x.mp3", duaLineMs = listOf(1L, 2, 3, 4, 5, 6, 7)).lineStartsMs)
+    }
+
+    @Test fun dua_line_ms_parsing() {
+        assertEquals(Ws2Prefs.SAUDIA_LINE_MS, Ws2Prefs.parseLineMs("400,12300,22300,28600,40500,50000,59400"))
+        assertEquals(Ws2Prefs.SAUDIA_LINE_MS, Ws2Prefs.parseLineMs(" 400, 12300 ,22300,28600,40500,50000,59400 "))
+        assertNull(Ws2Prefs.parseLineMs(null))
+        assertNull(Ws2Prefs.parseLineMs(""))
+        assertNull(Ws2Prefs.parseLineMs("400,12300"))                       // wrong count
+        assertNull(Ws2Prefs.parseLineMs("400,300,22300,28600,40500,50000,59400")) // not rising
+        assertNull(Ws2Prefs.parseLineMs("a,b,c,d,e,f,g"))
+    }
 }

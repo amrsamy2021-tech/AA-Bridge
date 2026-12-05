@@ -33,7 +33,7 @@ object PrayerModule {
             location = { location(ctx) },
             hijriOffset = { HubSettings.read(prefs).hijriOffsetDays },
             locale = { Locale.getDefault() },
-            onPrayerTime = { if (HubSettings.read(prefs).adhanEnabled) AdhanPlayer.play(ctx) },
+            onPrayerTime = { p -> if (HubSettings.read(prefs).adhanEnabled) AdhanPlayer.play(ctx, p.name) },
         )
         src.start(CoroutineScope(SupervisorJob() + Dispatchers.Default))
         return src

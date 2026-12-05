@@ -33,6 +33,8 @@ object HubIcons {
     val Timer = icon("timer", "M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16Z", "M12 9v4l2.5 2", "M9 2h6")
     val Music = icon("music", "M9 18V5l11-2v13", "M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z", "M20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z")
     val Pause = icon("pause", "M8 5v14", "M16 5v14")
+    val Triangle = icon("triangle", "M8 5l11 7-11 7Z")
+    val Stop = icon("stop", "M7 7h10v10H7Z")
     val Next = icon("next", "M6 5l9 7-9 7Z", "M18 5v14")
     val Turn = icon("turn", "M6 20v-7a4 4 0 0 1 4-4h9", "M15 5l4 4-4 4", mirror = true)
     val Cloud = icon("cloud", "M7 18h10a4 4 0 0 0 .5-8 6 6 0 0 0-11.5 1.5A3.3 3.3 0 0 0 7 18Z")

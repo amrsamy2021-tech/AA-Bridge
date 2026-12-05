@@ -5,6 +5,8 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -183,6 +185,12 @@ class Ws2ScreensTest {
         compose.waitForIdle()
         val prefs = PreferenceManager.getDefaultSharedPreferences(ApplicationProvider.getApplicationContext<Application>())
         assertTrue(prefs.getBoolean(HubSettings.ADHAN_ENABLED, false))
+        // Row 9: each prayer picks its voice; row 10: the Sha'rawi dua toggle.
+        compose.onNode(hasContentDescription("تنبيه") and hasAnyAncestor(hasTestTag("adhan_dhuhr")), useUnmergedTree = true).performClick()
+        compose.onNodeWithTag("adhan_dua").performClick()
+        compose.waitForIdle()
+        assertEquals("beep", prefs.getString("hub_adhan_dhuhr", null))
+        assertEquals(false, prefs.getBoolean("hub_adhan_dua_after", true))
     }
 
     @Test fun waitingTapGoesHome() {

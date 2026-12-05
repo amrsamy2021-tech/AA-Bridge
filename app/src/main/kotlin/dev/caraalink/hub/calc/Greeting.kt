@@ -47,4 +47,11 @@ object Greeting {
         val to = trimEndMs.takeIf { it in (from + 1)..total } ?: total
         return from to to
     }
+
+    /**
+     * Which line is being said at [positionMs] in a recording whose lines start at [startsMs] (PLAN §8 row 7).
+     * Before the first mark it is line 0; after the last, the last line until the audio ends.
+     */
+    fun lineAtMarks(positionMs: Long, startsMs: List<Long>): Int =
+        (startsMs.indexOfLast { it <= positionMs }).coerceIn(0, DUA_LINES.size - 1)
 }
