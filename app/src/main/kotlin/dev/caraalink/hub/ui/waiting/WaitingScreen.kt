@@ -91,7 +91,7 @@ fun WaitingScreen(nav: HubNavigator) {
             )
             Text(
                 localDigits(now.format(DateTimeFormatter.ofPattern("EEEE d MMMM", locale))) +
-                    (today?.let { "  ·  " + localDigits(it.hijri) } ?: ""),
+                    (today?.let { "  •  " + localDigits(it.hijri) } ?: ""),
                 style = Hub.type.heading.copy(fontWeight = FontWeight.SemiBold), color = Color.White.copy(alpha = 0.9f),
             )
             Spacer(Modifier.height(18.dp))

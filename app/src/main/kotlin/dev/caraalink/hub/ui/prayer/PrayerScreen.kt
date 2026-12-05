@@ -64,7 +64,7 @@ fun PrayerScreen(nav: HubNavigator) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             BackButton({ nav.back() })
             Spacer(Modifier.width(18.dp))
-            val title = stringResource(R.string.hub_title_prayer) + (weather?.city?.let { " · $it" } ?: "")
+            val title = stringResource(R.string.hub_title_prayer) + (weather?.city?.let { " • $it" } ?: "")
             Text(title, style = Hub.type.title, color = c.textStrong)
             Spacer(Modifier.weight(1f))
             Text(stringResource(R.string.hub_prayer_screen_note), style = Hub.type.label.copy(fontWeight = FontWeight.Normal), color = c.muted)

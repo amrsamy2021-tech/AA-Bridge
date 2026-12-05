@@ -111,7 +111,7 @@ fun HomeScreen(nav: HubNavigator) {
                             Text("🕌", style = Hub.type.body)
                             Text(prayerLabel(p.name), style = Hub.type.body, color = Hub.colors.textStrong)
                             Text(prayerClock(p.at), style = Hub.type.body.copy(fontWeight = FontWeight.ExtraBold), color = Hub.colors.textStrong)
-                            Text("· " + stringResource(R.string.hub_left), style = Hub.type.label, color = Hub.colors.muted)
+                            Text("• " + stringResource(R.string.hub_left), style = Hub.type.label, color = Hub.colors.muted)
                             Text(countdown(now, p.at), style = Hub.type.body.copy(fontWeight = FontWeight.ExtraBold), color = Hub.colors.accent1)
                         }
                     }
@@ -289,7 +289,7 @@ private fun NavCard(s: NavStep, modifier: Modifier, onClick: () -> Unit) {
                 }
             }
             listOfNotNull(s.street, s.eta).takeIf { it.isNotEmpty() }?.let {
-                Text(localDigits(it.joinToString(" · ")), style = Hub.type.caption, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(localDigits(it.joinToString(" • ")), style = Hub.type.caption, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
