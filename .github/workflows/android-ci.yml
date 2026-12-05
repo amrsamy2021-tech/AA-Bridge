@@ -76,11 +76,16 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-  # Re-records every golden so a new or changed screen can be reviewed and committed from the artifact.
+  # Records goldens and the lint baseline. Files that don't exist yet on a PR branch are committed back to it
+  # (a new screen's first golden); an existing golden is never overwritten here, so changes still fail verify.
   screenshots:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.ref || github.ref }}
 
       - name: Set up JDK 17
         uses: actions/setup-java@v6
@@ -94,10 +99,11 @@ jobs:
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34" "build-tools;34.0.0"
 
-      - name: Record screenshots
+      - name: Record screenshots and lint baseline
         run: |
           set -o pipefail
-          chmod +x gradlew && ./gradlew recordRoborazziDebug --no-daemon 2>&1 | tee gradle.log
+          chmod +x gradlew
+          ./gradlew recordRoborazziDebug lintDebug -Dlint.baselines.continue=true --no-daemon --continue 2>&1 | tee gradle.log
 
       - name: Report failure
         if: failure()
@@ -111,6 +117,18 @@ jobs:
           path: app/src/test/screenshots/
           if-no-files-found: ignore
           retention-days: 14
+
+      - name: Commit new goldens and baseline to the PR branch
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        run: |
+          new=$(git ls-files --others --exclude-standard -- app/src/test/screenshots app/lint-baseline.xml | grep -vE '_(actual|compare)\.png$' || true)
+          [ -z "$new" ] && { echo "Nothing new to commit."; exit 0; }
+          echo "$new"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          echo "$new" | xargs git add --
+          git commit -m "Add recorded goldens / lint baseline (CI)"
+          git push origin "HEAD:${{ github.event.pull_request.head.ref }}"
 
   # Device tests (D-*) on an API 34 emulator.
   emulator:
