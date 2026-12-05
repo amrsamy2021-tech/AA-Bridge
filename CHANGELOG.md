@@ -2,6 +2,13 @@
 
 ## 2.0.0-alpha1 (unreleased)
 
+### WS2 — Home, Welcome, Waiting, Prayer
+- Home laid out like the prototype: speed gauge with speed-alert chip, big clock, Gregorian and Hijri dates, next prayer with time left, trip strip (km, minutes, top speed, fuel cost), weather, qibla (next turn while navigating), dock of six tiles.
+- Welcome: logo circle with its intro animation (neutral steering-wheel mark unless you pick an image on the phone, `hub_welcome_logo`), good morning / good evening with your name, and the full travel dua (seven lines, shown one at a time) said through the phone's media audio (`hub_dua_voice`, `hub_dua_source`, optional trim `hub_dua_trim_start` / `hub_dua_trim_end` in ms). With a car clip picked on the phone (`hub_welcome_car`, an MP4) the logo moves up and your car turns on a turntable (forward loop); drag to turn it. Stays until you touch the screen, and goes to Home on its own once you drive faster than 10 km/h.
+- Waiting: photo picked on the phone (`hub_waiting_photo`) or the theme background, big clock, dates, next prayer, now-playing mini player.
+- Prayer: today's five times (next one highlighted), adhan switch, qibla compass.
+- Live data: prayer times offline with the Adhan library (Egyptian authority method, checked against the official Cairo table), Hijri date with your day offset, qibla bearing, weather from Open-Meteo every 30 minutes (last forecast and its age shown when offline). Adhan plays at prayer time only when turned on, lowering other audio.
+
 ### Hub theme — "Night cockpit" (PLAN §9)
 - Layered background (light pools, faint dot grid), glass panels with gradient rim and deep shadow, active "hot" panels with a coloured glow.
 - Cairo Light / ExtraLight numerals with a gradient fill; one line-icon set (no emoji); glossy icon chips whose glyphs can be swapped for PNGs (`hub_ic_<name>`).

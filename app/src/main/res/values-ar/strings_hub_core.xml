@@ -2,7 +2,7 @@
 <resources>
     <string name="hub_gauge_unit">كم/س · GPS</string>
     <string name="hub_back">رجوع</string>
-    <string name="hub_slow_down">هدّي السرعة · الحد %1$s</string>
+    <string name="hub_slow_down">هدّي السرعة • الحد %1$s</string>
 
     <string name="hub_tile_aa">أندرويد أوتو</string>
     <string name="hub_tile_trips">الرحلات</string>
@@ -37,7 +37,7 @@
     <string name="hub_note_video">فيديوهات، والعربية راكنة بس.</string>
     <string name="hub_note_parked">ركنت فين ومن إمتى.</string>
     <string name="hub_note_waiting">افتح أندرويد أوتو على الموبايل، وبعدين Start head unit server.</string>
-    <string name="hub_trip_today">النهارده: %1$s كم · %2$s دقيقة</string>
+    <string name="hub_trip_today">النهارده: %1$s كم • %2$s دقيقة</string>
 
     <string name="hub_preview_label">معاينة الشاشة</string>
     <string name="hub_preview_fake">بيانات تجريبية</string>

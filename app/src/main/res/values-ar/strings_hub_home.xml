@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- WS2: الرئيسية، الترحيب، الانتظار، الصلاة. -->
+<resources>
+    <string name="hub_status_connected">متصل بالعربية</string>
+    <string name="hub_speed_alert">تنبيه السرعة</string>
+    <string name="hub_left">باقي</string>
+    <string name="hub_am">ص</string>
+    <string name="hub_pm">م</string>
+    <string name="hub_hijri_suffix">هـ</string>
+
+    <string name="hub_trip_km">كم الرحلة</string>
+    <string name="hub_trip_time">مدة السواقة</string>
+    <string name="hub_trip_max">أعلى سرعة</string>
+    <string name="hub_aa_sub">الخرايط والمزيكا</string>
+    <string name="hub_minutes">%1$s دقيقة</string>
+    <string name="hub_trip_cost">تكلفة البنزين</string>
+    <string name="hub_unit_min">%1$s د</string>
+    <string name="hub_unit_egp">%1$s ج</string>
+
+    <string name="hub_weather_maxmin">العظمى %1$s° • الصغرى %2$s°</string>
+    <string name="hub_weather_age">من غير نت • آخر تحديث من %1$s د</string>
+    <string name="hub_weather_none">لسه مفيش طقس</string>
+    <string name="hub_wx_clear">صافي</string>
+    <string name="hub_wx_partly">غائم جزئياً</string>
+    <string name="hub_wx_cloudy">غائم</string>
+    <string name="hub_wx_fog">شبورة</string>
+    <string name="hub_wx_drizzle">رذاذ</string>
+    <string name="hub_wx_rain">مطر</string>
+    <string name="hub_wx_snow">تلج</string>
+    <string name="hub_wx_storm">عاصفة رعدية</string>
+
+    <string name="hub_qibla">القبلة</string>
+    <string name="hub_makkah_km">مكة • %1$s كم</string>
+    <string-array name="hub_compass_points">
+        <item>شمال</item>
+        <item>شمال شرق</item>
+        <item>شرق</item>
+        <item>جنوب شرق</item>
+        <item>جنوب</item>
+        <item>جنوب غرب</item>
+        <item>غرب</item>
+        <item>شمال غرب</item>
+    </string-array>
+    <string name="hub_nav_next">الدوران الجاي</string>
+    <string name="hub_parked_only">وقت الركنة</string>
+
+    <string name="hub_good_morning">صباح الخير</string>
+    <string name="hub_good_evening">مساء الخير</string>
+    <string name="hub_greeting_name">%1$s يا %2$s</string>
+    <string name="hub_dua_title">دعاء الركوب</string>
+    <string name="hub_welcome_tap">المس الشاشة عشان تبدأ</string>
+    <string name="hub_welcome_tap_car">المس الشاشة عشان تبدأ · اسحب عشان تلف العربية</string>
+
+    <string name="hub_prayer_screen_note">الهيئة المصرية العامة للمساحة</string>
+    <string name="hub_prayer_next">الجاية</string>
+    <string name="hub_adhan_on">الأذان شغّال</string>
+    <string name="hub_adhan_off">الأذان مقفول</string>
+    <string name="hub_adhan_note">بيوطّي المزيكا ويشغّل الأذان</string>
+    <string name="hub_on">شغّال</string>
+    <string name="hub_off">مقفول</string>
+
+    <string name="hub_waiting_next">%1$s بعد %2$s</string>
+</resources>
