@@ -28,7 +28,7 @@ class RoomReposTest {
     private fun trip(km: Float, start: Long) = Trip(0, start, start + 600_000, km, 80f, 40f, 12f, null, null, "_p~iF~ps|U")
 
     @Test
-    fun tripsPersistAcrossRestart() = runBlocking {
+    fun tripsPersistAcrossRestart() = runBlocking<Unit> {
         fun open() = Room.databaseBuilder(ctx, HubDatabase::class.java, "restart-test.db").allowMainThreadQueries().build()
         ctx.deleteDatabase("restart-test.db")
         open().let { first ->
@@ -45,7 +45,7 @@ class RoomReposTest {
     }
 
     @Test
-    fun savingATripWithItsIdUpdatesIt() = runBlocking {
+    fun savingATripWithItsIdUpdatesIt() = runBlocking<Unit> {
         val repo = RoomTripRepo(db.trips())
         repo.save(trip(10f, 1_000))
         val saved = repo.trips.first().single()
@@ -55,7 +55,7 @@ class RoomReposTest {
 
     // U-ST-1 through the repository.
     @Test
-    fun fuelRepoConsumption() = runBlocking {
+    fun fuelRepoConsumption() = runBlocking<Unit> {
         val repo = RoomFuelRepo(db.fuel())
         assertNull(repo.litersPer100.first())
         repo.add(FuelFill(0, 1_000, 40f, 560f, 10_000f, full = true))
@@ -66,7 +66,7 @@ class RoomReposTest {
 
     // U-ST-2 data side: mark done keeps km when none is given, and stamps the date.
     @Test
-    fun maintMarkDone() = runBlocking {
+    fun maintMarkDone() = runBlocking<Unit> {
         val repo = RoomMaintRepo(db.maint(), nowMs = { 77_000L })
         repo.upsert(MaintItem(0, "تغيير الزيت", 5_000, null, 12_000f, 1_000))
         val id = repo.items.first().single().id
@@ -80,7 +80,7 @@ class RoomReposTest {
 
     // U-ST-3 data side: the newest spot wins, old ones are trimmed.
     @Test
-    fun parkingKeepsLatest() = runBlocking {
+    fun parkingKeepsLatest() = runBlocking<Unit> {
         val repo = RoomParkingRepo(db.parking())
         assertNull(repo.last.first())
         for (i in 1..25) repo.save(ParkingSpot(30.0 + i * 0.001, 31.0, i * 1_000L, null))

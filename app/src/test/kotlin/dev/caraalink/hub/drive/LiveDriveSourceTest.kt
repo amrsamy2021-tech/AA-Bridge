@@ -24,6 +24,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import java.time.Duration
 import kotlin.math.abs
 
 /** The live source end to end: shadow GPS in, Room out (U-DR-7 and U-ST-3 on the real wiring). */
@@ -53,6 +54,8 @@ class LiveDriveSourceTest {
 
     private fun feed(f: GpsFix) {
         nowMs = f.timeMs
+        // LocationManager honours the 1 s minimum interval on the (fake) system clock: let a second pass.
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(1_000))
         val loc = Location(LocationManager.GPS_PROVIDER).apply {
             latitude = f.lat; longitude = f.lon; time = f.timeMs
             f.speedMps?.let { speed = it }; f.accuracyM?.let { accuracy = it }; f.bearingDeg?.let { bearing = it }
@@ -62,7 +65,7 @@ class LiveDriveSourceTest {
     }
 
     @Test
-    fun cityTripIsSavedAndParkingSpotKeptOnUnplug() = runBlocking {
+    fun cityTripIsSavedAndParkingSpotKeptOnUnplug() = runBlocking<Unit> {
         val fx = GpsFixture.load("city_trip.csv")
         val source = LiveDriveSource(ctx, trips, parking, fuel, now = { nowMs })
         nowMs = fx.fixes.first().timeMs
@@ -92,7 +95,7 @@ class LiveDriveSourceTest {
     }
 
     @Test
-    fun stopWithoutStartSavesNothing() = runBlocking {
+    fun stopWithoutStartSavesNothing() = runBlocking<Unit> {
         val source = LiveDriveSource(ctx, trips, parking, fuel, now = { nowMs })
         source.stop()
         idle()
