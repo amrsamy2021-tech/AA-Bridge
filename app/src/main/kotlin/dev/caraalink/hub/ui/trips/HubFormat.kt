@@ -47,5 +47,5 @@ fun dayLabel(atMs: Long, today: LocalDate, zone: ZoneId, withTime: Boolean = fal
         else -> date.format(DateTimeFormatter.ofPattern("d MMM", locale))
     }
     if (!withTime) return localDigits(day)
-    return localDigits("$day · " + at.format(DateTimeFormatter.ofPattern("h:mm a", locale)))
+    return localDigits("$day • " + at.format(DateTimeFormatter.ofPattern("h:mm a", locale)))
 }

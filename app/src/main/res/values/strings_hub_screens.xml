@@ -15,8 +15,8 @@
     <string name="hub_trips_empty">No trips yet. Your drives show up here by themselves.</string>
     <string name="hub_trip_route">%1$s ← %2$s</string>
     <string name="hub_trip_untitled">Drive</string>
-    <string name="hub_trip_line">%1$s km · %2$s · avg %3$s</string>
-    <string name="hub_trip_line_cost">%1$s km · %2$s · avg %3$s · %4$s EGP</string>
+    <string name="hub_trip_line">%1$s km • %2$s • avg %3$s</string>
+    <string name="hub_trip_line_cost">%1$s km • %2$s • avg %3$s • %4$s EGP</string>
     <string name="hub_trip_now">Now</string>
     <string name="hub_trip_current">On the road now</string>
     <string name="hub_trip_max">Top %1$s</string>
@@ -27,7 +27,7 @@
     <string name="hub_fuel_per100">L / 100 km</string>
     <string name="hub_fuel_monthly">Monthly spend</string>
     <string name="hub_fuel_last">Last fill</string>
-    <string name="hub_fuel_last_line">%1$s L · %2$s EGP</string>
+    <string name="hub_fuel_last_line">%1$s L • %2$s EGP</string>
     <string name="hub_fuel_none">No fills yet</string>
     <string name="hub_fuel_add">Filled up now</string>
     <string name="hub_fuel_liters">Litres</string>

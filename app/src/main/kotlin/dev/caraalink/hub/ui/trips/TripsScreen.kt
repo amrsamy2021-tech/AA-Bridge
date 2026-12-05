@@ -99,8 +99,8 @@ private fun CurrentTripRow(drive: DriveState) {
         Column(Modifier.padding(horizontal = 22.dp, vertical = 14.dp)) {
             Text(stringResource(R.string.hub_trip_current), style = Hub.type.heading, color = c.accent1)
             Text(
-                stringResource(R.string.hub_km_value, km(drive.tripKm)) + " · " + duration(drive.tripMinutes.toLong()) +
-                    " · " + stringResource(R.string.hub_trip_max, stringResource(R.string.hub_kmh_value, whole(drive.tripMaxKmh))),
+                stringResource(R.string.hub_km_value, km(drive.tripKm)) + " • " + duration(drive.tripMinutes.toLong()) +
+                    " • " + stringResource(R.string.hub_trip_max, stringResource(R.string.hub_kmh_value, whole(drive.tripMaxKmh))),
                 style = Hub.type.label, color = c.subtle,
             )
         }

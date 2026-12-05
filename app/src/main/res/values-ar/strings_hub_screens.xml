@@ -12,8 +12,8 @@
     <string name="hub_trips_empty">لسه مفيش رحلات. مشاويرك هتظهر هنا لوحدها.</string>
     <string name="hub_trip_route">%1$s ← %2$s</string>
     <string name="hub_trip_untitled">مشوار</string>
-    <string name="hub_trip_line">%1$s كم · %2$s · متوسط %3$s</string>
-    <string name="hub_trip_line_cost">%1$s كم · %2$s · متوسط %3$s · %4$s ج</string>
+    <string name="hub_trip_line">%1$s كم • %2$s • متوسط %3$s</string>
+    <string name="hub_trip_line_cost">%1$s كم • %2$s • متوسط %3$s • %4$s ج</string>
     <string name="hub_trip_now">دلوقتي</string>
     <string name="hub_trip_current">ماشي دلوقتي</string>
     <string name="hub_trip_max">أقصى %1$s</string>
@@ -23,7 +23,7 @@
     <string name="hub_fuel_per100">لتر / ١٠٠ كم</string>
     <string name="hub_fuel_monthly">صرف البنزين كل شهر</string>
     <string name="hub_fuel_last">آخر تفويلة</string>
-    <string name="hub_fuel_last_line">%1$s لتر · %2$s ج</string>
+    <string name="hub_fuel_last_line">%1$s لتر • %2$s ج</string>
     <string name="hub_fuel_none">لسه مفيش تفويلات</string>
     <string name="hub_fuel_add">فوّلت دلوقتي</string>
     <string name="hub_fuel_liters">لتر</string>

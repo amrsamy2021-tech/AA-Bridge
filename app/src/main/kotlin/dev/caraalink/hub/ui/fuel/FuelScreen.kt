@@ -84,9 +84,9 @@ fun FuelScreen(nav: HubNavigator) {
                             Text(stringResource(R.string.hub_fuel_per100), style = Hub.type.heading, color = Hub.colors.muted)
                         }
                     }
-                    HubCard(Modifier.fillMaxWidth().height(150.dp)) {
+                    HubCard(Modifier.fillMaxWidth().height(184.dp)) {
                         val last = FuelStats.lastFill(fills)
-                        Column(Modifier.padding(22.dp)) {
+                        Column(Modifier.padding(horizontal = 22.dp, vertical = 18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(stringResource(R.string.hub_fuel_last), style = Hub.type.label, color = Hub.colors.muted)
                             if (last == null) {
                                 Text(stringResource(R.string.hub_fuel_none), style = Hub.type.heading, color = Hub.colors.text)

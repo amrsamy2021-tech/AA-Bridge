@@ -100,7 +100,7 @@ fun SpeedoScreen(nav: HubNavigator) {
                     "speedo_best",
                 )
                 Stat(stringResource(R.string.hub_speedo_trip),
-                    stringResource(R.string.hub_km_value, km(drive.tripKm)) + " · " + duration(drive.tripMinutes.toLong()), "speedo_trip")
+                    stringResource(R.string.hub_km_value, km(drive.tripKm)) + " • " + duration(drive.tripMinutes.toLong()), "speedo_trip")
             }
         }
     }
