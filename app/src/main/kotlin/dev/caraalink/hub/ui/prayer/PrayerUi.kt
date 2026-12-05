@@ -99,3 +99,15 @@ fun makkahLine(lat: Double, lon: Double): String {
     return stringResource(R.string.hub_makkah_km, localDigits("%,d".format(Locale.US, km)))
 }
 
+
+/**
+ * Text without the Cairo font's tall extra padding: big numbers (clocks, stats) then take only their own
+ * height, so the layouts fit 1280x720 and 1024x600.
+ */
+fun androidx.compose.ui.text.TextStyle.tight(): androidx.compose.ui.text.TextStyle = copy(
+    platformStyle = androidx.compose.ui.text.PlatformTextStyle(includeFontPadding = false),
+    lineHeightStyle = androidx.compose.ui.text.style.LineHeightStyle(
+        androidx.compose.ui.text.style.LineHeightStyle.Alignment.Center,
+        androidx.compose.ui.text.style.LineHeightStyle.Trim.Both,
+    ),
+)

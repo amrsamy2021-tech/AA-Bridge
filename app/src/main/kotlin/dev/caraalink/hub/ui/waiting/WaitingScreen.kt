@@ -48,6 +48,7 @@ import dev.caraalink.hub.core.MediaCmd
 import dev.caraalink.hub.core.NowPlaying
 import dev.caraalink.hub.ui.prayer.countdown
 import dev.caraalink.hub.ui.prayer.prayerLabel
+import dev.caraalink.hub.ui.prayer.tight
 import dev.caraalink.hub.ui.rememberHubNow
 import dev.caraalink.hub.ui.theme.Hub
 import dev.caraalink.hub.ui.theme.HubCard
@@ -84,10 +85,10 @@ fun WaitingScreen(nav: HubNavigator) {
         photo?.let { Image(it, null, Modifier.fillMaxSize().testTag("waiting_photo"), contentScale = ContentScale.Crop) }
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.15f), Color.Black.copy(alpha = 0.65f)))))
 
-        Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.align(Alignment.Center).padding(bottom = 150.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 now.format(DateTimeFormatter.ofPattern("h:mm", Locale.US)),
-                style = Hub.type.clock.copy(fontSize = 190.sp), color = Color.White, modifier = Modifier.testTag("waiting_clock"),
+                style = Hub.type.clock.copy(fontSize = 180.sp).tight(), color = Color.White, modifier = Modifier.testTag("waiting_clock"),
             )
             Text(
                 localDigits(now.format(DateTimeFormatter.ofPattern("EEEE d MMMM", locale))) +

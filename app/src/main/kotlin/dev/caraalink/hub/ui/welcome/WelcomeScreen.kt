@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -41,12 +40,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -192,9 +194,10 @@ private fun SoundBars(active: Boolean) {
 }
 
 /**
- * The glowing circle: pops in (0.9 s, overshoot), the logo turns in from 70° on Y (1.1 s), one light
- * sweep passes over it, and an accent arc orbits the ring (2.4 s per turn). [logoPath] is the image the
- * user picked on the phone; without one, a neutral steering-wheel mark (no brand art in the repo).
+ * The glowing circle (PLAN §8 row 1): pops in (0.9 s, overshoot) and an accent arc orbits the ring (2.4 s per
+ * turn). [logoPath] is the image the user picked on the phone (Amr: the red BAIC wordmark): shown ~170 px wide
+ * with a soft red glow, revealed left to right by a clip wipe (0.15 s to 1.6 s, the four letters' stagger).
+ * Without one, a neutral steering-wheel mark turns in from 70° on Y with one light sweep. No brand art in the repo.
  */
 @Composable
 private fun LogoCircle(logoPath: String, size: Dp, animate: Boolean) {
@@ -202,7 +205,9 @@ private fun LogoCircle(logoPath: String, size: Dp, animate: Boolean) {
     val pop = remember { Animatable(if (animate) 0f else 1f) }
     val turn = remember { Animatable(if (animate) 70f else 0f) }
     val sweep = remember { Animatable(if (animate) -0.4f else 1.4f) }
+    val wipe = remember { Animatable(if (animate) 0f else 1f) }
     if (animate) {
+        LaunchedEffect(Unit) { delay(150); wipe.animateTo(1f, tween(1450, easing = LinearEasing)) }
         LaunchedEffect(Unit) { pop.animateTo(1f, tween(900, easing = { t -> overshoot(t) })) }
         LaunchedEffect(Unit) { delay(200); turn.animateTo(0f, tween(1100)) }
         LaunchedEffect(Unit) { delay(1300); sweep.animateTo(1.4f, tween(900, easing = LinearEasing)) }
@@ -211,6 +216,7 @@ private fun LogoCircle(logoPath: String, size: Dp, animate: Boolean) {
         rememberInfiniteTransition(label = "orbit").animateFloat(0f, 360f, infiniteRepeatable(tween(2400, easing = LinearEasing), RepeatMode.Restart), label = "o").value
     } else 300f
     val logo by produceState<ImageBitmap?>(null, logoPath) { value = loadLogo(logoPath) }
+    val glow = if (logo != null) LogoRed else c.accent2
 
     Box(
         Modifier.size(size).graphicsLayer { scaleX = pop.value; scaleY = pop.value }.testTag("welcome_logo"),
@@ -218,9 +224,10 @@ private fun LogoCircle(logoPath: String, size: Dp, animate: Boolean) {
     ) {
         Canvas(Modifier.fillMaxSize()) {
             val r = this.size.minDimension / 2
-            drawCircle(Brush.radialGradient(listOf(c.accent2.copy(alpha = 0.35f), Color.Transparent), center, r), r)
+            drawCircle(Brush.radialGradient(listOf(glow.copy(alpha = 0.35f), Color.Transparent), center, r), r)
             drawCircle(Brush.radialGradient(listOf(Color(0xFF1A2733), Color(0xFF070B10)), center, r * 0.84f), r * 0.84f)
-            drawCircle(c.accent2.copy(alpha = 0.18f), r * 0.84f, style = Stroke(3f))
+            if (logo != null) drawCircle(Brush.radialGradient(listOf(LogoRed.copy(alpha = 0.22f), Color.Transparent), center, r * 0.6f), r * 0.6f)
+            drawCircle(glow.copy(alpha = 0.18f), r * 0.84f, style = Stroke(3f))
             rotate(orbit) {
                 drawArc(
                     Brush.sweepGradient(listOf(Color.Transparent, c.accent2, c.accent1), center), 0f, 110f, false,
@@ -231,25 +238,45 @@ private fun LogoCircle(logoPath: String, size: Dp, animate: Boolean) {
             }
         }
         val mark = Modifier.size(size * 0.52f)
-            .graphicsLayer { rotationY = turn.value; cameraDistance = 12f * density }
+            .graphicsLayer {
+                rotationY = turn.value; cameraDistance = 12f * density
+                compositingStrategy = CompositingStrategy.Offscreen // so the sweep lights only the mark
+            }
             .drawWithContent {
                 drawContent()
-                val x = sweep.value * this.size.width
-                drawRect(
-                    Brush.linearGradient(
-                        listOf(Color.Transparent, Color.White.copy(alpha = 0.45f), Color.Transparent),
-                        start = Offset(x - this.size.width * 0.25f, 0f), end = Offset(x + this.size.width * 0.25f, this.size.height),
-                    ),
-                )
+                // One light band crossing the mark, only while it moves.
+                if (sweep.value > -0.3f && sweep.value < 1.3f) {
+                    val x = sweep.value * this.size.width
+                    val band = this.size.width * 0.22f
+                    clipRect(left = x - band, right = x + band) {
+                        drawRect(
+                            Brush.horizontalGradient(
+                                listOf(Color.Transparent, Color.White.copy(alpha = 0.45f), Color.Transparent),
+                                startX = x - band, endX = x + band,
+                            ),
+                            blendMode = BlendMode.SrcAtop,
+                        )
+                    }
+                }
             }
         val img = logo
         if (img != null) {
-            Image(img, null, mark.clip(CircleShape), contentScale = ContentScale.Fit)
+            // Left-to-right wipe (physical left, also in RTL: it is how the wordmark reads).
+            Image(
+                img, null,
+                Modifier.width(170.dp).testTag("welcome_picked_logo").drawWithContent {
+                    clipRect(right = this.size.width * wipe.value) { this@drawWithContent.drawContent() }
+                },
+                contentScale = ContentScale.Fit,
+            )
         } else {
             NeutralMark(mark)
         }
     }
 }
+
+/** BAIC red, brightened for the dark screen (PLAN §8 row 1). */
+private val LogoRed = Color(0xFFE0463A)
 
 private fun overshoot(t: Float, tension: Float = 2f): Float {
     val x = t - 1f

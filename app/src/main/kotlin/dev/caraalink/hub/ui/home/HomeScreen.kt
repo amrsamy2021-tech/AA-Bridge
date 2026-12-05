@@ -52,6 +52,7 @@ import dev.caraalink.hub.ui.prayer.makkahLine
 import dev.caraalink.hub.ui.prayer.prayerClock
 import dev.caraalink.hub.ui.prayer.prayerLabel
 import dev.caraalink.hub.ui.prayer.qiblaLine
+import dev.caraalink.hub.ui.prayer.tight
 import dev.caraalink.hub.ui.rememberHubNow
 import dev.caraalink.hub.ui.theme.Hub
 import dev.caraalink.hub.ui.theme.HubCard
@@ -179,7 +180,7 @@ private fun ClockBlock(now: ZonedDateTime, today: PrayerDay?) {
     // The prototype keeps the big clock in Latin digits; every other number follows the UI language.
     Text(
         now.format(DateTimeFormatter.ofPattern("h:mm", Locale.US)),
-        style = Hub.type.clock, color = Hub.colors.textStrong, modifier = Modifier.testTag("hub_clock"),
+        style = Hub.type.clock.tight(), color = Hub.colors.textStrong, modifier = Modifier.testTag("hub_clock"),
     )
     Text(
         localDigits(now.format(DateTimeFormatter.ofPattern("EEEE d MMMM yyyy", locale))),
@@ -197,7 +198,7 @@ private fun ClockBlock(now: ZonedDateTime, today: PrayerDay?) {
 private fun TripStrip(drive: DriveState, per100: Float?, pricePerL: Float) {
     val avg = if (drive.tripMinutes >= 1f) drive.tripKm / (drive.tripMinutes / 60f) else 0f
     val cost = per100?.let { drive.tripKm * it / 100f * pricePerL }
-    HubCard(Modifier.fillMaxWidth().height(100.dp).testTag("home_trip")) {
+    HubCard(Modifier.fillMaxWidth().height(104.dp).testTag("home_trip")) {
         Row(Modifier.fillMaxSize().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             Stat(localDigits(String.format(Locale.US, "%.1f", drive.tripKm)), stringResource(R.string.hub_trip_km))
             Divider()
@@ -214,8 +215,8 @@ private fun TripStrip(drive: DriveState, per100: Float?, pricePerL: Float) {
 @Composable
 private fun RowScope.Stat(value: String, label: String) {
     Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(value, style = Hub.type.title.copy(fontSize = 32.sp), color = Hub.colors.textStrong, maxLines = 1)
-        Text(label, style = Hub.type.caption, color = Hub.colors.muted, maxLines = 1)
+        Text(value, style = Hub.type.title.copy(fontSize = 30.sp).tight(), color = Hub.colors.textStrong, maxLines = 1)
+        Text(label, style = Hub.type.caption.tight(), color = Hub.colors.muted, maxLines = 1)
     }
 }
 
@@ -297,7 +298,7 @@ private fun NavCard(s: NavStep, modifier: Modifier, onClick: () -> Unit) {
 
 @Composable
 private fun Dock(nav: HubNavigator) {
-    Row(Modifier.fillMaxWidth().height(104.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+    Row(Modifier.fillMaxWidth().height(116.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         AaTile(nav, Modifier.weight(1.6f).fillMaxHeight())
         Tile("🗺", stringResource(R.string.hub_tile_trips), HubThemes.TileTrips, { nav.go(HubScreen.TRIPS) },
             Modifier.weight(1f).fillMaxHeight(), tag = "tile_trips")

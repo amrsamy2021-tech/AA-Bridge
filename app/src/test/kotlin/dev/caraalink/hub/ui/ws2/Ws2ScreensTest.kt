@@ -6,6 +6,7 @@ import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.preference.PreferenceManager
@@ -73,6 +74,21 @@ class Ws2ScreensTest {
     @Test fun welcomeShowsNeutralLogoWithoutPickedImage() {
         render(HubBackStack(HubScreen.WELCOME))
         compose.onNodeWithTag("welcome_neutral_logo", useUnmergedTree = true).assertExists()
+    }
+
+    // PLAN §8 row 1: a logo picked on the phone replaces the neutral mark (nothing brand-related in the repo).
+    @Test fun welcomeShowsPickedLogo() {
+        val app = ApplicationProvider.getApplicationContext<Application>()
+        val file = java.io.File(app.filesDir, "hub/welcome_logo").apply { parentFile!!.mkdirs() }
+        val bmp = android.graphics.Bitmap.createBitmap(900, 200, android.graphics.Bitmap.Config.ARGB_8888)
+        bmp.eraseColor(0xFFE0463A.toInt())
+        file.outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+        PreferenceManager.getDefaultSharedPreferences(app).edit().putString(Ws2Prefs.WELCOME_LOGO, file.absolutePath).commit()
+        render(HubBackStack(HubScreen.WELCOME))
+        compose.waitUntil(5_000) {
+            compose.onAllNodesWithTag("welcome_picked_logo", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithTag("welcome_neutral_logo", useUnmergedTree = true).assertDoesNotExist()
     }
 
     // C-6: each tile opens its screen; BACK returns Home.
