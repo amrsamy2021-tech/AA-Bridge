@@ -209,7 +209,7 @@ private fun LimitChip(limit: Int) {
 private fun ClockBlock(now: ZonedDateTime, today: PrayerDay?) {
     val locale = LocalConfiguration.current.locales[0] ?: Locale.getDefault()
     val c = Hub.colors
-    // The big clock stays in Latin digits, as in the prototype; every other number follows the UI language.
+    // All numbers are Western digits (0-9), Arabic UI included.
     Text(
         now.format(DateTimeFormatter.ofPattern("h:mm", Locale.US)),
         style = Hub.type.clock.numerals().glow(c.accent2.copy(alpha = 0.3f)),
