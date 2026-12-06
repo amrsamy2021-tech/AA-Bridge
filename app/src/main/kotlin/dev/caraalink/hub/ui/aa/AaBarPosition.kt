@@ -39,6 +39,10 @@ data class AaBarPosition(val x: Float, val y: Float) {
         val TOP_LEFT = AaBarPosition(0f, 0f)
 
         /** The position for a view whose top-left is at [left], [top] px, clamped into [room]. */
+        /** The bar's new left after its width went from [oldWidth] to [newWidth]: the edge on its [side] stays put. */
+        fun keepEdge(left: Float, oldWidth: Int, newWidth: Int, side: AaBarSide): Float =
+            if (side == AaBarSide.RIGHT) left - (newWidth - oldWidth) else left
+
         fun fromOffset(left: Float, top: Float, room: Room): AaBarPosition = AaBarPosition(
             if (room.width == 0) 0f else (left / room.width).coerceIn(0f, 1f),
             if (room.height == 0) 0f else (top / room.height).coerceIn(0f, 1f),

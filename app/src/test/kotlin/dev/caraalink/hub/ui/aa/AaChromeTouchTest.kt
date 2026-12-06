@@ -195,10 +195,12 @@ class AaChromeTouchTest {
         build(AaLayout.FULL_BAR)
         val bar = hubView()
         val startX = bar.x
+        val startWidth = bar.width
         drag(bar.x + bar.width - 24f - 4f - 17f, bar.y + 60f, dx = -400f, dy = 0f)
         relayout()
-        // The bar follows the finger exactly, instead of drifting as its own view moves under it.
-        assertEquals(startX - 400f, bar.x, 2f)
+        // The bar follows the finger exactly, instead of drifting as its own view moves under it (or re-sizes:
+        // now on the left half, its left edge must stay where the finger left it).
+        assertEquals("width $startWidth -> ${bar.width}", startX - 400f, bar.x, 2f)
     }
 
     @Test

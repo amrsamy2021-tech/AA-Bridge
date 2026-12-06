@@ -21,10 +21,21 @@ internal class AaBarMover(
         private set
 
     init {
-        // A fold, an unfold or a new screen size changes the room; keep the same relative place.
-        val relayout = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> place(position) }
-        bar.addOnLayoutChangeListener(relayout)
-        area.addOnLayoutChangeListener(relayout)
+        // A new screen size: same relative place.
+        area.addOnLayoutChangeListener { _, l, t, r, b, ol, ot, or, ob ->
+            if (r - l != or - ol || b - t != ob - ot) place(position)
+        }
+        // The bar itself grew or shrank (a fold, the clock ticking to 10:00): keep its nearer edge where it is,
+        // so it never creeps across the screen. Its first layout places it from the saved place.
+        bar.addOnLayoutChangeListener { _, l, _, r, _, ol, _, or, _ ->
+            when {
+                or - ol == 0 -> place(position)
+                r - l != or - ol -> moveTo(
+                    AaBarPosition.keepEdge(bar.translationX, or - ol, r - l, position.side),
+                    bar.translationY,
+                )
+            }
+        }
         onSide(position.side)
     }
 

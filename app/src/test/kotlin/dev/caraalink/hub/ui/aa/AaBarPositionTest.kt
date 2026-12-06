@@ -36,6 +36,14 @@ class AaBarPositionTest {
     }
 
     @Test
+    fun aResizedBarKeepsTheEdgeOnItsSide() {
+        assertEquals("left side: the left edge stays", 300f, AaBarPosition.keepEdge(300f, 800, 860, AaBarSide.LEFT), 0f)
+        assertEquals("right side: the right edge stays", 240f, AaBarPosition.keepEdge(300f, 800, 860, AaBarSide.RIGHT), 0f)
+        assertEquals("folding to a chip on the right moves it right", 1000f,
+            AaBarPosition.keepEdge(300f, 800, 100, AaBarSide.RIGHT), 0f)
+    }
+
+    @Test
     fun savedTextRoundTripsAndBadTextIsIgnored() {
         assertEquals(AaBarPosition(0.3f, 0.7f), AaBarPosition.decode(AaBarPosition(0.3f, 0.7f).encode()))
         assertEquals(AaBarPosition(1f, 0f), AaBarPosition.decode("4,-2"))
