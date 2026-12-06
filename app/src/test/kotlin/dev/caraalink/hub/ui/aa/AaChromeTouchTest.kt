@@ -91,17 +91,20 @@ class AaChromeTouchTest {
     )
 
     /** A finger pressing at [x], [y], moving by [dx], [dy] in small steps, and lifting. */
-    private fun drag(x: Float, y: Float, dx: Float, dy: Float, steps: Int = 20) {
+    private fun drag(x: Float, y: Float, dx: Float, dy: Float, steps: Int = 20): List<Int> {
         val down = SystemClock.uptimeMillis()
+        val trail = mutableListOf<Int>()
         fun send(action: Int, at: Long, px: Float, py: Float) {
             val ev = MotionEvent.obtain(down, at, action, px, py, 0)
             root.dispatchTouchEvent(ev)
             ev.recycle()
             shadowOf(Looper.getMainLooper()).idle()
+            trail += hubView().x.roundToInt()
         }
         send(MotionEvent.ACTION_DOWN, down, x, y)
         for (i in 1..steps) send(MotionEvent.ACTION_MOVE, down + i * 16L, x + dx * i / steps, y + dy * i / steps)
         send(MotionEvent.ACTION_UP, down + (steps + 1) * 16L, x + dx, y + dy)
+        return trail
     }
 
     @Test
@@ -196,11 +199,11 @@ class AaChromeTouchTest {
         val bar = hubView()
         val startX = bar.x
         val startWidth = bar.width
-        drag(bar.x + bar.width - 24f - 4f - 17f, bar.y + 60f, dx = -400f, dy = 0f)
+        val trail = drag(bar.x + bar.width - 24f - 4f - 17f, bar.y + 60f, dx = -400f, dy = 0f)
         relayout()
         // The bar follows the finger exactly, instead of drifting as its own view moves under it (or re-sizes:
         // now on the left half, its left edge must stay where the finger left it).
-        assertEquals("width $startWidth -> ${bar.width}", startX - 400f, bar.x, 2f)
+        assertEquals("width $startWidth -> ${bar.width}, x from $startX: $trail", startX - 400f, bar.x, 2f)
     }
 
     @Test
