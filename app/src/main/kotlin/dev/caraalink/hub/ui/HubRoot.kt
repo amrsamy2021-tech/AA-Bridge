@@ -129,7 +129,6 @@ fun HubRoot(
                     MessageBanner(nav)
                     // Travel mode turned itself on for a long Maps trip (FEATURES-v3 F14): a short pill, tap to open.
                     TravelAutoStartBanner(nav, screen)
-                    OverSpeedWarning(drive.speedKmh, settings.speedLimitKmh, drive.hasFix, settings.speedAlertSound)
                     // Cameras, bumps, rest alert and the camera-saved toast (WS7), under the over-speed warning.
                     RoadAlertHost()
                     // The road's own limit when known (WS7), else the setting.
