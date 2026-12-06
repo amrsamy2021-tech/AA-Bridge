@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import dev.caraalink.hub.core.HubServices
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.first
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.foundation.layout.offset
@@ -33,6 +32,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import dev.caraalink.hub.ui.theme.HubIcon
+import dev.caraalink.hub.ui.theme.HubIcons
+import dev.caraalink.hub.ui.theme.glass
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -89,8 +97,6 @@ private const val INTRO_MS = 2_400L
 /** Logo shrink to the top (row 4b). */
 private const val SHRINK_MS = 1_100
 private const val CAR_FADE_MS = 700
-/** The dua starts this long after the car appears (row 6). */
-private const val DUA_AFTER_CAR_MS = 500L
 /** A car clip that gave no frame by then is skipped. */
 private const val CAR_WAIT_MS = 2_000L
 /** Safety: above this speed Welcome gives way to Home on its own (row 4c). */
@@ -99,15 +105,18 @@ private const val LOGO_SIZE = 250
 private const val LOGO_SMALL = 0.42f
 private const val LOGO_TOP_Y = 62
 
-/** Test hook: car frames to show instead of decoding `hub_welcome_car` (no MP4 decoding under Robolectric). */
+/** Test hooks: car frames to show instead of decoding a clip (picked or shipped); no MP4 decoding under Robolectric. */
 internal object WelcomeTestHooks {
     var carFrames: List<ImageBitmap>? = null
+    /** False in tests that want Welcome without the shipped car (MP4 cannot be decoded under Robolectric). */
+    var bundledCar: Boolean = true
 }
 
 /**
- * Welcome (PLAN §8 rows 1-6). The logo circle plays its intro; when the user picked a car clip
- * (`hub_welcome_car`) the logo then shrinks to the top and the car turns on a turntable under it, with the
- * greeting and the travel dua below. The dua is said once per drive, its seven lines shown one at a time.
+ * Welcome (PLAN §8 rows 1-6, 20, 21). The logo circle plays its intro; then the logo shrinks to the top and
+ * the car turns on a turntable under it (the brown X35 shipped in the app, or the clip picked on the phone,
+ * `hub_welcome_car`), with the greeting and the travel-dua button below. The dua plays only when the button
+ * is tapped (tap again to stop; leaving Welcome stops it), its seven lines shown one at a time.
  * Welcome stays until a tap (a drag on the car only turns it), except that it goes Home on its own once the
  * car is above [WELCOME_AUTO_HOME_KMH]. Static in screenshot tests (no ticks): final layout, dua half way.
  */
@@ -126,49 +135,57 @@ fun WelcomeScreen(nav: HubNavigator) {
     val fast = drive.speedKmh > WELCOME_AUTO_HOME_KMH
     LaunchedEffect(fast) { if (fast) goHome() }
 
-    // Car stage: frames from the user's clip (or the test hook), arriving while the logo plays.
+    // Car stage: frames from the user's clip, else the shipped turntable (or the test hook), arriving while the logo plays.
     val override = WelcomeTestHooks.carFrames
-    val wantsCar = override != null || prefs.welcomeCar.isNotBlank()
+    val wantsCar = override != null || prefs.welcomeCar.isNotBlank() || WelcomeTestHooks.bundledCar
     val frames by produceState(override.orEmpty(), prefs.welcomeCar) {
-        if (override == null && prefs.welcomeCar.isNotBlank()) carFrames(prefs.welcomeCar).collect { value = it }
+        if (override == null && wantsCar) carFrames(ctx, prefs.welcomeCar).collect { value = it }
     }
     var carFailed by remember { mutableStateOf(false) }
     val carMode = wantsCar && !carFailed
     val shrink = remember { Animatable(if (ticks || !carMode) 0f else 1f) }
     val carAlpha = remember { Animatable(if (ticks && carMode) 0f else 1f) }
 
-    // Dua: once per drive; when there is no audio (voice off, already said, tests) a timer paces the words.
+    // Dua (row 21): only on the button. Without audio (voice off, no Arabic TTS, tests) a timer paces the words.
     var duaOn by remember { mutableStateOf(!ticks) }
     var audioStarted by remember { mutableStateOf(false) }
     val audioLine by DuaPlayer.line.collectAsState()
     val audioPlaying by DuaPlayer.playing.collectAsState()
     val timer = remember { Animatable(if (ticks) 0f else 0.55f) }
-    fun startDua() {
-        if (duaOn) return
+    var runs by remember { mutableIntStateOf(0) }
+    fun toggleDua() {
+        if (duaOn && (if (audioStarted) audioPlaying else timer.value < 1f)) {
+            DuaPlayer.stop(); duaOn = false; audioStarted = false
+            return
+        }
+        DuaPlayer.stop()
         duaOn = true
+        runs++
         audioStarted = prefs.duaVoice && DuaPlayer.playOncePerDrive(
-            ctx, prefs.duaFile, prefs.duaTrimStartMs, prefs.duaTrimEndMs, bundled = prefs.duaBundled, lineStartsMs = prefs.lineStartsMs,
+            ctx, prefs.duaFile, prefs.duaTrimStartMs, prefs.duaTrimEndMs, bundled = prefs.duaBundled,
+            lineStartsMs = prefs.lineStartsMs, force = true,
         )
     }
+    // Leaving Welcome stops the dua (row 21).
+    DisposableEffect(Unit) { onDispose { DuaPlayer.stop() } }
 
     if (ticks) {
         LaunchedEffect(Unit) {
-            if (!wantsCar) { startDua(); return@LaunchedEffect }
+            if (!wantsCar) return@LaunchedEffect
             delay(INTRO_MS)
             if (frames.isEmpty()) {
                 // The clip is still decoding (or cannot be read): wait a little, then do without it.
                 withTimeoutOrNull(CAR_WAIT_MS) { snapshotFlow { frames.isNotEmpty() }.first { it } }
-                if (frames.isEmpty()) { carFailed = true; startDua(); return@LaunchedEffect }
+                if (frames.isEmpty()) { carFailed = true; return@LaunchedEffect }
             }
             shrink.animateTo(1f, tween(SHRINK_MS))
-            launch { carAlpha.animateTo(1f, tween(CAR_FADE_MS)) }
-            delay(DUA_AFTER_CAR_MS)
-            startDua()
+            carAlpha.animateTo(1f, tween(CAR_FADE_MS))
         }
-        LaunchedEffect(duaOn) {
-            if (duaOn) timer.animateTo(1f, tween(Greeting.DUA_MS.toInt(), easing = LinearEasing))
+        LaunchedEffect(runs) {
+            if (runs > 0) { timer.snapTo(0f); timer.animateTo(1f, tween(Greeting.DUA_MS.toInt(), easing = LinearEasing)) }
         }
     }
+    val duaPlaying = duaOn && (if (audioStarted) audioPlaying else timer.value < 1f)
     val total = Greeting.DUA_LINES.size
     val line = when {
         !duaOn -> -1
@@ -189,15 +206,14 @@ fun WelcomeScreen(nav: HubNavigator) {
                 LogoCircle(prefs.welcomeLogo, LOGO_SIZE.dp, animate = ticks)
                 Spacer(Modifier.height(26.dp))
                 Text(greeting, style = Hub.type.headline.numerals(), modifier = Modifier.testTag("welcome_greeting"))
-                Spacer(Modifier.height(14.dp))
-                DuaLines(line)
-                Spacer(Modifier.height(16.dp))
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SoundBars(active = audioStarted && audioPlaying)
-                    Text(stringResource(R.string.hub_dua_title), style = Hub.type.label, color = c.subtle)
+                Spacer(Modifier.height(18.dp))
+                DuaButton(duaPlaying, audioStarted && audioPlaying, ::toggleDua)
+                if (duaOn) {
+                    Spacer(Modifier.height(14.dp))
+                    DuaLines(line)
+                    Spacer(Modifier.height(12.dp))
+                    DuaProgress(progress, Modifier.width(420.dp))
                 }
-                Spacer(Modifier.height(12.dp))
-                DuaProgress(progress, Modifier.width(420.dp))
                 Spacer(Modifier.height(14.dp))
                 Text(stringResource(R.string.hub_welcome_tap), style = Hub.type.caption, color = c.label)
             }
@@ -210,12 +226,14 @@ fun WelcomeScreen(nav: HubNavigator) {
                 Spacer(Modifier.height(topSpace))
                 CarTurntable(frames, animate = ticks, modifier = Modifier.fillMaxWidth(0.72f).weight(1f))
                 Text(greeting, style = Hub.type.headline.numerals(), modifier = Modifier.testTag("welcome_greeting"))
-                Spacer(Modifier.height(6.dp))
-                DuaLines(line, fontSize = 28)
-                Spacer(Modifier.height(10.dp))
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    SoundBars(active = audioStarted && audioPlaying)
-                    DuaProgress(progress, Modifier.width(160.dp))
+                Spacer(Modifier.height(8.dp))
+                if (duaOn) {
+                    DuaLines(line, fontSize = 28)
+                    Spacer(Modifier.height(8.dp))
+                }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    DuaButton(duaPlaying, audioStarted && audioPlaying, ::toggleDua)
+                    if (duaOn) DuaProgress(progress, Modifier.width(160.dp))
                     Text(stringResource(R.string.hub_welcome_tap_car), style = Hub.type.caption, color = c.label)
                 }
             }
@@ -227,6 +245,30 @@ fun WelcomeScreen(nav: HubNavigator) {
             Box(Modifier.align(Alignment.TopCenter).offset(y = centreY - (LOGO_SIZE / 2).dp).graphicsLayer { scaleX = scale; scaleY = scale }) {
                 LogoCircle(prefs.welcomeLogo, LOGO_SIZE.dp, animate = ticks)
             }
+        }
+    }
+}
+
+/** "دعاء السفر ▶" (PLAN §8 row 21): big glass pill; tap plays the dua, tap again stops it. */
+@Composable
+private fun DuaButton(playing: Boolean, sound: Boolean, onClick: () -> Unit) {
+    val c = Hub.colors
+    val label = stringResource(R.string.hub_dua_button)
+    val state = stringResource(if (playing) R.string.hub_on else R.string.hub_off)
+    Row(
+        Modifier.height(64.dp).clip(RoundedCornerShape(32.dp))
+            .glass(hot = if (playing) c.accent2 else null, radius = 32.dp)
+            .semantics { contentDescription = label; stateDescription = state }
+            .clickable(onClick = onClick)
+            .padding(horizontal = 26.dp)
+            .testTag("welcome_dua_button"),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        if (playing) SoundBars(active = sound)
+        Text(label, style = Hub.type.heading.copy(fontWeight = FontWeight.Bold), color = c.textStrong)
+        Box(Modifier.size(38.dp).clip(CircleShape).background(if (playing) c.accent2 else Color.White.copy(alpha = 0.12f)), contentAlignment = Alignment.Center) {
+            HubIcon(if (playing) HubIcons.Stop else HubIcons.Triangle, tint = Color.White, size = 20.dp)
         }
     }
 }

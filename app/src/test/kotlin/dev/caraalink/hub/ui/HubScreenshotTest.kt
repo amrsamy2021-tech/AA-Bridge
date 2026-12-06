@@ -78,9 +78,9 @@ class HubScreenshotTest {
         render(HubBackStack())
         fakes.drive.setSpeed(120f)
         compose.waitForIdle()
-        compose.onNodeWithTag("over_limit_banner").assertExists()
+        compose.onNodeWithTag("overspeed_banner").assertExists()
         fakes.drive.setSpeed(40f)
         compose.waitForIdle()
-        compose.onNodeWithTag("over_limit_banner").assertDoesNotExist()
+        compose.onNodeWithTag("overspeed_banner").assertDoesNotExist()
     }
 }

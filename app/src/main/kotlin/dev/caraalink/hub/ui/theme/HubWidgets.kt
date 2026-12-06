@@ -123,7 +123,7 @@ private const val GAUGE_SPAN = 270f
  * The instrument speed gauge (PLAN §9): dark dial with a gradient bezel, 33 ticks every 5 km/h over 270°
  * (majors every 20 with labels), ticks up to the current speed lit in accent two (red over the limit), a
  * glowing a1→a2 value arc with a white tip, and a red limit tick outside the ring. [intro] = do the startup
- * sweep 0 → 160 → current (1.8 s, ease-out) the first time after link-up.
+ * sweep 0 → 160 → current (0.6 s, ease-out) the first time after link-up.
  */
 @OptIn(ExperimentalTextApi::class)
 @Composable
@@ -138,8 +138,8 @@ fun SpeedGauge(
     if (animate) {
         LaunchedEffect(Unit) {
             GaugeIntro.played = true
-            sweep.animateTo(maxKmh, tween(900, easing = { t -> 1f - (1f - t) * (1f - t) * (1f - t) }))
-            sweep.animateTo(speedKmh, tween(900, easing = { t -> 1f - (1f - t) * (1f - t) * (1f - t) }))
+            sweep.animateTo(maxKmh, tween(300, easing = { t -> 1f - (1f - t) * (1f - t) * (1f - t) }))
+            sweep.animateTo(speedKmh, tween(300, easing = { t -> 1f - (1f - t) * (1f - t) * (1f - t) }))
             sweeping = false
         }
     }

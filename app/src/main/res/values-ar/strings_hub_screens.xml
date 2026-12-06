@@ -160,4 +160,7 @@
     <string name="hub_maint_def_licence">تجديد الرخصة</string>
     <string name="hub_maint_def_insurance">التأمين</string>
     <string name="hub_maint_setup_hint">دوس «اتعمل» أول ما تعمل الحاجة والعدّ يبدأ لوحده</string>
+    <string name="hub_overspeed_title">تخطيت السرعة</string>
+    <string name="hub_overspeed_limit">الحد %1$s كم/س</string>
+    <string name="hub_overspeed_ok">تمام</string>
 </resources>
