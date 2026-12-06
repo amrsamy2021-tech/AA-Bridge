@@ -33,7 +33,7 @@ import dev.caraalink.hub.ui.prayer.PrayerScreen
 import dev.caraalink.hub.ui.speedo.SpeedoScreen
 import dev.caraalink.hub.ui.theme.HubBackground
 import dev.caraalink.hub.ui.theme.HubTheme
-import dev.caraalink.hub.ui.theme.OverLimitEdge
+import dev.caraalink.hub.ui.speedo.OverSpeedWarning
 import dev.caraalink.hub.ui.theme.hubCanvasScale
 import dev.caraalink.hub.ui.trips.TripsScreen
 import dev.caraalink.hub.ui.video.VideoScreen
@@ -96,8 +96,8 @@ fun HubRoot(
                         transitionSpec = { fadeIn() togetherWith fadeOut() },
                         label = "hub-screen",
                     ) { s -> HubScreenContent(s, nav) }
-                    val showEdge = screen != HubScreen.WELCOME && screen != HubScreen.PARKED
-                    OverLimitEdge(showEdge && drive.speedKmh > settings.speedLimitKmh, settings.speedLimitKmh)
+                    // Over-speed warning over every screen (PLAN §8 row 22): glow + banner + tone until "تمام".
+                    OverSpeedWarning(drive.speedKmh, settings.speedLimitKmh, drive.hasFix, settings.speedAlertSound)
                 }
             }
         }

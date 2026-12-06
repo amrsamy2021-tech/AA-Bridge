@@ -129,7 +129,8 @@ class LiveDriveSource(
 
     private fun handle(e: DriveEngine.Events) {
         _state.value = engine.state
-        if (e.alert && HubSettings.read(prefs).speedAlertSound) beep()
+        // The over-speed tone now comes from the on-screen warning (ui/speedo/OverSpeed.kt), which repeats it until
+        // the driver taps "تمام"; a second one-shot beep here would double it.
         e.zeroTo100Sec?.let {
             val best = engine.zeroTo100.bestSec
             if (best != null && best != _bestZeroTo100.value) {
