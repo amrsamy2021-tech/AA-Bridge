@@ -50,6 +50,7 @@ import dev.caraalink.hub.ui.theme.HubIcons
 import dev.caraalink.hub.ui.theme.HubPrimaryButton
 import dev.caraalink.hub.ui.theme.Pill
 import dev.caraalink.hub.ui.theme.localDigits
+import dev.caraalink.hub.ui.theme.tightLine
 import dev.caraalink.hub.ui.trips.BigValue
 import dev.caraalink.hub.ui.trips.ClayTile
 import dev.caraalink.hub.ui.trips.ScreenHeader
@@ -116,7 +117,7 @@ fun WalletScreen(nav: HubNavigator) {
                     onClick = { adding = true }, color = WalletAmber, radius = 22.dp,
                     modifier = Modifier.weight(1f).fillMaxHeight().testTag("wallet_add"),
                 ) {
-                    Text(stringResource(R.string.hub_wallet_add), style = Hub.type.heading, color = Color.White)
+                    Text(stringResource(R.string.hub_wallet_add), style = Hub.type.heading, color = Color.White, modifier = Modifier.tightLine(34.dp))
                 }
                 HubGlass(
                     Modifier.weight(1f).fillMaxHeight().testTag("wallet_report"), onClick = { nav.go(HubScreen.REPORT) },
@@ -191,13 +192,13 @@ internal fun Bar(fraction: Float, color: Color, modifier: Modifier) {
 private fun RecentCard(recent: List<WalletMath.Entry>, modifier: Modifier) {
     val c = Hub.colors
     HubGlass(modifier.testTag("wallet_recent")) {
-        Column(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Column(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(stringResource(R.string.hub_wallet_recent), style = Hub.type.label, color = c.subtle)
             if (recent.isEmpty()) Text(stringResource(R.string.hub_wallet_recent_empty), style = Hub.type.body, color = c.label)
             recent.forEach { e ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     val (art, line) = e.bucket.art()
-                    ClayTile(art, line, e.bucket.color().copy(alpha = 0.14f), size = 46.dp, radius = 14.dp)
+                    ClayTile(art, line, e.bucket.color().copy(alpha = 0.14f), size = 40.dp, radius = 12.dp)
                     val text = when {
                         e.liters != null -> stringResource(R.string.hub_wallet_fuel_line, oneDecimal(e.liters))
                         e.note != null -> e.bucket.label() + " · " + e.note

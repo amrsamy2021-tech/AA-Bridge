@@ -129,7 +129,7 @@ fun ReportScreen(nav: HubNavigator) {
                 },
                 color = Color(0xFF16A34A), radius = 22.dp, modifier = Modifier.weight(1f).fillMaxHeight().testTag("report_share"),
             ) {
-                Text(stringResource(if (shared) R.string.hub_report_shared else R.string.hub_report_share), style = Hub.type.heading, color = Color.White)
+                Text(stringResource(if (shared) R.string.hub_report_shared else R.string.hub_report_share), style = Hub.type.heading, color = Color.White, modifier = Modifier.tightLine(34.dp))
             }
             HubGlass(
                 Modifier.weight(1f).fillMaxHeight().testTag("report_prev"), onClick = {
