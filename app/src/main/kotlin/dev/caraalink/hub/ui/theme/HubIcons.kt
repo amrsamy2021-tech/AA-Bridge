@@ -1,8 +1,12 @@
 package dev.caraalink.hub.ui.theme
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -45,6 +49,12 @@ object HubIcons {
     val Cal = icon("cal", "M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z", "M4 10h16", "M8 3v4", "M16 3v4")
     val Back = icon("back", "M15 5l-7 7 7 7", mirror = true)
     val Kaaba = icon("kaaba", "M5 8l7-3 7 3v9l-7 3-7-3Z", "M5 8l7 3 7-3", "M12 11v9", "M5 11.5l7 3 7-3")
+    // Line fallbacks for art that only ships as clay bitmaps (hub_ic_<name>.png).
+    val Car = icon("car", "M3 16v-3l2-5h14l2 5v3Z", "M3 13h18", "M7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z", "M17 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z")
+    val Settings = icon("settings", "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z", "M12 2v3", "M12 19v3", "M2 12h3", "M19 12h3", "M4.9 4.9l2.1 2.1", "M17 17l2.1 2.1", "M4.9 19.1L7 17", "M17 7l2.1-2.1")
+    val Oil = icon("oil", "M12 3s-6 7-6 11a6 6 0 0 0 12 0c0-4-6-11-6-11Z")
+    val Phone = icon("phone", "M7 3h10a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z", "M11 18h2")
+    val Moon = icon("moon", "M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z")
     val Battery = icon("battery", "M3 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z", "M22 11v2")
 
     private fun icon(name: String, vararg paths: String, mirror: Boolean = false): ImageVector =
@@ -62,8 +72,32 @@ object HubIcons {
         }.build()
 }
 
-/** One line icon at [size], tinted. Decorative by default: give the parent its spoken label. */
+/**
+ * One icon at [size]. From [CLAY_MIN] up, Amr's clay 3D art (`res/drawable-nodpi/hub_ic_<name>.png`, PLAN §8
+ * row 15) is drawn when it exists, untinted; smaller sizes and icons without art keep the tinted line icon.
+ * Decorative by default: give the parent its spoken label.
+ */
 @Composable
 fun HubIcon(icon: ImageVector, modifier: Modifier = Modifier, tint: Color = Hub.colors.text, size: Dp = 24.dp) {
-    Icon(icon, contentDescription = null, modifier = modifier.size(size), tint = tint)
+    val art = if (size >= CLAY_MIN) clayRes(icon) else 0
+    if (art != 0) Image(painterResource(art), null, modifier.size(size))
+    else Icon(icon, contentDescription = null, modifier = modifier.size(size), tint = tint)
 }
+
+/** Icons this size or larger use the clay bitmaps (PLAN §8 row 15); small controls keep line icons. */
+val CLAY_MIN: Dp = 28.dp
+
+/** Line icons whose clay art has another name (the dock glyphs). */
+private val CLAY_ALIAS = mapOf("route" to "trips", "mosque" to "prayer", "wrench" to "maint")
+
+/** `hub_ic_<name>` for [icon], or 0 when no clay art ships for it. */
+@Composable
+fun clayRes(icon: ImageVector): Int {
+    val ctx = LocalContext.current
+    val name = icon.name.removePrefix("hub_")
+    return remember(name) { clayRes(ctx, CLAY_ALIAS[name] ?: name) }
+}
+
+@android.annotation.SuppressLint("DiscouragedApi")
+fun clayRes(ctx: android.content.Context, name: String): Int =
+    ctx.resources.getIdentifier("hub_ic_$name", "drawable", ctx.packageName)
