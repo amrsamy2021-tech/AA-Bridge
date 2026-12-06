@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -35,6 +36,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -235,7 +237,8 @@ private fun RoadLimitsGroup(prefs: SharedPreferences) {
                 SmallRound("−") { change(-10) }
                 Text(
                     limits.getValue(c).toString(), color = Dash.Teal, fontSize = 17.sp, fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(horizontal = 12.dp).testTag("hubset_road_limit_${c.name.lowercase()}"),
+                    textAlign = TextAlign.Center, // fixed width: the − buttons line up for 2- and 3-digit limits
+                    modifier = Modifier.width(56.dp).testTag("hubset_road_limit_${c.name.lowercase()}"),
                 )
                 SmallRound("+") { change(10) }
             }
