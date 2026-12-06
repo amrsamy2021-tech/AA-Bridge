@@ -118,6 +118,7 @@ class LiveDriveSource(
     }
 
     private fun onLocation(loc: Location) {
+        countFix()
         val fix = GpsFix(
             timeMs = now(), lat = loc.latitude, lon = loc.longitude,
             speedMps = if (loc.hasSpeed()) loc.speed else null,
@@ -170,10 +171,12 @@ class LiveDriveSource(
             return false
         }
         return try {
-            lm.requestLocationUpdates(provider, 1_000L, 0f, listener, Looper.getMainLooper())
+            // minTime 0: every fix the GNSS chip produces (usually 1 Hz, often more), no extra batching (PLAN §8 row 24).
+            lm.requestLocationUpdates(provider, 0L, 0f, listener, Looper.getMainLooper())
             main.removeCallbacks(ticker)
             main.postDelayed(ticker, 1_000)
             Log.i(TAG, "location on ($provider)")
+            warmStart(lm, provider)
             true
         } catch (e: SecurityException) {
             log(e)
@@ -184,13 +187,42 @@ class LiveDriveSource(
         }
     }
 
-    /** Fused when the phone has it (Android 12+), else raw GPS. Fused still gives Doppler speed from the GNSS chip. */
+    /**
+     * Raw GPS first: its Doppler speed arrives without the fused provider's smoothing, which made the gauge lag
+     * (PLAN §8 row 24). Fused (Android 12+) only when GPS is off.
+     */
     private fun pickProvider(lm: LocationManager): String? {
         val enabled = lm.getProviders(true)
+        if (LocationManager.GPS_PROVIDER in enabled) return LocationManager.GPS_PROVIDER
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && LocationManager.FUSED_PROVIDER in enabled) {
             return LocationManager.FUSED_PROVIDER
         }
-        return LocationManager.GPS_PROVIDER.takeIf { it in enabled }
+        return null
+    }
+
+    /** Shows speed from a fresh last-known fix (< 5 s old) right away instead of waiting for the first update. */
+    @SuppressLint("MissingPermission") // only called after the permission check in startLocation()
+    private fun warmStart(lm: LocationManager, provider: String) {
+        runCatching {
+            val last = lm.getLastKnownLocation(provider) ?: return
+            val ageMs = (android.os.SystemClock.elapsedRealtimeNanos() - last.elapsedRealtimeNanos) / 1_000_000
+            if (ageMs in 0..WARM_MAX_AGE_MS) onLocation(last)
+        }.onFailure { log(it) }
+    }
+
+    private var rateCount = 0
+    private var rateSinceMs = 0L
+
+    /** Logs the fix rate every 10 s while listening (tune minTime / provider from a field log). */
+    private fun countFix() {
+        val t = now()
+        if (rateSinceMs == 0L) rateSinceMs = t
+        rateCount++
+        if (t - rateSinceMs >= 10_000) {
+            Log.i(TAG, "fix rate %.1f/s".format(rateCount * 1000f / (t - rateSinceMs)))
+            rateCount = 0
+            rateSinceMs = t
+        }
     }
 
     private fun beep() {
@@ -204,6 +236,7 @@ class LiveDriveSource(
 
     companion object {
         private const val TAG = "HubDrive"
+        private const val WARM_MAX_AGE_MS = 5_000L
         private const val PREFS = "hub_drive"
         private const val KEY_BEST_0_100 = "best_0_100_s"
     }
