@@ -163,7 +163,7 @@ private fun SpeedChart(kind: PerfKind, latest: List<SpeedSample>, best: List<Spe
     val labelStyle = TextStyle(color = Hub.colors.label, fontSize = 15.sp, fontFamily = Hub.type.caption.fontFamily, textAlign = TextAlign.Center)
     val all = latest + best
     val maxT = ((all.maxOfOrNull { it.tMs } ?: 12_000L) / 1000.0).let { ceil(it / 2) * 2 }.coerceAtLeast(2.0).toFloat()
-    val maxV = ((all.maxOfOrNull { it.kmh } ?: 100f) / 20f).let { ceil(it) * 20 }.coerceAtLeast(20.0).toFloat()
+    val maxV = ((all.maxOfOrNull { it.kmh } ?: 100f) / 20f).let { ceil(it) * 20f }.coerceAtLeast(20f)
     Canvas(modifier.testTag("perf_curve")) {
         val left = 56.dp.toPx()
         val bottom = size.height - 34.dp.toPx()

@@ -351,8 +351,9 @@ private fun Dock(nav: HubNavigator) {
         // FEATURES-v3 F5: car wallet, with a red count when a paper is about to expire.
         if (LocalHubSettings.current.walletOn) {
             val alerts = walletAlertCount()
+            val badge: (@Composable () -> Unit)? = if (alerts > 0) { { AlertCount(alerts) } } else null
             Tile(HubGlyph.WALLET, stringResource(R.string.hub_tile_wallet), Color(0xFFEAB308), { nav.go(HubScreen.WALLET) },
-                Modifier.weight(1f).fillMaxHeight(), tag = "tile_wallet", badge = if (alerts > 0) ({ AlertCount(alerts) }) else null)
+                Modifier.weight(1f).fillMaxHeight(), tag = "tile_wallet", badge = badge)
         }
     }
 }

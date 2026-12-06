@@ -64,11 +64,12 @@ class LiveDriveInsights(
     }
 
     private fun setListening(want: Boolean) {
+        val sm = sensors ?: return
         val sensor = accel ?: return
         if (want == listening) return
         listening = want
-        if (want) sensors.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_GAME, main)
-        else sensors.unregisterListener(listener)
+        if (want) sm.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_GAME, main)
+        else sm.unregisterListener(listener)
     }
 
     private fun store(out: DriveInsights.Out) {
