@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Smart day (FEATURES-v3 wave 1): themes, adhkar, smart Welcome, parking meter. -->
+<resources>
+    <!-- Adhkar -->
+    <string name="hub_adhkar_button">الأذكار</string>
+    <string name="hub_adhkar_morning">أذكار الصباح</string>
+    <string name="hub_adhkar_evening">أذكار المساء</string>
+    <string name="hub_adhkar_of">%1$s من %2$s</string>
+    <string name="hub_adhkar_tap">المس الكارت عشان تعدّ</string>
+    <string name="hub_adhkar_recite">اقرأها من حفظك</string>
+    <string name="hub_adhkar_done">تقبّل الله منك</string>
+    <string name="hub_adhkar_restart">من الأول</string>
+    <string name="hub_adhkar_next">اللي بعده</string>
+    <string name="hub_adhkar_prev">اللي قبله</string>
+    <string name="hub_adhkar_kahf">النهارده الجمعة: سورة الكهف</string>
+    <string name="hub_adhkar_times">%1$s مرات</string>
+    <string name="hub_adhkar_once">مرة واحدة</string>
+    <!-- Smart Welcome -->
+    <string name="hub_wi_weather">الجو</string>
+    <string name="hub_wi_usual">مشوارك المعتاد</string>
+    <string name="hub_wi_home">البيت</string>
+    <string name="hub_wi_work">الشغل</string>
+    <string name="hub_wi_other">المشوار المعتاد</string>
+    <string name="hub_wi_usual_time">عادةً %1$s د</string>
+    <string name="hub_wi_next_prayer">الصلاة الجاية</string>
+    <string name="hub_wi_ramadan_day">%1$s رمضان</string>
+    <string name="hub_wi_iftar_in">الفطار بعد %1$s</string>
+    <string name="hub_wi_suhoor">السحور لحد الفجر %1$s</string>
+    <string name="hub_wi_in_min">%1$s د</string>
+    <string name="hub_wi_in_hm">%1$s س %2$s د</string>
+    <!-- Parking meter -->
+    <string name="hub_meter_title">عدّاد الركنة</string>
+    <string name="hub_meter_left">فاضل</string>
+    <string name="hub_meter_over">الوقت خلص</string>
+    <string name="hub_meter_add">+%1$s د</string>
+    <string name="hub_meter_stop">إيقاف</string>
+    <string name="hub_meter_start_hint">ركنة بفلوس؟ شغّل العدّاد</string>
+    <string name="hub_meter_channel">عدّاد الركنة</string>
+    <string name="hub_meter_notif_title">عدّاد الركنة شغّال</string>
+    <string name="hub_meter_notif_warn">فاضل %1$s دقايق على عدّاد الركنة</string>
+    <string name="hub_meter_notif_over">عدّاد الركنة خلص</string>
+    <string name="hub_meter_action">عدّاد %1$s د</string>
+    <!-- Phone settings -->
+    <string name="hub_sd_title">الثيم والأذكار والركنة</string>
+    <string name="hub_sd_theme_mode">نهاري وليلي</string>
+    <string name="hub_sd_mode_auto">تلقائي</string>
+    <string name="hub_sd_mode_day">نهاري</string>
+    <string name="hub_sd_mode_night">ليلي</string>
+    <string name="hub_sd_mode_hint">التلقائي بيقلب ليلي من المغرب لحد الشروق</string>
+    <string name="hub_sd_ramadan">ثيم رمضان لوحده</string>
+    <string name="hub_sd_ramadan_hint">دهبي في رمضان، مع عدّاد الفطار والسحور</string>
+    <string name="hub_sd_night_dim">تعتيم الشاشة بالليل</string>
+    <string name="hub_sd_adhkar">الأذكار</string>
+    <string name="hub_sd_adhkar_hint">الصباح بعد الفجر، والمساء بعد العصر</string>
+    <string name="hub_sd_welcome_smart">ترحيب ذكي</string>
+    <string name="hub_sd_welcome_smart_hint">الجو، ومشوارك المعتاد، والصلاة الجاية في الترحيب</string>
+    <string name="hub_sd_meter_warn">نبّهني قبل ما العدّاد يخلص</string>
+    <string name="hub_sd_percent">%1$s٪</string>
+    <string name="hub_sd_minutes">%1$s د</string>
+</resources>

@@ -30,6 +30,14 @@ class HubSettingsStore(private val p: SharedPreferences) {
     fun setFuelPrice(egpPerL: Float) =
         p.edit().putString(HubSettings.FUEL_PRICE_EGP_PER_L, String.format(Locale.US, "%.2f", egpPerL.coerceIn(1f, 100f))).apply()
 
+    // Smart day (FEATURES-v3 wave 1).
+    fun setThemeMode(mode: HubSettings.ThemeMode) = p.edit().putString(HubSettings.THEME_MODE, mode.key).apply()
+    fun setRamadanTheme(on: Boolean) = p.edit().putBoolean(HubSettings.RAMADAN_THEME, on).apply()
+    fun setNightDim(percent: Int) = p.edit().putInt(HubSettings.NIGHT_DIM_PERCENT, percent.coerceIn(0, 50)).apply()
+    fun setAdhkar(on: Boolean) = p.edit().putBoolean(HubSettings.ADHKAR_ON, on).apply()
+    fun setWelcomeSmart(on: Boolean) = p.edit().putBoolean(HubSettings.WELCOME_SMART, on).apply()
+    fun setParkMeterWarn(min: Int) = p.edit().putInt(HubSettings.PARK_METER_WARN_MIN, min.coerceIn(0, 60)).apply()
+
     // Keys agreed with WS2 (Ws2Prefs mirrors the same strings).
     fun welcomeLogo(): String = p.getString(HubPhoneKeys.WELCOME_LOGO, null).orEmpty()
     fun setWelcomeLogo(path: String?) = p.edit().putString(HubPhoneKeys.WELCOME_LOGO, path.orEmpty()).apply()

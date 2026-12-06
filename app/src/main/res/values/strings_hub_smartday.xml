@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Smart day (FEATURES-v3 wave 1): themes, adhkar, smart Welcome, parking meter. -->
+<resources>
+    <!-- Adhkar -->
+    <string name="hub_adhkar_button">Adhkar</string>
+    <string name="hub_adhkar_morning">Morning adhkar</string>
+    <string name="hub_adhkar_evening">Evening adhkar</string>
+    <string name="hub_adhkar_of">%1$s of %2$s</string>
+    <string name="hub_adhkar_tap">Tap the card to count</string>
+    <string name="hub_adhkar_recite">Recite it from memory</string>
+    <string name="hub_adhkar_done">May Allah accept it from you</string>
+    <string name="hub_adhkar_restart">Start again</string>
+    <string name="hub_adhkar_next">Next</string>
+    <string name="hub_adhkar_prev">Previous</string>
+    <string name="hub_adhkar_kahf">It is Friday: Surat al-Kahf</string>
+    <string name="hub_adhkar_times">%1$s times</string>
+    <string name="hub_adhkar_once">Once</string>
+    <!-- Smart Welcome -->
+    <string name="hub_wi_weather">Weather</string>
+    <string name="hub_wi_usual">Your usual trip</string>
+    <string name="hub_wi_home">Home</string>
+    <string name="hub_wi_work">Work</string>
+    <string name="hub_wi_other">Usual trip</string>
+    <string name="hub_wi_usual_time">usually %1$s min</string>
+    <string name="hub_wi_next_prayer">Next prayer</string>
+    <string name="hub_wi_ramadan_day">%1$s Ramadan</string>
+    <string name="hub_wi_iftar_in">Iftar in %1$s</string>
+    <string name="hub_wi_suhoor">Suhoor until Fajr %1$s</string>
+    <string name="hub_wi_in_min">%1$s min</string>
+    <string name="hub_wi_in_hm">%1$s h %2$s min</string>
+    <!-- Parking meter -->
+    <string name="hub_meter_title">Parking meter</string>
+    <string name="hub_meter_left">Left</string>
+    <string name="hub_meter_over">Time is up</string>
+    <string name="hub_meter_add">+%1$s min</string>
+    <string name="hub_meter_stop">Stop</string>
+    <string name="hub_meter_start_hint">Paid parking? Start the meter</string>
+    <string name="hub_meter_channel">Parking meter</string>
+    <string name="hub_meter_notif_title">Parking meter running</string>
+    <string name="hub_meter_notif_warn">%1$s minutes left on the parking meter</string>
+    <string name="hub_meter_notif_over">Parking meter is over</string>
+    <string name="hub_meter_action">Meter %1$s min</string>
+    <!-- Phone settings -->
+    <string name="hub_sd_title">Theme, adhkar and parking</string>
+    <string name="hub_sd_theme_mode">Day and night</string>
+    <string name="hub_sd_mode_auto">Auto</string>
+    <string name="hub_sd_mode_day">Day</string>
+    <string name="hub_sd_mode_night">Night</string>
+    <string name="hub_sd_mode_hint">Auto turns to night from Maghrib until sunrise</string>
+    <string name="hub_sd_ramadan">Ramadan theme by itself</string>
+    <string name="hub_sd_ramadan_hint">Gold in Ramadan, with iftar and suhoor countdowns</string>
+    <string name="hub_sd_night_dim">Dim the screen at night</string>
+    <string name="hub_sd_adhkar">Adhkar</string>
+    <string name="hub_sd_adhkar_hint">Morning after Fajr, evening after Asr</string>
+    <string name="hub_sd_welcome_smart">Smart welcome</string>
+    <string name="hub_sd_welcome_smart_hint">Weather, your usual trip and the next prayer on Welcome</string>
+    <string name="hub_sd_meter_warn">Warn me before the meter runs out</string>
+    <string name="hub_sd_percent">%1$s%%</string>
+    <string name="hub_sd_minutes">%1$s min</string>
+</resources>

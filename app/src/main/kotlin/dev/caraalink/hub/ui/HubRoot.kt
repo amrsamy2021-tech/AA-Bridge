@@ -25,6 +25,9 @@ import dev.caraalink.hub.core.HubNavigator
 import dev.caraalink.hub.core.HubScreen
 import dev.caraalink.hub.core.HubServices
 import dev.caraalink.hub.core.HubSettings
+import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Color
+import dev.caraalink.hub.ui.adhkar.AdhkarScreen
 import dev.caraalink.hub.ui.eq.EqSheetHost
 import dev.caraalink.hub.ui.fuel.FuelScreen
 import dev.caraalink.hub.ui.home.HomeScreen
@@ -91,7 +94,8 @@ fun HubRoot(
     CompositionLocalProvider(
         LocalHubClock provides clock, LocalHubSettings provides settings, LocalHubTicks provides ticking,
     ) {
-        HubTheme(settings.theme) {
+        val look = rememberDayLook(settings, clock, ticking)
+        HubTheme(settings.theme, colors = look.colors) {
             HubCanvas(modifier) {
                 Box(Modifier.fillMaxSize().testTag("hub_root")) {
                     HubBackground(Modifier.fillMaxSize())
@@ -106,6 +110,10 @@ fun HubRoot(
                     LaunchedEffect(Unit) { warmGaugeFaces(ctx) }
                     // Equalizer sheet (PLAN §8 row 28), opened from any screen's EqButton.
                     EqSheetHost()
+                    // Night (FEATURES-v3 F1): the whole screen a little darker after Maghrib; touches pass through.
+                    if (look.night && settings.nightDimPercent > 0) {
+                        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = settings.nightDimPercent / 100f)).testTag("hub_night_dim"))
+                    }
                     OverSpeedWarning(drive.speedKmh, settings.speedLimitKmh, drive.hasFix, settings.speedAlertSound)
                 }
             }
@@ -127,6 +135,7 @@ fun HubScreenContent(screen: HubScreen, nav: HubNavigator) {
         HubScreen.VIDEO -> VideoScreen(nav)
         HubScreen.PARKED -> ParkedScreen(nav)
         HubScreen.WAITING -> WaitingScreen(nav)
+        HubScreen.ADHKAR -> AdhkarScreen(nav)
     }
 }
 

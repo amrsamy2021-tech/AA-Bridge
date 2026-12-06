@@ -63,6 +63,8 @@ object ParkedNotifier {
             .setSubText(context.getString(R.string.hub_parked_notif_text))
             .setContentIntent(tap)
             .setAutoCancel(true)
+            // Paid parking? Start the meter right from here (FEATURES-v3 F4).
+            .apply { ParkMeterAlerts.startActions(context).forEach { addAction(it) } }
             .build()
         NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, n)
         prefs.edit().putLong(LAST_SHOWN_KEY, spot.atMs).apply()

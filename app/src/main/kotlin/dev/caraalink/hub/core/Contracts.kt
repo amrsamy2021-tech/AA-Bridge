@@ -42,5 +42,5 @@ interface FuelRepo { val fills: Flow<List<FuelFill>>; suspend fun add(f: FuelFil
 interface MaintRepo { val items: Flow<List<MaintItem>>; suspend fun upsert(i: MaintItem); suspend fun markDone(id: Long, km: Float?) }
 interface ParkingRepo { val last: Flow<ParkingSpot?>; suspend fun save(p: ParkingSpot) }
 
-enum class HubScreen { WELCOME, HOME, SPEEDO, PRAYER, TRIPS, FUEL, MAINT, VIDEO, PARKED, WAITING }
+enum class HubScreen { WELCOME, HOME, SPEEDO, PRAYER, TRIPS, FUEL, MAINT, VIDEO, PARKED, WAITING, ADHKAR }
 interface HubNavigator { fun go(s: HubScreen); fun back(): Boolean; fun openAndroidAuto() }
