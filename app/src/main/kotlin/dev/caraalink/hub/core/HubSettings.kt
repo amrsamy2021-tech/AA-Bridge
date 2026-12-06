@@ -24,6 +24,7 @@ object HubSettings {
     // WS5 smart day
     const val THEME_MODE = "hub_theme_mode"
     const val RAMADAN_THEME = "hub_ramadan_theme"
+    const val DAY_LIGHT = "hub_day_light"
     const val NIGHT_DIM_PERCENT = "hub_night_dim_percent"
     const val ADHKAR_ON = "hub_adhkar_on"
     const val WELCOME_SMART = "hub_welcome_smart"
@@ -71,6 +72,8 @@ object HubSettings {
         // FEATURES-v3 (WS0b)
         val themeMode: ThemeMode = ThemeMode.AUTO,
         val ramadanTheme: Boolean = true,
+        /** Light screen from sunrise to Maghrib (and in Day mode); off = the dark look all day. */
+        val dayLight: Boolean = true,
         /** Extra darkening of the whole car screen at night, 0..50 %. */
         val nightDimPercent: Int = 15,
         val adhkarOn: Boolean = true,
@@ -119,6 +122,7 @@ object HubSettings {
         // FEATURES-v3: ints are stored as ints (putInt), unlike the v1.3.0 string numbers above.
         themeMode = ThemeMode.entries.firstOrNull { it.key == p.getString(THEME_MODE, null) } ?: DEFAULTS.themeMode,
         ramadanTheme = p.getBoolean(RAMADAN_THEME, DEFAULTS.ramadanTheme),
+        dayLight = p.getBoolean(DAY_LIGHT, DEFAULTS.dayLight),
         nightDimPercent = p.getInt(NIGHT_DIM_PERCENT, DEFAULTS.nightDimPercent).coerceIn(0, 50),
         adhkarOn = p.getBoolean(ADHKAR_ON, DEFAULTS.adhkarOn),
         welcomeSmart = p.getBoolean(WELCOME_SMART, DEFAULTS.welcomeSmart),

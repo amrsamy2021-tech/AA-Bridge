@@ -153,6 +153,17 @@ object HubThemes {
         baseTop = Color(0xFF0D0906), baseBottom = Color(0xFF030204), poolTopLeft = Color(0xFF2A1C0A),
     )
 
+    /** The daylight looks (light day theme): same hues, deepened for contrast on white in the sun. */
+    private val Daylight: Map<HubColors, HubColors> = mapOf(
+        Blue to Blue.inDaylight(accent1 = Color(0xFF0A9367), accent2 = Color(0xFF0B76BC)),
+        Green to Green.inDaylight(accent1 = Color(0xFF4D8A05), accent2 = Color(0xFF0A9367)),
+        Purple to Purple.inDaylight(accent1 = Color(0xFFC0309A), accent2 = Color(0xFF6644DA)),
+        Ramadan to Ramadan.inDaylight(accent1 = Color(0xFFB06F0E), accent2 = Color(0xFFC25E06)),
+    )
+
+    /** [theme]'s daylight look; a theme without its own tuned accents keeps its accents. */
+    fun daylight(theme: HubColors): HubColors = Daylight[theme] ?: theme.inDaylight(theme.accent1, theme.accent2)
+
     /** Index as stored in the `hub_theme` setting: 0 blue, 1 green, 2 purple. */
     val all = listOf(Blue, Green, Purple)
     fun byIndex(i: Int): HubColors = all.getOrElse(i) { Blue }

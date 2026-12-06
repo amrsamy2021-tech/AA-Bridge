@@ -32,6 +32,10 @@ internal fun SmartDaySettingsGroup(s: HubSettingsStore, v: HubSettings.Values, u
         }
         Caption(stringResource(R.string.hub_sd_mode_hint))
         Divider()
+        SwitchRow(stringResource(R.string.hub_sd_day_light), stringResource(R.string.hub_sd_day_light_hint), v.dayLight, "hubset_day_light") { on ->
+            update { s.setDayLight(on) }
+        }
+        Divider()
         StepperRow(
             stringResource(R.string.hub_sd_night_dim), stringResource(R.string.hub_sd_percent, v.nightDimPercent.toString()), "hubset_night_dim",
             onMinus = { update { s.setNightDim(v.nightDimPercent - 5) } }, onPlus = { update { s.setNightDim(v.nightDimPercent + 5) } },

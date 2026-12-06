@@ -47,6 +47,8 @@
     <string name="hub_sd_mode_day">نهاري</string>
     <string name="hub_sd_mode_night">ليلي</string>
     <string name="hub_sd_mode_hint">التلقائي بيقلب ليلي من المغرب لحد الشروق</string>
+    <string name="hub_sd_day_light">شاشة فاتحة بالنهار</string>
+    <string name="hub_sd_day_light_hint">بيضا وواضحة في الشمس، وترجع غامقة مع المغرب</string>
     <string name="hub_sd_ramadan">ثيم رمضان لوحده</string>
     <string name="hub_sd_ramadan_hint">دهبي في رمضان، مع عدّاد الفطار والسحور</string>
     <string name="hub_sd_night_dim">تعتيم الشاشة بالليل</string>
