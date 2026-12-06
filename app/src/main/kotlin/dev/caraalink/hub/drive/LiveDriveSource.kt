@@ -22,6 +22,7 @@ import dev.caraalink.hub.core.HubSettings
 import dev.caraalink.hub.core.ParkingRepo
 import dev.caraalink.hub.core.Trip
 import dev.caraalink.hub.core.TripRepo
+import dev.caraalink.hub.insights.LiveDriveInsights
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -46,6 +47,8 @@ class LiveDriveSource(
     private val trips: TripRepo,
     private val parking: ParkingRepo,
     fuel: FuelRepo,
+    /** Report and performance recording (FEATURES-v3 F6/F7); fed every accepted fix while a session is on. */
+    private val insights: LiveDriveInsights? = null,
     private val prefs: SharedPreferences = PreferenceManager.getDefaultSharedPreferences(context),
     private val now: () -> Long = System::currentTimeMillis,
 ) : DriveSource {
@@ -111,6 +114,7 @@ class LiveDriveSource(
             sessionOn = false
             val end = engine.endSession(now())
             _state.value = engine.state
+            insights?.end()
             end.trip?.let(::saveTrip)
             end.parking?.let { spot -> scope.launch { runCatching { parking.save(spot) }.onFailure { log(it) } } }
             updateListening()
@@ -125,7 +129,9 @@ class LiveDriveSource(
             accuracyM = if (loc.hasAccuracy()) loc.accuracy else null,
             bearingDeg = if (loc.hasBearing()) loc.bearing else null,
         )
-        handle(engine.onFix(fix))
+        val e = engine.onFix(fix)
+        handle(e)
+        if (sessionOn && e.accepted) insights?.onFix(fix, engine.state)
     }
 
     private fun handle(e: DriveEngine.Events) {
