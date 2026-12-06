@@ -4,7 +4,7 @@ import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
-import android.media.ToneGenerator
+import android.media.SoundPool
 import android.util.Log
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -98,34 +98,90 @@ interface OverSpeedSound {
 
 val LocalOverSpeedSound = staticCompositionLocalOf<OverSpeedSound?> { null }
 
-/** Tone on the media stream (it is what reaches the car speakers), with music ducked while the alert lasts. */
-class ToneOverSpeedSound(context: Context) : OverSpeedSound {
-    private val audio = context.getSystemService(AudioManager::class.java)
+/**
+ * The bundled alert sound (res/raw/hub_overspeed_beep) through SoundPool, so it reaches the car speakers
+ * (PLAN §8 row 22 follow-up: the ToneGenerator stayed silent over the car link). Asks for transient may-duck focus
+ * as navigation guidance; if that is refused (e.g. Android Auto holds focus) it plays anyway, as media. Every
+ * attempt is logged under "HubOverSpeed".
+ */
+class ToneOverSpeedSound private constructor(context: Context) : OverSpeedSound {
+    private val app = context.applicationContext
+    private val audio = app.getSystemService(AudioManager::class.java)
+    private val navAttrs = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
+        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()
+    private val mediaAttrs = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
+        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()
     private val focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
-        .setAudioAttributes(
-            AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
-                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build(),
-        ).build()
-    private var tone: ToneGenerator? = null
+        .setAudioAttributes(navAttrs).setWillPauseWhenDucked(false).setOnAudioFocusChangeListener { }.build()
+
+    // Loaded up front (the Hub creates this player when it shows), so the very first beep is ready.
+    private val nav: Pool? = runCatching { Pool(navAttrs, "navigation") }.onFailure { Log.w(TAG, "nav pool: ${it.message}") }.getOrNull()
+    private val media: Pool? = runCatching { Pool(mediaAttrs, "media") }.onFailure { Log.w(TAG, "media pool: ${it.message}") }.getOrNull()
+    private var focusGranted = false
+    private var active = false
+
+    /** One SoundPool with the beep loaded; [ready] once loading finished. */
+    private inner class Pool(attrs: AudioAttributes, val name: String) {
+        val pool: SoundPool = SoundPool.Builder().setMaxStreams(1).setAudioAttributes(attrs).build()
+        @Volatile var ready = false
+        val id: Int
+        init {
+            pool.setOnLoadCompleteListener { _, _, status ->
+                ready = status == 0
+                Log.i(TAG, "beep loaded for $name: status=$status")
+            }
+            id = pool.load(app, R.raw.hub_overspeed_beep, 1)
+        }
+        fun play(): Int = if (ready) pool.play(id, 1f, 1f, 1, 0, 1f) else 0
+    }
 
     override fun begin() {
-        runCatching { audio?.requestAudioFocus(focus) }.onFailure { log(it) }
+        runCatching {
+            active = true
+            val r = audio?.requestAudioFocus(focus)
+            focusGranted = r == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+            Log.i(TAG, "alert start: focus=${focusName(r)} musicVol=${audio?.getStreamVolume(AudioManager.STREAM_MUSIC)}/" +
+                "${audio?.getStreamMaxVolume(AudioManager.STREAM_MUSIC)} active=${audio?.isMusicActive}")
+        }.onFailure { Log.w(TAG, "alert start failed: ${it.message}", it) }
     }
 
     override fun beep() {
         runCatching {
-            val t = tone ?: ToneGenerator(AudioManager.STREAM_MUSIC, 100).also { tone = it }
-            t.startTone(ToneGenerator.TONE_CDMA_ALERT_CALL_GUARD, 700)
-        }.onFailure { log(it) }
+            // Navigation guidance when we hold focus (ducks the music); otherwise media, which always plays.
+            val first = if (focusGranted) nav else media
+            val second = if (focusGranted) media else nav
+            var used = first
+            var stream = first?.play() ?: 0
+            if (stream == 0) { used = second; stream = second?.play() ?: 0 }
+            Log.i(TAG, "beep: ${if (stream != 0) "playing" else "NOT played (not loaded yet?)"} via ${used?.name} stream=$stream")
+        }.onFailure { Log.w(TAG, "beep failed: ${it.message}", it) }
     }
 
     override fun end() {
-        runCatching { audio?.abandonAudioFocusRequest(focus) }.onFailure { log(it) }
-        tone?.release()
-        tone = null
+        if (!active) return
+        active = false
+        focusGranted = false
+        runCatching {
+            Log.i(TAG, "alert end")
+            audio?.abandonAudioFocusRequest(focus)
+        }.onFailure { Log.w(TAG, "alert end failed: ${it.message}", it) }
     }
 
-    private fun log(t: Throwable) = Log.w("HubOverSpeed", "tone: ${t.message}", t)
+    private fun focusName(r: Int?) = when (r) {
+        AudioManager.AUDIOFOCUS_REQUEST_GRANTED -> "granted"
+        AudioManager.AUDIOFOCUS_REQUEST_FAILED -> "refused"
+        AudioManager.AUDIOFOCUS_REQUEST_DELAYED -> "delayed"
+        else -> "none"
+    }
+
+    companion object {
+        private const val TAG = "HubOverSpeed"
+        @Volatile private var shared: ToneOverSpeedSound? = null
+
+        /** One player per process: Hub and Android Auto screens share it, and its SoundPools stay loaded. */
+        fun shared(context: Context): ToneOverSpeedSound =
+            shared ?: synchronized(this) { shared ?: ToneOverSpeedSound(context.applicationContext).also { shared = it } }
+    }
 }
 
 /** Seconds between warning tones. */
@@ -144,7 +200,7 @@ fun BoxScope.OverSpeedWarning(speedKmh: Float, limitKmh: Int, hasFix: Boolean, s
 
     val ctx = LocalContext.current
     val injected = LocalOverSpeedSound.current
-    val player = injected ?: remember { ToneOverSpeedSound(ctx.applicationContext) }
+    val player = injected ?: remember { ToneOverSpeedSound.shared(ctx) }
     // Screenshot tests run with ticks off and no injected player: no endless tone loop there.
     val ringing = phase == OverSpeed.Phase.ALERT && sound && (LocalHubTicks.current || injected != null)
     LaunchedEffect(ringing) {
