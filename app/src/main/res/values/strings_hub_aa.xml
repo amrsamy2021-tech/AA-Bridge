@@ -15,4 +15,6 @@
     <string name="hub_aa_in_min">in %1$s min</string>
     <string name="hub_aa_in_h_min">in %1$s h %2$s min</string>
     <string name="hub_aa_limit_label">Limit</string>
+    <string name="hub_aa_next_prayer">Next prayer</string>
+    <string name="hub_aa_min_word">min</string>
 </resources>
