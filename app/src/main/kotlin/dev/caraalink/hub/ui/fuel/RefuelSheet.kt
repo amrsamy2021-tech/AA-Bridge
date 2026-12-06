@@ -42,9 +42,9 @@ import dev.caraalink.hub.core.FuelFill
 import dev.caraalink.hub.core.HubServices
 import dev.caraalink.hub.ui.LocalHubClock
 import dev.caraalink.hub.ui.theme.Hub
-import dev.caraalink.hub.ui.theme.HubChip
 import dev.caraalink.hub.ui.theme.HubDimens
 import dev.caraalink.hub.ui.theme.HubGlass
+import dev.caraalink.hub.ui.trips.ClayTile
 import dev.caraalink.hub.ui.theme.HubIcons
 import dev.caraalink.hub.ui.theme.HubPrimaryButton
 import dev.caraalink.hub.ui.theme.HubThemes
@@ -67,7 +67,7 @@ private class RefuelDims(dense: Boolean) {
     val amountSize: Int = if (dense) 56 else 72
     val chipH: Dp = if (dense) 46.dp else 54.dp
     val saveH: Dp = if (dense) 64.dp else 76.dp
-    val chip: Dp = if (dense) 40.dp else 48.dp
+    val chip: Dp = if (dense) 44.dp else 52.dp
 }
 
 /**
@@ -121,7 +121,7 @@ private fun RefuelSheet(
         Column(Modifier.padding(d.pad), verticalArrangement = Arrangement.spacedBy(d.gap)) {
             // Header: chip + title on the reading side, close on the far side.
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                HubChip(HubIcons.Fuel, fuel, size = d.chip)
+                ClayTile("fuel", HubIcons.Fuel, fuel.copy(alpha = 0.14f), size = d.chip, radius = d.chip * 0.3f)
                 Column(Modifier.weight(1f)) {
                     Text(
                         stringResource(if (isEdit) R.string.hub_refuel_edit else R.string.hub_refuel_new),
@@ -238,7 +238,7 @@ private fun RefuelSaved(fill: FuelFill, grade: FuelGrade, dense: Boolean) {
             Modifier.fillMaxWidth().padding(vertical = if (dense) 24.dp else 36.dp, horizontal = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(if (dense) 10.dp else 14.dp),
         ) {
-            HubChip(HubIcons.Fuel, c.go, size = if (dense) 64.dp else 90.dp)
+            ClayTile("fuel", HubIcons.Fuel, c.go.copy(alpha = 0.16f), size = if (dense) 64.dp else 96.dp, radius = if (dense) 20.dp else 28.dp)
             Text(stringResource(R.string.hub_refuel_saved) + " ✓", style = if (dense) Hub.type.title else Hub.type.headline, color = c.textStrong)
             Text(
                 stringResource(R.string.hub_refuel_saved_line, localDigits(grade.key), liters(fill.liters), grouped(fill.priceEgp)),

@@ -19,7 +19,7 @@
     <string name="hub_trip_hours">%1$s س %2$s د</string>
     <string name="hub_trip_no_route">مفيش مسار متسجل</string>
 
-    <string name="hub_fuel_per100">لتر لكل ١٠٠ كم</string>
+    <string name="hub_fuel_per100">لتر لكل 100 كم</string>
     <string name="hub_fuel_monthly">المصروف كل شهر</string>
     <string name="hub_fuel_last">آخر تفويلة</string>
     <string name="hub_fuel_last_line">%1$s لتر • %2$s ج</string>
@@ -41,9 +41,9 @@
 
     <string name="hub_speedo_max">أعلى سرعة</string>
     <string name="hub_speedo_limit">حد التنبيه</string>
-    <string name="hub_speedo_best">من ٠ لـ ١٠٠</string>
+    <string name="hub_speedo_best">من 0 لـ 100</string>
     <string name="hub_speedo_seconds">%1$s ث</string>
-    <string name="hub_speedo_running">بنحسب ٠–١٠٠…</string>
+    <string name="hub_speedo_running">بنحسب 0–100…</string>
     <string name="hub_speedo_no_fix">مستني الـ GPS</string>
     <string name="hub_speedo_trip">المشوار ده</string>
 
@@ -96,7 +96,7 @@
     <string name="hub_set_dua_file">تسجيل من عندي</string>
     <string name="hub_set_dua_pick">اختار ملف صوت</string>
     <string name="hub_set_pick_failed">مش قادر أقرا الملف ده</string>
-    <string name="hub_trips_subtitle">آخر ٣٠ يوم • %1$s كم</string>
+    <string name="hub_trips_subtitle">آخر 30 يوم • %1$s كم</string>
     <string name="hub_trip_now_line">دلوقتي • %1$s • أعلى %2$s</string>
     <string name="hub_km_unit">كم</string>
     <string name="hub_kmh_unit">كم/س</string>
@@ -108,7 +108,7 @@
     <string name="hub_parked_saved">مكان العربية اتحفظ</string>
     <string name="hub_video_parked_pill">شغال لإن العربية واقفة</string>
     <string name="hub_set_car">فيديو العربية في الترحيب</string>
-    <string name="hub_set_car_hint">فيديو MP4 للعربية وهي بتلف (أول ٦ ثواني)</string>
+    <string name="hub_set_car_hint">فيديو MP4 للعربية وهي بتلف (أول 6 ثواني)</string>
     <string name="hub_set_car_pick">اختار فيديو</string>
     <string name="hub_set_dua_start">يبدأ من (ثانية)</string>
     <string name="hub_set_dua_end">يخلص عند (ثانية)</string>
@@ -154,4 +154,9 @@
     <string name="hub_set_speedo_lux">فخم</string>
     <string name="hub_set_speedo_hud">HUD</string>
     <string name="hub_set_gauge_night">إضاءة العداد بعد المغرب</string>
+    <string name="hub_trips_sum_count">مشوار</string>
+    <string name="hub_trips_sum_hours">سواقة</string>
+    <string name="hub_trips_sum_hours_value">%1$s س</string>
+    <string name="hub_trips_sum_fuel">بنزين</string>
+    <string name="hub_trips_sum_avg">متوسط كم/س</string>
 </resources>

@@ -16,6 +16,8 @@ import dev.caraalink.hub.ui.speedo.GaugeNight
 import dev.caraalink.hub.ui.speedo.SpeedoStyle
 import dev.caraalink.hub.ui.speedo.ZeroToHundred
 import dev.caraalink.hub.ui.trips.LatLon
+import dev.caraalink.hub.ui.trips.MonthStats
+import dev.caraalink.hub.ui.maint.maintArtName
 import dev.caraalink.hub.ui.trips.Polyline
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -216,5 +218,39 @@ class Ws4LogicTest {
         assertEquals(1f, GaugeNight.brightness(null, at(23, 0), 0.75f), 0f) // no prayer times yet: never dim
         assertEquals(0.4f, GaugeNight.clamp(0.1f), 0f)
         assertEquals(0.8f, GaugeNight.clamp(0.79f), 1e-6f)
+    }
+
+    // --- PLAN §8 rows 17-18 ---
+
+    @Test fun monthStatsCountsOnlyLast30Days() {
+        val now = 100L * 86_400_000L
+        val h = 3_600_000L
+        fun t(id: Long, start: Long, hours: Float, km: Float, egp: Float?) =
+            Trip(id, start, start + (hours * h).toLong(), km, 0f, 0f, egp, null, null, "")
+        val m = MonthStats.of(
+            listOf(
+                t(1, now - 2 * h, 1f, 60f, 50f),
+                t(2, now - 10L * 86_400_000L, 0.5f, 20f, null),
+                t(3, now - 40L * 86_400_000L, 3f, 300f, 200f), // older than 30 days
+            ),
+            now,
+        )
+        assertEquals(2, m.count)
+        assertEquals(1.5f, m.hours, 1e-4f)
+        assertEquals(50f, m.fuelEgp, 1e-4f)
+        assertEquals(80f, m.km, 1e-4f)
+        assertEquals(80f / 1.5f, m.avgKmh, 1e-3f)
+        assertEquals(0f, MonthStats.of(emptyList(), now).avgKmh, 0f)
+    }
+
+    @Test fun maintArtByName() {
+        fun item(name: String, km: Int?) = MaintItem(1, name, km, if (km == null) 365 else null, null, null)
+        assertEquals("oil", maintArtName(item("تغيير الزيت", 5000)))
+        assertEquals("settings", maintArtName(item("فلتر الهوا", 10000)))
+        assertEquals("car", maintArtName(item("تجديد الرخصة", null)))
+        assertEquals("cal", maintArtName(item("التأمين", null)))
+        assertEquals("oil", maintArtName(item("Oil change", 5000)))
+        assertEquals("maint", maintArtName(item("فرامل", 20000)))
+        assertEquals("cal", maintArtName(item("فحص", null)))
     }
 }
