@@ -57,7 +57,7 @@ class Ws6ScreensTest {
         show(HubScreen.WALLET)
         compose.onNodeWithTag("wallet_add").performClick()
         compose.onNodeWithTag("expense_cat_fines").performClick()
-        listOf("2", "0", "0", "<", "5", "0").forEach { compose.onNodeWithTag("key_$it").performClick() }
+        listOf("2", "0", "<", "5", "0").forEach { compose.onNodeWithTag("key_$it").performClick() }
         compose.onNodeWithText("250").assertExists()
         compose.onNodeWithTag("expense_save").performClick()
         compose.waitForIdle()
