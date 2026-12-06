@@ -6,6 +6,8 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.preference.PreferenceManager
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
 import dev.caraalink.hub.core.HubServices
@@ -17,6 +19,7 @@ import dev.caraalink.hub.ui.HubCanvas
 import dev.caraalink.hub.ui.LocalHubClock
 import dev.caraalink.hub.ui.LocalHubSettings
 import dev.caraalink.hub.ui.LocalHubTicks
+import dev.caraalink.hub.ui.speedo.SpeedoStyle
 import dev.caraalink.hub.ui.theme.HubTheme
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -98,6 +101,24 @@ class AaScreenshotTest {
         assertEquals(1, home)
         assertEquals(listOf(MediaCmd.PLAY_PAUSE), fakes.media.sent)
     }
+
+    @Test
+    fun sidebarGaugeFollowsThePhoneStyle() {
+        prefs().edit().putString(SpeedoStyle.PREF, SpeedoStyle.RACE.key).commit()
+        render(AaLayout.SPLIT, 0, 1280)
+        compose.onNodeWithTag("speed_gauge_race").assertExists()
+        compose.onNodeWithTag("aa_sidebar_prayer").assertExists()
+        compose.onRoot().captureRoboImage()
+    }
+
+    @Test
+    fun sidebarGaugeDefaultsToCockpit() {
+        prefs().edit().remove(SpeedoStyle.PREF).commit()
+        render(AaLayout.SPLIT, 0, 1280)
+        compose.onNodeWithTag("speed_gauge").assertExists()
+    }
+
+    private fun prefs() = PreferenceManager.getDefaultSharedPreferences(ApplicationProvider.getApplicationContext<Application>())
 
     companion object {
         const val SIZE_1280 = "ar-w1280dp-h720dp-land-mdpi"

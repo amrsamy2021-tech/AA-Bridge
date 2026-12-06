@@ -4,42 +4,58 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.preference.PreferenceManager
+import dev.caraalink.R
 import dev.caraalink.hub.core.DriveState
 import dev.caraalink.hub.core.HubServices
 import dev.caraalink.hub.core.MediaCmd
 import dev.caraalink.hub.core.NowPlaying
 import dev.caraalink.hub.core.PrayerDay
+import dev.caraalink.hub.core.PrayerTime
 import dev.caraalink.hub.ui.LocalHubSettings
+import dev.caraalink.hub.ui.prayer.prayerClock
 import dev.caraalink.hub.ui.rememberHubNow
-import dev.caraalink.hub.ui.theme.tightLine
+import dev.caraalink.hub.ui.speedo.GaugeNight
+import dev.caraalink.hub.ui.speedo.SpeedoStyle
+import dev.caraalink.hub.ui.speedo.StyledSpeedGauge
 import dev.caraalink.hub.ui.theme.Hub
 import dev.caraalink.hub.ui.theme.HubBackground
 import dev.caraalink.hub.ui.theme.HubGlass
+import dev.caraalink.hub.ui.theme.HubGlyph
+import dev.caraalink.hub.ui.theme.HubGlyphIcon
 import dev.caraalink.hub.ui.theme.SpeedGauge
 import dev.caraalink.hub.ui.theme.glow
 import dev.caraalink.hub.ui.theme.localDigits
 import dev.caraalink.hub.ui.theme.numerals
+import dev.caraalink.hub.ui.theme.tightLine
+import java.time.Duration
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -50,13 +66,24 @@ fun HubSidebar(onHome: () -> Unit, modifier: Modifier = Modifier) {
     val drive by HubServices.drive.state.collectAsState()
     val today by HubServices.prayer.today.collectAsState()
     val np by HubServices.media.nowPlaying.collectAsState()
+    val next by HubServices.prayer.next.collectAsState()
+    val context = LocalContext.current
+    val prefs = remember(context) { PreferenceManager.getDefaultSharedPreferences(context) }
+    // The same speedometer the user picked on the phone (PLAN §8 rows 12 and 16).
+    val style = remember(prefs) { SpeedoStyle.of(prefs.getString(SpeedoStyle.PREF, null)) }
+    val now = rememberHubNow()
     HubSidebarContent(
-        drive = drive, limitKmh = LocalHubSettings.current.speedLimitKmh, now = rememberHubNow(), today = today,
+        drive = drive, limitKmh = LocalHubSettings.current.speedLimitKmh, now = now, today = today,
         nowPlaying = np, onMedia = HubServices.media::send, onHome = onHome, modifier = modifier,
+        next = next, gaugeStyle = style,
+        gaugeBrightness = GaugeNight.brightness(today, now, prefs.getFloat(GaugeNight.PREF, GaugeNight.DEFAULT)),
     )
 }
 
-/** Clock with dates, the cockpit speed gauge, now playing, and Home (PLAN §9 split target). */
+/**
+ * Split target (PLAN §8 row 16, premium/aa_split.png): clock with dates, the user's speedometer style,
+ * now playing, the next prayer with minutes left, and a neutral glass Home pinned to the bottom.
+ */
 @Composable
 fun HubSidebarContent(
     drive: DriveState,
@@ -67,6 +94,9 @@ fun HubSidebarContent(
     onMedia: (MediaCmd) -> Unit,
     onHome: () -> Unit,
     modifier: Modifier = Modifier,
+    next: PrayerTime? = null,
+    gaugeStyle: SpeedoStyle = SpeedoStyle.COCKPIT,
+    gaugeBrightness: Float = 1f,
 ) {
     val c = Hub.colors
     val locale = LocalConfiguration.current.locales[0] ?: Locale.getDefault()
@@ -93,11 +123,43 @@ fun HubSidebarContent(
                 }
             }
             HubGlass(Modifier.fillMaxWidth().testTag("aa_sidebar_speed"), contentAlignment = Alignment.Center) {
-                SpeedGauge(drive.speedKmh, limitKmh, 196.dp, Modifier.padding(vertical = 12.dp), intro = true)
+                StyledSpeedGauge(gaugeStyle, drive.speedKmh, limitKmh, 196.dp, Modifier.padding(vertical = 12.dp),
+                    intro = true, faceBrightness = gaugeBrightness)
             }
             nowPlaying?.let { NowPlayingCard(it, onMedia, Modifier.fillMaxWidth(), compact = true) }
-            HomeButton(onHome, Modifier.fillMaxWidth().height(64.dp))
+            next?.let { NextPrayerCard(it, now, Modifier.fillMaxWidth()) }
             Spacer(Modifier.weight(1f))
+            HomeButton(onHome, Modifier.fillMaxWidth().heightIn(min = 58.dp).height(58.dp), radius = 22.dp, neutral = true)
+        }
+    }
+}
+
+/** Clay prayer icon, "المغرب 4:57 م" over "الصلاة الجاية", minutes left in green on the far side. */
+@Composable
+private fun NextPrayerCard(p: PrayerTime, now: ZonedDateTime, modifier: Modifier = Modifier) {
+    val c = Hub.colors
+    val mins = Duration.between(now, p.at).toMinutes().coerceAtLeast(0)
+    HubGlass(modifier.testTag("aa_sidebar_prayer")) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            HubGlyphIcon(HubGlyph.PRAYER, size = 44.dp, tint = c.accent2)
+            Column(Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(prayerLabel(p.name), style = Hub.type.body.copy(fontWeight = FontWeight.Bold, fontSize = 18.sp),
+                        color = c.textStrong, maxLines = 1)
+                    Text(prayerClock(p.at), style = Hub.type.body.copy(fontWeight = FontWeight.SemiBold, fontSize = 17.sp),
+                        color = c.textStrong, maxLines = 1)
+                }
+                Text(stringResource(R.string.hub_aa_next_prayer), style = Hub.type.label.copy(fontSize = 13.sp), color = c.label)
+            }
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(localDigits(mins.toString()), style = Hub.type.number.copy(fontSize = 26.sp, lineHeight = 28.sp),
+                    color = c.go, modifier = Modifier.tightLine(28.dp).testTag("aa_sidebar_prayer_min"))
+                Text(stringResource(R.string.hub_aa_min_word), style = Hub.type.caption.copy(fontSize = 12.sp), color = c.label)
+            }
         }
     }
 }

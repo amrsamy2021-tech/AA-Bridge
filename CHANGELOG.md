@@ -38,12 +38,12 @@
 - Maintenance: progress bars with due colours and a "done" button per item.
 - Speedometer: big gauge, max speed, speed-limit −/+ and best 0–100 km/h time.
 - Parked: "عربيتك هنا" card with the spot, plus a phone notification that opens the map at the spot.
-- Video (parked only): YouTube's mobile site; locked while moving, paused at once if the car starts moving, never plays by itself.
 - Phone Settings → Car Hub: on/off, colours with live preview, name, speed limit, alert sound, AA layout, adhan, Hijri adjustment, fuel price, welcome logo, waiting photo, travel dua voice, notification access.
 - Phone Settings → Car Hub: travel dua defaults to the built-in Saudia recording; adhan voice per prayer (Refaat, Menshawy, beep or off) with a play button, Sharawi dua after the adhan, and own-file overrides under "Advanced".
 - Fuel: "فوّلت دلوقتي" opens a refuel sheet: 92 or 95 with its price per liter, amount by money or liters (−/+ and quick chips, the other unit worked out live), "فوّلت فل", odometer from GPS, one tap "سجّل" and a 2 s confirmation. Tap the last fill to edit it. Phone Settings has the 92/95 prices and a fuel log to add or edit fills with the same sheet.
 - Speedometer: four big-gauge styles, Cockpit (default), Race, Luxury and HUD. The last three are photoreal dial faces with the live speed, needle or arc and the limit marker drawn on top. Tap the gauge on the car to cycle; pick one with a live preview in phone Settings (`hub_speedo_style`). The faces dim from Maghrib to Fajr (`hub_gauge_night_dim`, default 75 %, set on the phone).
 - Trips, Maintenance, Parked and the refuel sheet in the clay style (PLAN §8 rows 17-19): clay tiles in the trip list (gauge for the current drive, route for past ones), clay home and pin markers on the route ends, and a new 30-day summary card (trips, driving hours, fuel EGP, average km/h). Maintenance cards use clay oil / filter / car / calendar tiles tinted by status. Parked shows a big clay pin with a drop shadow and a clay car tile. The refuel sheet header and "saved" state use the clay fuel pump. Western digits in the last few Arabic strings.
+- Video (#16): YouTube's mobile site, any time: no parked-only lock and no pause when the car moves. YouTube plays freely on the car screen while driving (Amr's choice, for the kids in the back).
 
 ### WS3 — Android Auto integration
 - Bar over Android Auto (layout "full_bar", the default): speed, time, next prayer and a Home button; touches outside the bar go to Android Auto.
@@ -52,3 +52,4 @@
 - Hub Home button and car HOME keep the Android Auto session alive; the AA tile brings it straight back.
 - Home's next-turn card is the lit green turn card used on the AA screens.
 - AA bar after the design review: bold 40 sp speed leads, 600-weight clock, prayer chip reads name + time ("المغرب 4:57"), Home is neutral glass with a 58 dp minimum touch height.
+- Split sidebar (approved design): speedometer in the style picked on the phone (cockpit, race, lux or HUD, night-dimmed like the big one), clay music art when a track has no cover, a next-prayer card with minutes left, and a neutral glass Home pinned to the bottom. The AA bar's prayer chip uses the clay prayer icon.

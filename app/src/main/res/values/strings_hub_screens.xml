@@ -66,9 +66,6 @@
     <string name="hub_parked_channel">Parking spot</string>
 
     <!-- Video -->
-    <string name="hub_video_locked_title">Video is for parking only</string>
-    <string name="hub_video_locked_text">Stop the car and it unlocks by itself.</string>
-    <string name="hub_video_paused_moving">Paused: the car is moving</string>
 
     <!-- Phone settings -->
     <string name="hub_set_title">Car Hub</string>
@@ -115,7 +112,6 @@
     <string name="hub_fuel_last_when">Last fill • %1$s</string>
     <string name="hub_speedo_sec_unit">s</string>
     <string name="hub_parked_saved">Parking spot saved</string>
-    <string name="hub_video_parked_pill">Playing because the car is parked</string>
     <string name="hub_set_car">Car video on welcome</string>
     <string name="hub_set_car_hint">An MP4 of your car turning (first 6 s are used)</string>
     <string name="hub_set_car_pick">Choose video</string>
