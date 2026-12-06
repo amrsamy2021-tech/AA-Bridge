@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- FEATURES-v3 screen titles (WS0b). Each workstream adds its other strings in its own file. -->
+<resources>
+    <string name="hub_v3_soon">قريباً</string>
+    <string name="hub_title_adhkar">الأذكار</string>
+    <string name="hub_title_wallet">محفظة العربية</string>
+    <string name="hub_title_report">التقرير الشهري</string>
+    <string name="hub_title_perf">أداء العربية</string>
+    <string name="hub_title_road">الرادارات والطريق</string>
+    <string name="hub_title_voice">المساعد الصوتي</string>
+    <string name="hub_title_messages">وضع السواقة</string>
+    <string name="hub_title_travel">رحلة سفر</string>
+    <string name="hub_title_dashcam">كاميرا الداش</string>
+</resources>

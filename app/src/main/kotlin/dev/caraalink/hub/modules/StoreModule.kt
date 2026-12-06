@@ -3,7 +3,10 @@ package dev.caraalink.hub.modules
 import android.content.Context
 import dev.caraalink.hub.core.HubGraph
 import dev.caraalink.hub.store.HubDatabase
+import dev.caraalink.hub.store.RoomDocumentRepo
+import dev.caraalink.hub.store.RoomExpenseRepo
 import dev.caraalink.hub.store.RoomFuelRepo
+import dev.caraalink.hub.store.RoomHazardRepo
 import dev.caraalink.hub.store.RoomMaintRepo
 import dev.caraalink.hub.store.RoomParkingRepo
 import dev.caraalink.hub.store.RoomTripRepo
@@ -19,6 +22,9 @@ object StoreModule {
                 fuel = RoomFuelRepo(db.fuel()),
                 maint = RoomMaintRepo(db.maint()),
                 parking = RoomParkingRepo(db.parking()),
+                expenses = RoomExpenseRepo(db.expenses()),
+                documents = RoomDocumentRepo(db.documents()),
+                hazards = RoomHazardRepo(db.hazards()),
             )
         }.also { instance = it }
     }

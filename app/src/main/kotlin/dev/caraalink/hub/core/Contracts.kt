@@ -42,5 +42,9 @@ interface FuelRepo { val fills: Flow<List<FuelFill>>; suspend fun add(f: FuelFil
 interface MaintRepo { val items: Flow<List<MaintItem>>; suspend fun upsert(i: MaintItem); suspend fun markDone(id: Long, km: Float?) }
 interface ParkingRepo { val last: Flow<ParkingSpot?>; suspend fun save(p: ParkingSpot) }
 
-enum class HubScreen { WELCOME, HOME, SPEEDO, PRAYER, TRIPS, FUEL, MAINT, VIDEO, PARKED, WAITING }
+enum class HubScreen {
+    WELCOME, HOME, SPEEDO, PRAYER, TRIPS, FUEL, MAINT, VIDEO, PARKED, WAITING,
+    // FEATURES-v3 (WS0b): WS5 adhkar, WS6 wallet/report/perf, WS7 road, WS8 voice/messages, WS9 travel, WS10 dashcam.
+    ADHKAR, WALLET, REPORT, PERF, ROAD, VOICE, MESSAGES, TRAVEL, DASHCAM,
+}
 interface HubNavigator { fun go(s: HubScreen); fun back(): Boolean; fun openAndroidAuto() }

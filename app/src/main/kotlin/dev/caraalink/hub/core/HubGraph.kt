@@ -3,6 +3,10 @@ package dev.caraalink.hub.core
 import android.content.Context
 import dev.caraalink.hub.modules.DriveModule
 import dev.caraalink.hub.modules.MediaModule
+import dev.caraalink.hub.modules.MessageModule
+import dev.caraalink.hub.modules.MotionModule
+import dev.caraalink.hub.modules.RoadModule
+import dev.caraalink.hub.modules.VoiceModule
 import dev.caraalink.hub.modules.NavModule
 import dev.caraalink.hub.modules.PrayerModule
 import dev.caraalink.hub.modules.StoreModule
@@ -14,8 +18,12 @@ import dev.caraalink.hub.modules.WeatherModule
  */
 object HubGraph {
 
-    /** Bundles the four repositories one storage module provides. */
-    data class Stores(val trips: TripRepo, val fuel: FuelRepo, val maint: MaintRepo, val parking: ParkingRepo)
+    /** Bundles the repositories one storage module provides. */
+    data class Stores(
+        val trips: TripRepo, val fuel: FuelRepo, val maint: MaintRepo, val parking: ParkingRepo,
+        // FEATURES-v3 (WS0b)
+        val expenses: ExpenseRepo, val documents: DocumentRepo, val hazards: HazardRepo,
+    )
 
     @Volatile private var liveInstalled = false
 
@@ -34,6 +42,14 @@ object HubGraph {
         HubServices.fuel = stores.fuel
         HubServices.maint = stores.maint
         HubServices.parking = stores.parking
+        // FEATURES-v3 (WS0b): one factory per module, owners replace only their factory body.
+        HubServices.expenses = stores.expenses
+        HubServices.documents = stores.documents
+        HubServices.hazards = stores.hazards
+        HubServices.road = RoadModule.create(ctx)
+        HubServices.motion = MotionModule.create(ctx)
+        HubServices.voice = VoiceModule.create(ctx)
+        HubServices.messages = MessageModule.create(ctx)
         liveInstalled = true
     }
 

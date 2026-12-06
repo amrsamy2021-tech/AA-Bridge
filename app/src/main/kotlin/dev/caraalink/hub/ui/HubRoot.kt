@@ -25,7 +25,11 @@ import dev.caraalink.hub.core.HubNavigator
 import dev.caraalink.hub.core.HubScreen
 import dev.caraalink.hub.core.HubServices
 import dev.caraalink.hub.core.HubSettings
+import androidx.annotation.StringRes
+import androidx.compose.ui.res.stringResource
+import dev.caraalink.R
 import dev.caraalink.hub.ui.eq.EqSheetHost
+import dev.caraalink.hub.ui.theme.HubPlaceholder
 import dev.caraalink.hub.ui.fuel.FuelScreen
 import dev.caraalink.hub.ui.home.HomeScreen
 import dev.caraalink.hub.ui.maint.MaintScreen
@@ -127,8 +131,22 @@ fun HubScreenContent(screen: HubScreen, nav: HubNavigator) {
         HubScreen.VIDEO -> VideoScreen(nav)
         HubScreen.PARKED -> ParkedScreen(nav)
         HubScreen.WAITING -> WaitingScreen(nav)
+        // FEATURES-v3 (WS0b): each workstream swaps its placeholder line for its screen's entry point.
+        HubScreen.ADHKAR -> V3Placeholder(R.string.hub_title_adhkar, nav)
+        HubScreen.WALLET -> V3Placeholder(R.string.hub_title_wallet, nav)
+        HubScreen.REPORT -> V3Placeholder(R.string.hub_title_report, nav)
+        HubScreen.PERF -> V3Placeholder(R.string.hub_title_perf, nav)
+        HubScreen.ROAD -> V3Placeholder(R.string.hub_title_road, nav)
+        HubScreen.VOICE -> V3Placeholder(R.string.hub_title_voice, nav)
+        HubScreen.MESSAGES -> V3Placeholder(R.string.hub_title_messages, nav)
+        HubScreen.TRAVEL -> V3Placeholder(R.string.hub_title_travel, nav)
+        HubScreen.DASHCAM -> V3Placeholder(R.string.hub_title_dashcam, nav)
     }
 }
+
+@Composable
+private fun V3Placeholder(@StringRes title: Int, nav: HubNavigator) =
+    HubPlaceholder(stringResource(title), stringResource(R.string.hub_v3_soon)) { nav.back() }
 
 /**
  * Makes 1 dp equal one prototype pixel: the layout always sees at least 1280x720 dp, whatever the
