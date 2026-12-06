@@ -165,6 +165,9 @@ fun HubSettingsSection(store: HubSettingsStore? = null, liveData: Boolean = stor
     // Equalizer (PLAN §8 row 28): same panel as the car, in a dialog.
     EqSettingsGroup(v.theme)
 
+    // Voice assistant, driving mode (auto-reply) and guest mode (WS8, FEATURES-v3 F11–F13).
+    VoiceSettingsGroup()
+
     // Prayer and dua
     var duaVoice by remember { mutableStateOf(s.duaVoice()) }
     var duaSource by remember { mutableStateOf(s.duaSource()) }

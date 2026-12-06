@@ -47,6 +47,10 @@ import dev.caraalink.hub.core.NavStep
 import dev.caraalink.hub.core.PrayerDay
 import dev.caraalink.hub.core.Weather
 import dev.caraalink.hub.ui.eq.EqButton
+import dev.caraalink.hub.guest.GuestMode
+import dev.caraalink.hub.ui.guest.GuestChip
+import dev.caraalink.hub.ui.messages.MessagesBadge
+import dev.caraalink.hub.ui.voice.VoiceMicButton
 import dev.caraalink.hub.ui.LocalHubClock
 import dev.caraalink.hub.ui.aa.NavStepCard
 import dev.caraalink.hub.ui.LocalHubSettings
@@ -101,7 +105,7 @@ fun HomeScreen(nav: HubNavigator) {
         Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 12.dp).testTag("hub_home"),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        StatusBar(weather?.city)
+        StatusBar(weather?.city, nav)
         Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
             // Speed: tap for the big speedometer.
             HubGlass(
@@ -159,7 +163,7 @@ fun HomeScreen(nav: HubNavigator) {
 }
 
 @Composable
-private fun StatusBar(city: String?) {
+private fun StatusBar(city: String?, nav: HubNavigator) {
     val c = Hub.colors
     val battery = rememberBatteryPercent()
     Row(Modifier.fillMaxWidth().height(32.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -167,9 +171,17 @@ private fun StatusBar(city: String?) {
         Spacer(Modifier.width(8.dp))
         LiveDot()
         Text(stringResource(R.string.hub_status_connected), style = Hub.type.caption, color = c.label)
+        Spacer(Modifier.width(14.dp))
+        GuestChip() // WS8: guest mode on; tap for the PIN pad
         Spacer(Modifier.weight(1f))
-        // Equalizer (PLAN §8 row 28, WS4): opens the sheet over the Hub.
-        EqButton()
+        // WS8: driving-mode badge and the voice assistant's mic.
+        MessagesBadge { nav.go(HubScreen.MESSAGES) }
+        if (LocalHubSettings.current.voiceOn) {
+            VoiceMicButton({ nav.go(HubScreen.VOICE) }, size = 32.dp)
+            Spacer(Modifier.width(18.dp))
+        }
+        // Equalizer (PLAN §8 row 28, WS4): opens the sheet over the Hub. Hidden for guests (FEATURES-v3 F13).
+        if (!GuestMode.active.collectAsState().value) EqButton()
         Spacer(Modifier.width(22.dp))
         Text("USB", style = Hub.type.caption, color = c.label)
         Spacer(Modifier.width(6.dp))
