@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- FEATURES-v3 wave 2 (WS6): car wallet, monthly report, performance. Arabic in values-ar. -->
+<resources>
+    <!-- Wallet -->
+    <string name="hub_tile_wallet">Wallet</string>
+    <string name="hub_wallet_cost_km">Real cost per km</string>
+    <string name="hub_wallet_cost_unit">EGP/km</string>
+    <string name="hub_wallet_cost_line">%1$s · %2$s km · fuel + service + everything</string>
+    <string name="hub_wallet_cost_none">Drive a little more this month</string>
+    <string name="hub_wallet_month_spend">Spent this month</string>
+    <string name="hub_wallet_egp">EGP</string>
+    <string name="hub_wallet_recent">Last added</string>
+    <string name="hub_wallet_recent_empty">Nothing yet. Tap «+ Expense».</string>
+    <string name="hub_wallet_fuel_line">Fuel · %1$s L</string>
+    <string name="hub_wallet_papers">Papers and services</string>
+    <string name="hub_wallet_papers_empty">Add the car\'s papers from the phone: Settings › Car wallet</string>
+    <string name="hub_wallet_add">+ Expense</string>
+    <string name="hub_wallet_report">Monthly report</string>
+    <string name="hub_wallet_days">days</string>
+    <string name="hub_wallet_day">day</string>
+    <string name="hub_wallet_km">km</string>
+    <string name="hub_wallet_expires_on">Expires %1$s</string>
+    <string name="hub_wallet_expired">Expired %1$s</string>
+    <string name="hub_wallet_by_gps">from the GPS odometer</string>
+    <string name="hub_wallet_overdue">Overdue</string>
+    <string name="hub_wallet_last_month">Last month</string>
+    <string name="hub_wallet_this_month">This month</string>
+    <string name="hub_bucket_fuel">Fuel</string>
+    <string name="hub_bucket_maintenance">Service</string>
+    <string name="hub_bucket_wash">Wash</string>
+    <string name="hub_bucket_parking">Parking</string>
+    <string name="hub_bucket_fines">Fines</string>
+    <string name="hub_bucket_license">Licence</string>
+    <string name="hub_bucket_insurance">Insurance</string>
+    <string name="hub_bucket_tolls">Tolls</string>
+    <string name="hub_bucket_other">Other</string>
+    <string name="hub_doc_driving_license">Driving licence</string>
+    <string name="hub_doc_car_license">Car licence</string>
+    <string name="hub_doc_insurance">Insurance</string>
+    <string name="hub_doc_inspection">Inspection</string>
+    <string name="hub_doc_other">Paper</string>
+    <string name="hub_expense_title">New expense</string>
+    <string name="hub_expense_save">Save</string>
+    <string name="hub_expense_cancel">Cancel</string>
+    <string name="hub_expense_saved">Saved: %1$s EGP</string>
+    <string name="hub_papers_banner">%1$s: %2$s</string>
+    <string name="hub_papers_banner_days">%1$s days left</string>
+    <string name="hub_papers_banner_today">expires today</string>
+    <string name="hub_papers_banner_expired">expired</string>
+
+    <!-- Report -->
+    <string name="hub_report_title">%1$s report</string>
+    <string name="hub_report_km">Driven</string>
+    <string name="hub_report_hours">Driving</string>
+    <string name="hub_report_hours_unit">h</string>
+    <string name="hub_report_avg">Average speed</string>
+    <string name="hub_report_fuel">Consumption</string>
+    <string name="hub_report_fuel_unit">L/100</string>
+    <string name="hub_report_brakes">Hard brakes</string>
+    <string name="hub_report_times">times</string>
+    <string name="hub_report_over">Over the limit</string>
+    <string name="hub_report_over_unit">of the time</string>
+    <string name="hub_report_badges">Your badges</string>
+    <string name="hub_report_challenge">Weekly challenge: %1$d trips without a hard brake · %2$d/%1$d</string>
+    <string name="hub_report_share">Share the report as a picture</string>
+    <string name="hub_report_prev">Earlier months</string>
+    <string name="hub_report_shared">Sent to your phone</string>
+    <string name="hub_report_no_score">Drive %1$s km to get a score</string>
+    <string name="hub_report_delta_up">+%1$d over %2$s</string>
+    <string name="hub_report_delta_down">−%1$d under %2$s</string>
+    <string name="hub_report_delta_same">Same as %1$s</string>
+    <string name="hub_grade_excellent">Excellent driver</string>
+    <string name="hub_grade_calm">Calm driver</string>
+    <string name="hub_grade_careful">Ease off a little</string>
+    <string name="hub_grade_rough">Rough driving</string>
+    <string name="hub_badge_km_1000">1000 km</string>
+    <string name="hub_badge_night">Night driver</string>
+    <string name="hub_badge_saver">Saver</string>
+    <string name="hub_badge_road_trip">Road trip</string>
+    <string name="hub_badge_smooth">Smooth hands</string>
+    <string name="hub_report_channel">Monthly report</string>
+    <string name="hub_report_notif_title">Your %1$s report is ready</string>
+    <string name="hub_report_notif_text">Score %1$d · %2$s km. Tap to share.</string>
+    <string name="hub_report_share_title">Share the report</string>
+
+    <!-- Performance -->
+    <string name="hub_perf_zero100">0 → 100</string>
+    <string name="hub_perf_mid">80 → 120 (overtaking)</string>
+    <string name="hub_perf_quarter">400 m</string>
+    <string name="hub_perf_brake">100 → 0 braking</string>
+    <string name="hub_perf_sec">s</string>
+    <string name="hub_perf_m">m</string>
+    <string name="hub_perf_best_line">Best %1$s · GPS ± %2$s s</string>
+    <string name="hub_perf_best_line_m">Best %1$s m · ± %2$s m</string>
+    <string name="hub_perf_latest">Latest</string>
+    <string name="hub_perf_best">Best</string>
+    <string name="hub_perf_none">Stop, then floor it on a safe, empty road: the app times it on its own.</string>
+    <string name="hub_perf_no_run">No run yet</string>
+    <string name="hub_perf_sensor">Phone sensors on</string>
+
+    <!-- Phone settings -->
+    <string name="hub_ws6_settings">Car wallet and report</string>
+    <string name="hub_ws6_papers">Car papers</string>
+    <string name="hub_ws6_add_paper">Add a paper</string>
+    <string name="hub_ws6_paper_kind">Paper</string>
+    <string name="hub_ws6_paper_expires">Expires on</string>
+    <string name="hub_ws6_paper_remind">Remind me (days before)</string>
+    <string name="hub_ws6_delete">Delete</string>
+    <string name="hub_ws6_save">Save</string>
+    <string name="hub_ws6_expenses">Expenses this month: %1$s EGP</string>
+    <string name="hub_ws6_add_expense">Add an expense</string>
+    <string name="hub_ws6_amount">Amount (EGP)</string>
+    <string name="hub_ws6_note">Note (optional)</string>
+    <string name="hub_ws6_share_report">Share last month\'s report</string>
+    <string name="hub_ws6_wallet_on">Show the wallet on the car</string>
+    <string name="hub_ws6_remind_default">Default reminder: %1$d days before</string>
+    <string name="hub_doc_channel">Car papers</string>
+    <string name="hub_doc_notif_soon">%1$s expires in %2$d days</string>
+    <string name="hub_doc_notif_expired">%1$s expires today</string>
+    <string name="hub_doc_notif_text">On %1$s. Renew it, then update the date in the app.</string>
+</resources>

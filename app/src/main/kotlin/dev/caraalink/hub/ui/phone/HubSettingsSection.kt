@@ -167,6 +167,8 @@ fun HubSettingsSection(store: HubSettingsStore? = null, liveData: Boolean = stor
 
     // Day/night and Ramadan themes, adhkar, smart Welcome, parking meter (FEATURES-v3 wave 1).
     SmartDaySettingsGroup(s, v) { write -> update(write) }
+    // Car wallet and monthly report (FEATURES-v3 F5/F6, WS6).
+    WalletSettingsGroup(liveData)
 
     // Prayer and dua
     var duaVoice by remember { mutableStateOf(s.duaVoice()) }

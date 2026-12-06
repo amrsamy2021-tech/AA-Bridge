@@ -27,6 +27,18 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
+import dev.caraalink.hub.core.DocumentKind
+import dev.caraalink.hub.core.DriveEventKind
+import dev.caraalink.hub.core.ExpenseCategory
+import dev.caraalink.hub.core.PerfKind
+import dev.caraalink.hub.core.SpeedSample
+import java.time.Clock
+import java.time.LocalDate
+import kotlin.math.exp
+import kotlin.math.ln
+
+private const val WS6_HOUR = 3_600_000L
+private const val WS6_DAY = 24 * WS6_HOUR
 
 // v3 fakes (WS0b): quiet defaults so every screen renders before its workstream lands. Owners may give
 // theirs sample data in their own PR (only this file, only their class).
@@ -63,9 +75,20 @@ class FakeHazardRepo : HazardRepo {
     }
 }
 
-class FakeExpenseRepo : ExpenseRepo {
-    private val list = MutableStateFlow<List<Expense>>(emptyList())
-    private var nextId = 1L
+/** WS6 sample spend: November's service, wash, parking and a fine; this week's wash and parking. */
+class FakeExpenseRepo(clock: Clock = Clock.systemUTC()) : ExpenseRepo {
+    private val now = clock.millis()
+    private val list = MutableStateFlow(
+        listOf(
+            Expense(1, now - 2 * WS6_DAY, ExpenseCategory.WASH, 150f, null, null),
+            Expense(2, now - WS6_DAY - 5 * WS6_HOUR, ExpenseCategory.PARKING, 40f, null, null),
+            Expense(3, now - 15 * WS6_DAY, ExpenseCategory.MAINTENANCE, 950f, "تيل فرامل", null),
+            Expense(4, now - 23 * WS6_DAY, ExpenseCategory.FINES, 200f, null, null),
+            Expense(5, now - 27 * WS6_DAY, ExpenseCategory.WASH, 120f, null, null),
+            Expense(6, now - 20 * WS6_DAY, ExpenseCategory.PARKING, 280f, null, null),
+        ),
+    )
+    private var nextId = 7L
     override val expenses: Flow<List<Expense>> = list
     override suspend fun upsert(e: Expense): Long {
         val id = if (e.id == 0L) nextId++ else e.id
@@ -75,9 +98,17 @@ class FakeExpenseRepo : ExpenseRepo {
     override suspend fun delete(id: Long) = list.update { old -> old.filter { it.id != id } }
 }
 
-class FakeDocumentRepo : DocumentRepo {
-    private val list = MutableStateFlow<List<CarDocument>>(emptyList())
-    private var nextId = 1L
+/** WS6 sample papers: insurance in 9 days, car licence in 42, driving licence next autumn. */
+class FakeDocumentRepo(clock: Clock = Clock.systemUTC()) : DocumentRepo {
+    private val today = LocalDate.now(clock).toEpochDay()
+    private val list = MutableStateFlow(
+        listOf(
+            CarDocument(1, DocumentKind.INSURANCE, null, today + 9, 14),
+            CarDocument(2, DocumentKind.CAR_LICENSE, null, today + 42, 30),
+            CarDocument(3, DocumentKind.DRIVING_LICENSE, null, today + 300, 30),
+        ),
+    )
+    private var nextId = 4L
     override val documents: Flow<List<CarDocument>> = list
     override suspend fun upsert(d: CarDocument): Long {
         val id = if (d.id == 0L) nextId++ else d.id
@@ -104,9 +135,19 @@ class FakeMessageSource : MessageSource {
     override fun clear() { list.value = emptyList() }
 }
 
-class FakeDriveEventRepo : DriveEventRepo {
-    private val list = MutableStateFlow<List<DriveEvent>>(emptyList())
-    private var nextId = 1L
+/** WS6 sample events: a few hard brakes and starts and some time over the limit in the last weeks. */
+class FakeDriveEventRepo(clock: Clock = Clock.systemUTC()) : DriveEventRepo {
+    private val now = clock.millis()
+    private val list = MutableStateFlow(
+        listOf(
+            DriveEvent(1, now - 8 * WS6_DAY + WS6_HOUR, DriveEventKind.OVER_LIMIT, 240f, null, null),
+            DriveEvent(2, now - 8 * WS6_DAY + 2 * WS6_HOUR, DriveEventKind.HARD_BRAKE, 12.5f, null, null),
+            DriveEvent(3, now - WS6_DAY - 3 * WS6_HOUR + 600_000, DriveEventKind.HARD_ACCEL, 9.8f, null, null),
+            DriveEvent(4, now - 8 * WS6_HOUR + 1_200_000, DriveEventKind.HARD_BRAKE, 11.4f, null, null),
+            DriveEvent(5, now - 8 * WS6_HOUR + 1_800_000, DriveEventKind.OVER_LIMIT, 45f, null, null),
+        ),
+    )
+    private var nextId = 6L
     override fun since(fromMs: Long): Flow<List<DriveEvent>> = list.map { all -> all.filter { it.atMs >= fromMs } }
     override suspend fun add(e: DriveEvent): Long {
         val id = nextId++
@@ -115,13 +156,42 @@ class FakeDriveEventRepo : DriveEventRepo {
     }
 }
 
-class FakePerfRepo : PerfRepo {
-    private val list = MutableStateFlow<List<PerfRun>>(emptyList())
-    private var nextId = 1L
+/** WS6 sample runs: today's 0-100 in 11.4 s against a best of 11.1, plus one of each other run. */
+class FakePerfRepo(clock: Clock = Clock.systemUTC()) : PerfRepo {
+    private val now = clock.millis()
+    private val list = MutableStateFlow(
+        listOf(
+            PerfRun(5, now - 2 * WS6_HOUR, PerfKind.ZERO_100, 11.4f, 0.3f, launchCurve(11.4f, wobble = true)),
+            PerfRun(4, now - 3 * WS6_DAY, PerfKind.BRAKE_100_0, 41f, 4f, brakeCurve(3.4f)),
+            PerfRun(3, now - 6 * WS6_DAY, PerfKind.QUARTER_MILE_400M, 18.2f, 0.3f, launchCurve(18.2f, top = 128f)),
+            PerfRun(2, now - 6 * WS6_DAY, PerfKind.MID_80_120, 8.9f, 0.3f, midCurve(8.9f)),
+            PerfRun(1, now - 14 * WS6_DAY, PerfKind.ZERO_100, 11.1f, 0.3f, launchCurve(11.1f)),
+        ),
+    )
+    private var nextId = 6L
     override val runs: Flow<List<PerfRun>> = list
     override suspend fun add(r: PerfRun): Long {
         val id = nextId++
         list.update { old -> (old + r.copy(id = id)).sortedByDescending { it.atMs } }
         return id
+    }
+
+    private companion object {
+        /** v(t) = vMax·(1 − e^(−t/τ)) reaching [top] at [sec]; 1 Hz points like the GPS, the last one exact. */
+        fun launchCurve(sec: Float, top: Float = 100f, wobble: Boolean = false): List<SpeedSample> {
+            val vMax = 160.0
+            val tau = -sec / ln(1 - top / vMax)
+            val pts = (0..sec.toInt()).map { t ->
+                val w = if (wobble && t in 2..4) -1.5 else 0.0
+                SpeedSample(t * 1000L, (vMax * (1 - exp(-t / tau)) + w).toFloat())
+            }
+            return pts + SpeedSample((sec * 1000).toLong(), top)
+        }
+
+        fun midCurve(sec: Float): List<SpeedSample> =
+            (0..sec.toInt()).map { SpeedSample(it * 1000L, 80f + 40f * it / sec) } + SpeedSample((sec * 1000).toLong(), 120f)
+
+        fun brakeCurve(sec: Float): List<SpeedSample> =
+            (0..sec.toInt()).map { SpeedSample(it * 1000L, 100f * (1 - it / sec)) } + SpeedSample((sec * 1000).toLong(), 0f)
     }
 }
