@@ -80,6 +80,12 @@ import kotlin.math.roundToInt
 @Composable
 fun localDigits(text: String): String = Digits.latinDigits(text)
 
+/**
+ * Wraps [text] in a first-strong Unicode isolate (FSI … PDI), so a run in the other script keeps its own order
+ * inside the line: "26 جمادى الآخرة 1448" in an English line no longer shows as "26 1448 جمادى الآخرة".
+ */
+fun bidiIsolate(text: String): String = "\u2068$text\u2069"
+
 /** The UI locale with Latin numbering, for NumberFormat / String.format / DateTimeFormatter. */
 @Composable
 fun hubLocale(): Locale = Digits.latnLocale(LocalConfiguration.current.locales[0] ?: Locale.getDefault())
