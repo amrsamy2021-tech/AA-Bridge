@@ -35,6 +35,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -179,8 +180,8 @@ private fun BoxScope.OverSpeedGlow(alpha: Float) {
     Box(Modifier.matchParentSize().testTag("overspeed_glow")) {
         Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().height(w).background(Brush.verticalGradient(listOf(red, Color.Transparent))))
         Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(w).background(Brush.verticalGradient(listOf(Color.Transparent, red))))
-        Box(Modifier.align(Alignment.CenterStart).width(w).fillMaxHeight().background(Brush.horizontalGradient(listOf(red, Color.Transparent))))
-        Box(Modifier.align(Alignment.CenterEnd).width(w).fillMaxHeight().background(Brush.horizontalGradient(listOf(Color.Transparent, red))))
+        Box(Modifier.align(AbsoluteAlignment.CenterLeft).width(w).fillMaxHeight().background(Brush.horizontalGradient(listOf(red, Color.Transparent))))
+        Box(Modifier.align(AbsoluteAlignment.CenterRight).width(w).fillMaxHeight().background(Brush.horizontalGradient(listOf(Color.Transparent, red))))
         Box(Modifier.matchParentSize().border(4.dp, red))
     }
 }
@@ -190,7 +191,9 @@ private fun BoxScope.OverSpeedGlow(alpha: Float) {
 private fun BoxScope.OverSpeedBanner(speedKmh: Float, limitKmh: Int, onOk: () -> Unit) {
     val c = Hub.colors
     HubGlass(
-        Modifier.align(Alignment.Center).width(620.dp).testTag("overspeed_banner"),
+        // Near-opaque backing so the screen behind (e.g. the big gauge numerals) doesn't show through the glass.
+        Modifier.align(Alignment.Center).width(620.dp)
+            .background(Color(0xF00B0F14), RoundedCornerShape(34.dp)).testTag("overspeed_banner"),
         hot = c.hot, radius = 34.dp,
     ) {
         Column(
