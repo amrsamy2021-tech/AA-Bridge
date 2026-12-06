@@ -23,7 +23,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -187,8 +186,7 @@ object AaChrome {
                 onHome = parts.onHome, side = side.value, collapsed = collapsed.value, onSwitchLayout = parts.onSwitch,
                 onFlip = { AaBarPosition.save(parts.prefs, mover.position.flipped()) },
                 onCollapse = { c -> parts.prefs.edit().putBoolean(AaBarSide.PREF_COLLAPSED, c).apply() },
-                onDrag = { d -> mover.drag(d.x, d.y).let { (x, y) -> Offset(x, y) } },
-                onDragEnd = mover::save,
+                drag = mover.drag,
             )
         }
         parts.root.addView(parts.hub, FrameLayout.LayoutParams(wrap, wrap, Gravity.LEFT or Gravity.TOP))
@@ -293,7 +291,7 @@ fun AaChromePreview(
     onCollapse: ((Boolean) -> Unit)? = null,
     splitSide: AaSplitSide = AaSplitSide.AA_LEFT,
     onSwapSides: (() -> Unit)? = null,
-    onDrag: ((Offset) -> Offset)? = null,
+    drag: BarDrag? = null,
     aa: @Composable () -> Unit = { FakeAaSurface() },
 ) {
     Box(Modifier.fillMaxSize()) {
@@ -322,7 +320,7 @@ fun AaChromePreview(
                 Box(Modifier.align(corner).absolutePadding(right = safe)) {
                     HubBarChrome(
                         onHome, barSide, barCollapsed, onSwitchLayout, onFlip = onFlip, onCollapse = onCollapse,
-                        onDrag = onDrag, onDragEnd = {},
+                        drag = drag,
                     )
                 }
             }

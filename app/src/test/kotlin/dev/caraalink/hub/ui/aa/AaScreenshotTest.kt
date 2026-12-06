@@ -2,7 +2,6 @@ package dev.caraalink.hub.ui.aa
 
 import android.app.Application
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.getBoundsInRoot
@@ -74,7 +73,7 @@ class AaScreenshotTest {
                 HubTheme(theme) { HubCanvas { AaChromePreview(
                     layout, carWidthPx, onHome, side, onSwitchLayout = { switches++ }, barCollapsed = collapsed,
                     onFlip = { flips++ }, onCollapse = { folds += it },
-                    splitSide = splitSide, onSwapSides = { swaps++ }, onDrag = { Offset.Zero },
+                    splitSide = splitSide, onSwapSides = { swaps++ }, drag = NoDrag,
                 ) } }
             }
         }
@@ -259,5 +258,12 @@ class AaScreenshotTest {
     companion object {
         const val SIZE_1280 = "ar-w1280dp-h720dp-land-mdpi"
         const val SIZE_1024 = "ar-w1024dp-h600dp-land-mdpi"
+    }
+
+    /** Shows the grip; the screenshots don't drag. */
+    private object NoDrag : BarDrag {
+        override fun start() = Unit
+        override fun move() = Unit
+        override fun end() = Unit
     }
 }

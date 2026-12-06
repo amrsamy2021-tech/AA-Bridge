@@ -182,7 +182,7 @@ class AaChromeTouchTest {
         relayout()
         val room = AaBarPosition.Room.of(1280, 720, bar.width, bar.height, SAFE)
         assertTrue("left edge can't go past 0: ${bar.x}", bar.x >= 0f)
-        assertEquals("moved down with the finger", 200f, bar.y, 30f)
+        assertEquals("moved down with the finger", 200f, bar.y, 2f)
         val saved = AaBarPosition.decode(prefs().getString(AaBarPosition.PREF, null))
         assertEquals("the place is saved when the finger lifts", bar.y / room.height, saved!!.y, 0.02f)
         tap(640f, 40f) // where the bar was: Android Auto again
@@ -197,8 +197,8 @@ class AaChromeTouchTest {
         val startX = bar.x
         drag(bar.x + bar.width - 24f - 4f - 17f, bar.y + 60f, dx = -400f, dy = 0f)
         relayout()
-        // Touch slop aside, the bar follows the finger instead of drifting as its own view moves under it.
-        assertEquals(startX - 400f, bar.x, 30f)
+        // The bar follows the finger exactly, instead of drifting as its own view moves under it.
+        assertEquals(startX - 400f, bar.x, 2f)
     }
 
     @Test

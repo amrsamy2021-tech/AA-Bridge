@@ -76,8 +76,7 @@ fun HubOverlayBar(
 
 /**
  * The bar as the car shows it: the full bar, or (collapsed) one round clay Hub chip. The chip expands the bar
- * again. Both can be dragged anywhere over Android Auto ([onDrag] gets the finger's move in px and returns how
- * far the bar really moved, after clamping; [onDragEnd] saves the place), the bar by its grip.
+ * again. Both can be dragged anywhere over Android Auto with [drag], the bar by its grip.
  */
 @Composable
 fun HubBarChrome(
@@ -87,14 +86,13 @@ fun HubBarChrome(
     onSwitchLayout: (() -> Unit)? = null,
     onFlip: (() -> Unit)? = null,
     onCollapse: ((Boolean) -> Unit)? = null,
-    onDrag: ((Offset) -> Offset)? = null,
-    onDragEnd: (() -> Unit)? = null,
+    drag: BarDrag? = null,
 ) {
     val pad = AaChrome.barPadding()
     if (collapsed && onCollapse != null) {
         HubGlass(
             pad.size(72.dp).testTag("aa_bar_chip")
-                .barDrag(onDrag, onDragEnd)
+                .barDrag(drag)
                 .pointerInput(Unit) { detectTapGestures { onCollapse(false) } },
             radius = 36.dp, contentAlignment = Alignment.Center,
         ) { HubIcon(HubIcons.Home, tint = Hub.colors.textStrong, size = 44.dp) }
@@ -102,26 +100,22 @@ fun HubBarChrome(
         HubOverlayBar(
             onHome, pad, onSwitchLayout = onSwitchLayout, onFlip = onFlip,
             onCollapse = onCollapse?.let { c -> { c(true) } }, side = side,
-            grip = onDrag?.let { { DragGrip(Modifier.barDrag(onDrag, onDragEnd)) } },
+            grip = onDrag?.let { { DragGrip(Modifier.barDrag(drag)) } },
         )
     }
 }
 
-/**
- * Moves the bar with the finger. The bar's view moves under the finger, so each local move is short by how far
- * the view moved since the last event; adding that back gives the finger's real move.
- */
-private fun Modifier.barDrag(onDrag: ((Offset) -> Offset)?, onDragEnd: (() -> Unit)?): Modifier {
-    if (onDrag == null) return this
-    return pointerInput(onDrag) {
-        var moved = Offset.Zero
+/** Tells [drag] when a drag on this element starts, moves and ends; consumes it so Android Auto never sees it. */
+private fun Modifier.barDrag(drag: BarDrag?): Modifier {
+    if (drag == null) return this
+    return pointerInput(drag) {
         detectDragGestures(
-            onDragStart = { moved = Offset.Zero },
-            onDragEnd = { onDragEnd?.invoke() },
-            onDragCancel = { onDragEnd?.invoke() },
-        ) { change, amount ->
+            onDragStart = { drag.start() },
+            onDragEnd = { drag.end() },
+            onDragCancel = { drag.end() },
+        ) { change, _ ->
             change.consume()
-            moved = onDrag(amount + moved)
+            drag.move()
         }
     }
 }
