@@ -77,7 +77,7 @@ fun EqPanel(
         } else {
             CurveCard(settings, onChange, Modifier.fillMaxWidth().height(520.dp))
             KnobsCard(settings, onChange, showSurround, knob = 92.dp)
-            SpeedCard(settings, onChange, speedKmh, Modifier.height(300.dp))
+            SpeedCard(settings, onChange, speedKmh, Modifier.height(300.dp), compact = true)
             BalanceCard(settings, onChange)
         }
     }
@@ -136,13 +136,16 @@ private fun KnobsCard(s: EqSettings, onChange: ((EqSettings) -> EqSettings) -> U
 }
 
 @Composable
-private fun SpeedCard(s: EqSettings, onChange: ((EqSettings) -> EqSettings) -> Unit, speedKmh: Float?, modifier: Modifier) {
+private fun SpeedCard(s: EqSettings, onChange: ((EqSettings) -> EqSettings) -> Unit, speedKmh: Float?, modifier: Modifier, compact: Boolean = false) {
     HubGlass(modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxSize().padding(horizontal = 22.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 HubChip(HubIcons.Gauge, Hub.colors.go, size = 46.dp)
                 Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.hub_eq_speed), style = Hub.type.body.copy(fontWeight = FontWeight.Bold), color = Hub.colors.textStrong)
+                    Text(
+                        stringResource(R.string.hub_eq_speed), color = Hub.colors.textStrong, maxLines = 1,
+                        style = (if (compact) Hub.type.label else Hub.type.body).copy(fontWeight = FontWeight.Bold),
+                    )
                     Text(stringResource(R.string.hub_eq_speed_sub), style = Hub.type.caption, color = Hub.colors.muted)
                 }
                 EqSwitch(s.speedVolume, "eq_speed") { on -> onChange { it.copy(speedVolume = on) } }
