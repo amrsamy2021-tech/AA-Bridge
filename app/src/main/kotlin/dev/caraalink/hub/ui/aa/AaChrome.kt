@@ -346,6 +346,6 @@ private fun androidx.compose.foundation.layout.BoxScope.OverSpeedHost() {
     val drive by HubServices.drive.state.collectAsState()
     val s = LocalHubSettings.current
     // Road alerts (WS7) first, so the over-speed warning stays on top; the road's own limit when known.
-    RoadAlertHost()
+    RoadAlertHost(overAndroidAuto = true)
     OverSpeedWarning(drive.speedKmh, rememberSpeedLimitKmh(), drive.hasFix, s.speedAlertSound)
 }

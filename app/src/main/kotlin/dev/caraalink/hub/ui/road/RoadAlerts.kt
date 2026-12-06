@@ -2,6 +2,17 @@ package dev.caraalink.hub.ui.road
 
 import android.content.Context
 import android.content.Intent
+import android.content.SharedPreferences
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.AbsoluteAlignment
+import androidx.preference.PreferenceManager
+import dev.caraalink.hub.core.HubSettings.AaLayout
+import dev.caraalink.hub.ui.aa.AaLayouts
+import dev.caraalink.hub.ui.aa.AaSplitSide
 import android.net.Uri
 import android.util.Log
 import androidx.compose.foundation.Canvas
@@ -91,20 +102,44 @@ fun effectiveLimitKmh(road: RoadState, camerasOn: Boolean, settingKmh: Int): Int
  * cards at the top, the rest alert in the middle, the "saved" toast with «تراجع» at the bottom.
  */
 @Composable
-fun BoxScope.RoadAlertHost() {
+fun BoxScope.RoadAlertHost(overAndroidAuto: Boolean = false) {
     val road by HubServices.road.road.collectAsState()
     val s = LocalHubSettings.current
     val scope = rememberCoroutineScope()
     val ctx = LocalContext.current
-    RoadAlerts(
-        road = road,
-        warnM = s.cameraWarnM,
-        onNotABump = { id -> scope.launch { HubServices.road.notABump(id) } },
-        onUndo = { id -> scope.launch { HubServices.road.undoAddCamera(id) } },
-        onSnooze = HubServices.road::snoozeFatigue,
-        onStop = HubServices.road::dismissFatigue,
-        onTakeMe = { stop -> navigateTo(ctx, stop.lat, stop.lon); HubServices.road.dismissFatigue() },
-    )
+    // In split, keep the cards over Android Auto's part of the screen, clear of the sidebar.
+    val area = if (overAndroidAuto && s.aaLayout == AaLayout.SPLIT) {
+        val corner = if (rememberAaSplitSide() == AaSplitSide.AA_LEFT) AbsoluteAlignment.CenterLeft else AbsoluteAlignment.CenterRight
+        Modifier.align(corner).fillMaxHeight().fillMaxWidth(AaLayouts.SPLIT_AA_FRACTION)
+    } else {
+        Modifier.matchParentSize()
+    }
+    Box(area) {
+        RoadAlerts(
+            road = road,
+            warnM = s.cameraWarnM,
+            onNotABump = { id -> scope.launch { HubServices.road.notABump(id) } },
+            onUndo = { id -> scope.launch { HubServices.road.undoAddCamera(id) } },
+            onSnooze = HubServices.road::snoozeFatigue,
+            onStop = HubServices.road::dismissFatigue,
+            onTakeMe = { stop -> navigateTo(ctx, stop.lat, stop.lon); HubServices.road.dismissFatigue() },
+        )
+    }
+}
+
+/** Which side Android Auto is on in split (WS3's `hub_aa_split_side`), following live swaps. */
+@Composable
+private fun rememberAaSplitSide(): AaSplitSide {
+    val prefs = PreferenceManager.getDefaultSharedPreferences(LocalContext.current)
+    var side by remember { mutableStateOf(AaSplitSide.read(prefs)) }
+    DisposableEffect(prefs) {
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { p, key ->
+            if (key == AaSplitSide.PREF) side = AaSplitSide.read(p)
+        }
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+        onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
+    return side
 }
 
 /** Stateless: what [RoadAlertHost] draws for [road]. Screenshot tests call this directly. */

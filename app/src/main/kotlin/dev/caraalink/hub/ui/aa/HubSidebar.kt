@@ -150,6 +150,10 @@ fun HubSidebarContent(
             HubGlass(Modifier.fillMaxWidth().testTag("aa_sidebar_speed"), contentAlignment = Alignment.Center) {
                 StyledSpeedGauge(gaugeStyle, drive.speedKmh, limitKmh, 240.dp, Modifier.padding(vertical = 8.dp),
                     intro = true, faceBrightness = gaugeBrightness)
+                // Save a speed camera here (WS7), in the gauge card's free corner so the bottom row keeps its room.
+                if (LocalHubSettings.current.camerasOn) {
+                    Box(Modifier.align(Alignment.TopEnd).padding(8.dp)) { RadarPinButton(height = 48.dp) }
+                }
             }
             nowPlaying?.let { NowPlayingCard(it, onMedia, Modifier.fillMaxWidth(), compact = true) }
             next?.let { NextPrayerCard(it, now, Modifier.fillMaxWidth()) }
@@ -157,8 +161,6 @@ fun HubSidebarContent(
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 HomeButton(onHome, Modifier.weight(1f).heightIn(min = 58.dp).height(58.dp), radius = 22.dp, neutral = true)
                 EqButton(height = 58.dp, showLabel = false)
-                // Save a speed camera here (WS7), as on the floating bar.
-                if (LocalHubSettings.current.camerasOn) RadarPinButton(height = 58.dp)
                 onSwitchLayout?.let { LayoutSwitchButton(toSplit = false, onClick = it, size = 58.dp) }
             }
         }
