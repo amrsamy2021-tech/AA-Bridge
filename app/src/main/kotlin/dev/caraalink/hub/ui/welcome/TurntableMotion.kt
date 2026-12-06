@@ -7,7 +7,7 @@ data class FrameMix(val from: Int, val to: Int, val mix: Float)
 
 /**
  * Pure timing for the Welcome car turntable (PLAN §8 rows 5, 27). Position is a loop phase in [0, 1): the clip
- * is a seamless loop (a 360 or a baked ping-pong sway), so phase 1 is phase 0 again. Between two decoded
+ * is a seamless loop (the shipped full 360: its last frame flows into its first), so phase 1 is phase 0 again. Between two decoded
  * frames the turntable cross-blends, so it moves smoothly at the display's rate however few frames it holds.
  */
 object TurntableMotion {
@@ -28,5 +28,12 @@ object TurntableMotion {
         val pos = wrap(phase) * count
         val from = pos.toInt().coerceIn(0, count - 1)
         return FrameMix(from, (from + 1) % count, pos - from)
+    }
+
+    /** [want] evenly spaced frame indices out of [total] (all when there are fewer), ascending and distinct. */
+    fun keptFrames(total: Int, want: Int): IntArray = when {
+        total <= 0 || want <= 0 -> IntArray(0)
+        total <= want -> IntArray(total) { it }
+        else -> IntArray(want) { (it.toLong() * total / want).toInt() }
     }
 }

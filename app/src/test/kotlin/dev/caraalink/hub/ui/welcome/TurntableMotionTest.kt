@@ -1,5 +1,6 @@
 package dev.caraalink.hub.ui.welcome
 
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -34,5 +35,16 @@ class TurntableMotionTest {
         val end = TurntableMotion.mixAt(0.95f, 4) // last frame blends into the first
         assertEquals(3, end.from); assertEquals(0, end.to); assertEquals(0.8f, end.mix, eps)
         assertEquals(FrameMix(0, 0, 0f), TurntableMotion.mixAt(0.7f, 1))
+    }
+
+    @Test fun keptFramesSpreadEvenlyOverTheLoop() {
+        val kept = TurntableMotion.keptFrames(145, 48) // the shipped 360
+        assertEquals(48, kept.size)
+        assertEquals(0, kept.first())
+        assertEquals(141, kept.last())
+        assertEquals(kept.size, kept.distinct().size)
+        assertEquals(kept.toList(), kept.sorted())
+        assertArrayEquals(intArrayOf(0, 1, 2), TurntableMotion.keptFrames(3, 48))
+        assertEquals(0, TurntableMotion.keptFrames(0, 48).size)
     }
 }

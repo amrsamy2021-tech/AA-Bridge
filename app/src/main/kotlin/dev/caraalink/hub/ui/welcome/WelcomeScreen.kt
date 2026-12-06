@@ -117,7 +117,7 @@ internal object WelcomeTestHooks {
 
 /**
  * Welcome (PLAN §8 rows 1-6, 20, 21). The logo circle plays its intro; then the logo shrinks to the top and
- * the car sways on a turntable under it (the brown X35 shipped in the app, or the clip picked on the phone,
+ * the car turns a full 360 on a turntable under it (the brown X35 shipped in the app, or the clip picked on the phone,
  * `hub_welcome_car`), with the greeting and the travel-dua button below. The dua plays only when the button
  * is tapped (tap again to stop; leaving Welcome stops it), its seven lines shown one at a time.
  * Welcome stays until a tap (a drag on the car only turns it), except that it goes Home on its own once the
@@ -138,7 +138,7 @@ fun WelcomeScreen(nav: HubNavigator) {
     val fast = drive.speedKmh > WELCOME_AUTO_HOME_KMH
     LaunchedEffect(fast) { if (fast) goHome() }
 
-    // Car stage (rows 20, 27): the clip picked on the phone, else the shipped X35 sway (or the test hook).
+    // Car stage (rows 20, 27): the clip picked on the phone, else the shipped X35 360 (or the test hook).
     // The shipped clip has a still poster, so its stage shows at once; the clip decodes while the logo plays.
     val override = WelcomeTestHooks.carFrames
     val bundledCar = override == null && prefs.welcomeCar.isBlank() && WelcomeTestHooks.bundledCar
