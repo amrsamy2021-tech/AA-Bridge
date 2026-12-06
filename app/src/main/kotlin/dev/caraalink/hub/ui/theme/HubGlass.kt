@@ -175,11 +175,20 @@ fun Modifier.glass(hot: Color? = null, radius: Dp = HubDimens.CardRadius): Modif
  */
 @Composable
 fun HubChip(icon: ImageVector, color: Color, modifier: Modifier = Modifier, size: Dp = 52.dp) {
-    HubChipFrame(color, modifier, size) { HubIcon(icon, tint = Color.White, size = size * 0.5f) }
+    val art = if (size >= CLAY_MIN) clayRes(icon) else 0
+    if (art != 0) {
+        // Clay art (PLAN §8 row 15) is a full 3D object: drawn on its own, like the dock icons.
+        Box(modifier.size(size), contentAlignment = Alignment.Center) {
+            androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(art), null, Modifier.size(size * 1.15f))
+        }
+    } else {
+        HubChipFrame(color, modifier, size) { HubIcon(icon, tint = Color.White, size = size * 0.5f) }
+    }
 }
 
 /**
  * A dock/button icon whose art can be swapped without code: if `res/drawable-nodpi/hub_ic_<name>.png` exists
+ * (now the clay set, PLAN §8 row 15)
  * (Amr's own 3D icons, shipped), it is drawn on its own; otherwise the line icon in a glossy chip.
  */
 @Composable
