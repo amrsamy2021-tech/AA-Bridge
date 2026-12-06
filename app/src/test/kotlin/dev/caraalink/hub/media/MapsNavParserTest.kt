@@ -37,6 +37,7 @@ class MapsNavParserTest {
         assertEquals(name, p.getProperty("expect.instruction"), step.instruction)
         assertEquals(name, p.getProperty("expect.street").ifEmpty { null }, step.street)
         assertEquals(name, p.getProperty("expect.eta").ifEmpty { null }, step.eta)
+        assertEquals(name, p.getProperty("expect.remainingKm", "").ifEmpty { null }?.toFloat(), step.remainingKm)
     }
 
     @Test fun englishTurn() = check("en_turn_right")
@@ -62,6 +63,19 @@ class MapsNavParserTest {
         assertNull(MapsNavParser.parse(base.copy(title = "300 m", text = "   ")))
         assertNull(MapsNavParser.parse(base.copy(title = "‏", text = "‎")))
         assertNull(MapsNavParser.parse(base.copy(title = "300 m –  ")))
+    }
+
+    @Test
+    fun remainingKmIsTheDistanceOnTheTripLine() {
+        assertEquals(3.2f, MapsNavParser.remainingKmOf("8 min · 3.2 km · 9:31 PM"))
+        assertEquals(212f, MapsNavParser.remainingKmOf("2 hr 41 min · 212 km · 12:41 PM"))
+        assertEquals(14f, MapsNavParser.remainingKmOf("٢٢ د · ١٤ كم · ٩:٣١ م"))
+        assertEquals(3.2f, MapsNavParser.remainingKmOf("٨ دقائق · ٣٫٢ كم · ٩:٣١ م"))
+        assertEquals(0.65f, MapsNavParser.remainingKmOf("3 min · 650 m · 21:31")!!, 1e-6f)
+        assertEquals(1234f, MapsNavParser.remainingKmOf("14 hr · 1,234 km · 21:31"))
+        assertEquals(16.09f, MapsNavParser.remainingKmOf("12 min · 10 mi · 9:31 PM")!!, 0.01f)
+        assertNull(MapsNavParser.remainingKmOf("8 min · 9:31 PM"))
+        assertNull(MapsNavParser.remainingKmOf(null))
     }
 
     @Test

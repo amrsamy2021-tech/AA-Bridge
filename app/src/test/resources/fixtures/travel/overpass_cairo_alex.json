@@ -1,0 +1,105 @@
+{
+ "version": 0.6,
+ "generator": "Overpass API",
+ "elements": [
+  {
+   "type": "node",
+   "id": 1,
+   "lat": 30.252,
+   "lon": 30.65,
+   "tags": {
+    "amenity": "fuel",
+    "name": "وطنية",
+    "brand": "Wataniya"
+   }
+  },
+  {
+   "type": "way",
+   "id": 2,
+   "center": {
+    "lat": 30.2525,
+    "lon": 30.6505
+   },
+   "tags": {
+    "amenity": "fuel",
+    "brand": "Wataniya"
+   }
+  },
+  {
+   "type": "way",
+   "id": 3,
+   "center": {
+    "lat": 30.49,
+    "lon": 30.238
+   },
+   "tags": {
+    "highway": "services",
+    "name": "العلمين ريست"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4,
+   "lat": 30.77,
+   "lon": 30.001,
+   "tags": {
+    "amenity": "fuel",
+    "name:ar": "موبيل",
+    "name": "Mobil"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5,
+   "lat": 30.105,
+   "lon": 30.925,
+   "tags": {
+    "highway": "speed_camera",
+    "maxspeed": "100"
+   }
+  },
+  {
+   "type": "node",
+   "id": 6,
+   "lat": 30.436,
+   "lon": 30.304,
+   "tags": {
+    "highway": "speed_camera"
+   }
+  },
+  {
+   "type": "node",
+   "id": 7,
+   "lat": 30.558,
+   "lon": 30.212,
+   "tags": {
+    "amenity": "fuel",
+    "name": "Far"
+   }
+  },
+  {
+   "type": "node",
+   "id": 8,
+   "lat": 30.3,
+   "lon": 30.4
+  },
+  {
+   "type": "node",
+   "id": 9,
+   "lat": 30.95503,
+   "lon": 29.94161,
+   "tags": {
+    "amenity": "cafe",
+    "name": "كافيه الطريق",
+    "opening_hours": "24/7"
+   }
+  },
+  {
+   "type": "relation",
+   "id": 10,
+   "tags": {
+    "amenity": "fuel"
+   }
+  }
+ ]
+}

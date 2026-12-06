@@ -16,6 +16,7 @@ import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import dev.caraalink.diagnostics.DiagnosticLogger
 import dev.caraalink.hub.core.MediaCmd
+import dev.caraalink.hub.messages.live.LiveMessageSource
 
 /**
  * Feeds the Hub's now playing ([LiveMediaSource]) from the phone's active media sessions, and its next turn
@@ -102,6 +103,7 @@ class HubNotificationListener : NotificationListenerService() {
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
+        LiveMessageSource.onPosted(this, sbn) // WS8 driving mode: WhatsApp / SMS / missed calls
         if (!sbn.packageName.startsWith(MapsNavParser.MAPS_PACKAGE)) return
         val fields = fieldsOf(sbn)
         val step = MapsNavParser.parse(fields)
@@ -110,6 +112,7 @@ class HubNotificationListener : NotificationListenerService() {
     }
 
     override fun onNotificationRemoved(sbn: StatusBarNotification) {
+        LiveMessageSource.onRemoved(sbn)
         if (!sbn.packageName.startsWith(MapsNavParser.MAPS_PACKAGE)) return
         val stillNavigating = runCatching { activeNotifications }.getOrNull().orEmpty()
             .any { it.key != sbn.key && it.packageName.startsWith(MapsNavParser.MAPS_PACKAGE) && MapsNavParser.parse(fieldsOf(it)) != null }

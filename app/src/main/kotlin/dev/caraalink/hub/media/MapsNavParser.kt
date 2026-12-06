@@ -61,6 +61,7 @@ object MapsNavParser {
             street = streetOf(instruction),
             eta = etaOf(n.subText),
             icon = n.icon,
+            remainingKm = remainingKmOf(n.subText),
         )
     }
 
@@ -70,6 +71,38 @@ object MapsNavParser {
         val parts = l.split(SPLIT)
         val withClock = parts.lastOrNull { CLOCK.containsMatchIn(it) } ?: return null
         return CLOCK.find(withClock)?.value?.trim()
+    }
+
+    /**
+     * Distance left on the trip line, in km: "8 min · 3.2 km · 9:31 PM" → 3.2, "٢٢ د · ١٤ كم · ٩:٣١ م" → 14,
+     * "1 hr · 650 m · 21:31" → 0.65, miles converted. Null when the line has no distance (travel auto-start, WS9).
+     */
+    internal fun remainingKmOf(line: String?): Float? {
+        val parts = line?.clean()?.split(SPLIT) ?: return null
+        for (part in parts) {
+            if (CLOCK.containsMatchIn(part)) continue
+            val m = TRIP_DISTANCE.matchEntire(part.trim()) ?: continue
+            val number = latinNumber(m.groupValues[1]) ?: continue
+            val km = when (m.groupValues[2].lowercase()) {
+                "km", "كم", "كيلومتر" -> number
+                "m", "م", "متر" -> number / 1000
+                "mi", "ميل" -> number * 1.609344
+                "ft", "قدم" -> number * 0.0003048
+                else -> continue
+            }
+            return km.toFloat()
+        }
+        return null
+    }
+
+    private val TRIP_DISTANCE = Regex("^($DIGITS)\\s*(${UNITS.joinToString("|")})\\.?$", RegexOption.IGNORE_CASE)
+
+    /** "١٤٫٥" / "14,5" / "1,234" to a number. */
+    private fun latinNumber(s: String): Double? {
+        val digits = buildString { s.forEach { c -> append(if (Character.isDigit(c)) Character.getNumericValue(c).digitToChar() else c) } }
+        val normal = if (Regex("^\\d{1,3}[,٬]\\d{3}$").matches(digits)) digits.replace(Regex("[,٬]"), "")
+        else digits.replace(Regex("[,٫٬]"), ".")
+        return normal.toDoubleOrNull()
     }
 
     /** The street after "onto"/"على"/..., or null when the instruction names none. */

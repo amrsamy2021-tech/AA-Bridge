@@ -46,10 +46,17 @@ import dev.caraalink.hub.core.HubServices
 import dev.caraalink.hub.core.NavStep
 import dev.caraalink.hub.core.PrayerDay
 import dev.caraalink.hub.core.Weather
+import dev.caraalink.hub.ui.road.rememberSpeedLimitKmh
 import dev.caraalink.hub.ui.eq.EqButton
+import dev.caraalink.hub.guest.GuestMode
+import dev.caraalink.hub.ui.guest.GuestChip
+import dev.caraalink.hub.ui.messages.MessagesBadge
+import dev.caraalink.hub.ui.voice.VoiceMicButton
 import dev.caraalink.hub.ui.LocalHubClock
-import dev.caraalink.hub.ui.aa.NavStepCard
 import dev.caraalink.hub.ui.LocalHubSettings
+import dev.caraalink.hub.ui.wallet.AlertCount
+import dev.caraalink.hub.ui.wallet.walletAlertCount
+import dev.caraalink.hub.ui.aa.NavStepCard
 import dev.caraalink.hub.ui.prayer.countdownWords
 import dev.caraalink.hub.ui.prayer.prayerClock
 import dev.caraalink.hub.ui.prayer.prayerLabel
@@ -101,7 +108,7 @@ fun HomeScreen(nav: HubNavigator) {
         Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 12.dp).testTag("hub_home"),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        StatusBar(weather?.city)
+        StatusBar(weather?.city, nav)
         Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
             // Speed: tap for the big speedometer.
             HubGlass(
@@ -109,8 +116,10 @@ fun HomeScreen(nav: HubNavigator) {
                 onClick = { nav.go(HubScreen.SPEEDO) }, contentAlignment = Alignment.Center,
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    SpeedGauge(drive.speedKmh, settings.speedLimitKmh, 316.dp, intro = true)
-                    LimitChip(settings.speedLimitKmh)
+                    // The road's own limit when the offline data knows it (WS7), else the setting.
+                    val limit = rememberSpeedLimitKmh()
+                    SpeedGauge(drive.speedKmh, limit, 316.dp, intro = true)
+                    LimitChip(limit)
                 }
             }
             Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -159,7 +168,7 @@ fun HomeScreen(nav: HubNavigator) {
 }
 
 @Composable
-private fun StatusBar(city: String?) {
+private fun StatusBar(city: String?, nav: HubNavigator) {
     val c = Hub.colors
     val battery = rememberBatteryPercent()
     Row(Modifier.fillMaxWidth().height(32.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -167,9 +176,17 @@ private fun StatusBar(city: String?) {
         Spacer(Modifier.width(8.dp))
         LiveDot()
         Text(stringResource(R.string.hub_status_connected), style = Hub.type.caption, color = c.label)
+        Spacer(Modifier.width(14.dp))
+        GuestChip() // WS8: guest mode on; tap for the PIN pad
         Spacer(Modifier.weight(1f))
-        // Equalizer (PLAN §8 row 28, WS4): opens the sheet over the Hub.
-        EqButton()
+        // WS8: driving-mode badge and the voice assistant's mic.
+        MessagesBadge { nav.go(HubScreen.MESSAGES) }
+        if (LocalHubSettings.current.voiceOn) {
+            VoiceMicButton({ nav.go(HubScreen.VOICE) }, size = 32.dp)
+            Spacer(Modifier.width(18.dp))
+        }
+        // Equalizer (PLAN §8 row 28, WS4): opens the sheet over the Hub. Hidden for guests (FEATURES-v3 F13).
+        if (!GuestMode.active.collectAsState().value) EqButton()
         Spacer(Modifier.width(22.dp))
         Text("USB", style = Hub.type.caption, color = c.label)
         Spacer(Modifier.width(6.dp))
@@ -346,6 +363,13 @@ private fun Dock(nav: HubNavigator) {
             Modifier.weight(1f).fillMaxHeight(), tag = "tile_maint")
         Tile(HubGlyph.FUEL, stringResource(R.string.hub_tile_fuel), HubThemes.TileFuel, { nav.go(HubScreen.FUEL) },
             Modifier.weight(1f).fillMaxHeight(), tag = "tile_fuel")
+        // FEATURES-v3 F5: car wallet, with a red count when a paper is about to expire.
+        if (LocalHubSettings.current.walletOn) {
+            val alerts = walletAlertCount()
+            val badge: (@Composable () -> Unit)? = if (alerts > 0) { { AlertCount(alerts) } } else null
+            Tile(HubGlyph.WALLET, stringResource(R.string.hub_tile_wallet), Color(0xFFEAB308), { nav.go(HubScreen.WALLET) },
+                Modifier.weight(1f).fillMaxHeight(), tag = "tile_wallet", badge = badge)
+        }
     }
 }
 

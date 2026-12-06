@@ -20,7 +20,11 @@ class DriveEngine(
     private val parkedEndsTripMs: Long = 10 * 60_000,
 ) {
     /** What one step produced besides the new state. */
-    data class Events(val alert: Boolean = false, val zeroTo100Sec: Float? = null, val finishedTrip: Trip? = null)
+    data class Events(
+        val alert: Boolean = false, val zeroTo100Sec: Float? = null, val finishedTrip: Trip? = null,
+        /** True when the fix passed the filter and moved the state (a rejected fix changes nothing). */
+        val accepted: Boolean = false,
+    )
 
     /** What closing the session produced. */
     data class SessionEnd(val trip: Trip?, val parking: ParkingSpot?)
@@ -72,7 +76,7 @@ class DriveEngine(
         val zero = zeroTo100.update(speedKmh, fix.timeMs)
         val finished = checkParkedTimeout(fix.timeMs)
         publish(fix.timeMs)
-        return Events(alert = alerted, zeroTo100Sec = zero, finishedTrip = finished)
+        return Events(alert = alerted, zeroTo100Sec = zero, finishedTrip = finished, accepted = true)
     }
 
     /** Called about once a second, so a lost signal and a long stop are noticed without new fixes. */

@@ -167,6 +167,14 @@ fun HubSettingsSection(store: HubSettingsStore? = null, liveData: Boolean = stor
 
     // Day/night and Ramadan themes, adhkar, smart Welcome, parking meter (FEATURES-v3 wave 1).
     SmartDaySettingsGroup(s, v) { write -> update(write) }
+    // Car wallet and monthly report (FEATURES-v3 F5/F6, WS6).
+    WalletSettingsGroup(liveData)
+    // Cameras, limits, bumps and the break reminder (WS7).
+    RoadSettingsGroup(liveData)
+    // Voice assistant, driving mode (auto-reply) and guest mode (WS8, FEATURES-v3 F11–F13).
+    VoiceSettingsGroup()
+    // Road trips (FEATURES-v3 F14): auto-start with Maps, travel dua, tank and consumption, start a trip by name.
+    TravelSettingsGroup(liveData)
 
     // Prayer and dua
     var duaVoice by remember { mutableStateOf(s.duaVoice()) }

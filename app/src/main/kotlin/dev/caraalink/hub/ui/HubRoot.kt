@@ -34,6 +34,10 @@ import dev.caraalink.R
 import dev.caraalink.hub.ui.eq.EqSheetHost
 import dev.caraalink.hub.ui.theme.HubPlaceholder
 import dev.caraalink.hub.ui.fuel.FuelScreen
+import dev.caraalink.hub.ui.guest.GuestGate
+import dev.caraalink.hub.ui.messages.MessageBanner
+import dev.caraalink.hub.ui.messages.MessagesScreen
+import dev.caraalink.hub.ui.voice.VoiceScreen
 import dev.caraalink.hub.ui.home.HomeScreen
 import dev.caraalink.hub.ui.maint.MaintScreen
 import dev.caraalink.hub.ui.parked.ParkedScreen
@@ -42,11 +46,18 @@ import dev.caraalink.hub.ui.speedo.SpeedoScreen
 import dev.caraalink.hub.ui.theme.HubBackground
 import dev.caraalink.hub.ui.theme.HubTheme
 import dev.caraalink.hub.ui.speedo.OverSpeedWarning
+import dev.caraalink.hub.ui.road.RoadAlertHost
+import dev.caraalink.hub.ui.road.rememberSpeedLimitKmh
 import dev.caraalink.hub.ui.speedo.warmGaugeFaces
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.LaunchedEffect
 import dev.caraalink.hub.ui.theme.hubCanvasScale
+import dev.caraalink.hub.ui.travel.TravelAutoStartBanner
+import dev.caraalink.hub.ui.travel.TravelScreen
 import dev.caraalink.hub.ui.trips.TripsScreen
+import dev.caraalink.hub.ui.perf.PerfScreen
+import dev.caraalink.hub.ui.report.ReportScreen
+import dev.caraalink.hub.ui.wallet.WalletScreen
 import dev.caraalink.hub.ui.video.VideoScreen
 import dev.caraalink.hub.ui.waiting.WaitingScreen
 import dev.caraalink.hub.ui.welcome.WelcomeScreen
@@ -108,7 +119,7 @@ fun HubRoot(
                         // Quick swap (PLAN §8 row 23): Amr taps the Home gauge a lot; the default fade felt slow.
                         transitionSpec = { fadeIn(tween(90)) togetherWith fadeOut(tween(60)) },
                         label = "hub-screen",
-                    ) { s -> HubScreenContent(s, nav) }
+                    ) { s -> GuestGate(s, nav) { HubScreenContent(s, nav) } }
                     // Over-speed warning over every screen (PLAN §8 row 22): glow + banner + tone until "تمام".
                     val ctx = androidx.compose.ui.platform.LocalContext.current
                     LaunchedEffect(Unit) { warmGaugeFaces(ctx) }
@@ -118,7 +129,13 @@ fun HubRoot(
                     if (look.night && settings.nightDimPercent > 0) {
                         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = settings.nightDimPercent / 100f)).testTag("hub_night_dim"))
                     }
-                    OverSpeedWarning(drive.speedKmh, settings.speedLimitKmh, drive.hasFix, settings.speedAlertSound)
+                    MessageBanner(nav)
+                    // Travel mode turned itself on for a long Maps trip (FEATURES-v3 F14): a short pill, tap to open.
+                    TravelAutoStartBanner(nav, screen)
+                    // Cameras, bumps, rest alert and the camera-saved toast (WS7), under the over-speed warning.
+                    RoadAlertHost()
+                    // The road's own limit when known (WS7), else the setting.
+                    OverSpeedWarning(drive.speedKmh, rememberSpeedLimitKmh(), drive.hasFix, settings.speedAlertSound)
                 }
             }
         }
@@ -141,13 +158,13 @@ fun HubScreenContent(screen: HubScreen, nav: HubNavigator) {
         HubScreen.WAITING -> WaitingScreen(nav)
         // FEATURES-v3 (WS0b): each workstream swaps its placeholder line for its screen's entry point.
         HubScreen.ADHKAR -> AdhkarScreen(nav)
-        HubScreen.WALLET -> V3Placeholder(R.string.hub_title_wallet, nav)
-        HubScreen.REPORT -> V3Placeholder(R.string.hub_title_report, nav)
-        HubScreen.PERF -> V3Placeholder(R.string.hub_title_perf, nav)
+        HubScreen.WALLET -> WalletScreen(nav)
+        HubScreen.REPORT -> ReportScreen(nav)
+        HubScreen.PERF -> PerfScreen(nav)
         HubScreen.ROAD -> V3Placeholder(R.string.hub_title_road, nav)
-        HubScreen.VOICE -> V3Placeholder(R.string.hub_title_voice, nav)
-        HubScreen.MESSAGES -> V3Placeholder(R.string.hub_title_messages, nav)
-        HubScreen.TRAVEL -> V3Placeholder(R.string.hub_title_travel, nav)
+        HubScreen.VOICE -> VoiceScreen(nav)
+        HubScreen.MESSAGES -> MessagesScreen(nav)
+        HubScreen.TRAVEL -> TravelScreen(nav)
         HubScreen.DASHCAM -> V3Placeholder(R.string.hub_title_dashcam, nav)
     }
 }

@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- WS8: voice assistant, driving mode (messages), guest mode. Car screen and phone settings. -->
+<resources>
+    <string name="hub_voice_badge">No internet · No AI</string>
+    <string name="hub_voice_listening">Listening…</string>
+    <string name="hub_voice_tap">Tap to talk</string>
+    <string name="hub_voice_mic">Voice assistant</string>
+    <string name="hub_voice_cancel">Cancel</string>
+    <string name="hub_voice_ok">OK</string>
+    <string name="hub_voice_retry">Try again</string>
+    <string name="hub_voice_send">Send</string>
+    <string name="hub_voice_dont">No</string>
+    <string name="hub_voice_quoted">«%1$s»</string>
+    <string-array name="hub_voice_examples">
+        <item>روّحني</item>
+        <item>سجّل بنزين بـ500</item>
+        <item>فين ركنت؟</item>
+        <item>الصلاة الجاية امتى؟</item>
+        <item>اقرا الرسايل</item>
+        <item>رادار هنا</item>
+    </string-array>
+
+    <string name="hub_msg_title">Driving mode</string>
+    <string name="hub_msg_autoreply_on">Auto-reply on</string>
+    <string name="hub_msg_autoreply_off">Auto-reply off</string>
+    <string name="hub_msg_read">Read</string>
+    <string name="hub_msg_reading">Reading…</string>
+    <string name="hub_msg_auto_sent">Auto-reply sent</string>
+    <string name="hub_msg_quick">Quick replies (voice or tap)</string>
+    <string name="hub_msg_missed">Missed while driving</string>
+    <string name="hub_msg_reply_voice">Reply by voice</string>
+    <string name="hub_msg_reply">Reply</string>
+    <string name="hub_msg_silence">Mute all until I arrive</string>
+    <string name="hub_msg_silenced">Muted until you park</string>
+    <string name="hub_msg_sent">Sent to %1$s</string>
+    <string name="hub_msg_send_failed">Couldn\'t send</string>
+    <string name="hub_msg_empty">No messages while driving</string>
+    <string name="hub_msg_empty_hint">WhatsApp and SMS show here once notification access is on (phone settings).</string>
+    <string name="hub_msg_now">now</string>
+    <string name="hub_msg_min_ago">%1$d min ago</string>
+    <string name="hub_msg_from">Message from %1$s</string>
+    <string name="hub_msg_location">My location</string>
+    <string-array name="hub_msg_quick_replies">
+        <item>أنا سايق، هكلمك</item>
+        <item>هوصل كمان 10 دقايق</item>
+        <item>تمام</item>
+        <item>في الطريق</item>
+    </string-array>
+
+    <string name="hub_guest_title">Guest mode is on</string>
+    <string name="hub_guest_sub">Music, maps and video only · settings locked</string>
+    <string name="hub_guest_wrong">Wrong PIN · %1$d tries left</string>
+    <string name="hub_guest_wait">Wait %1$d s</string>
+    <string name="hub_guest_delete">Delete</string>
+    <string name="hub_guest_chip">Guest</string>
+
+    <!-- Phone settings -->
+    <string name="hub_set_voice">Voice and driving mode</string>
+    <string name="hub_set_voice_on">Voice assistant</string>
+    <string name="hub_set_voice_on_hint">Mic button on the car screen. Egyptian commands, offline, no AI.</string>
+    <string name="hub_set_voice_speak">Speak answers</string>
+    <string name="hub_set_voice_mic">Allow the microphone</string>
+    <string name="hub_set_voice_mic_ok">Microphone allowed</string>
+    <string name="hub_set_voice_offline">For offline use: Google app → Settings → Voice → Offline speech recognition → Arabic (Egypt).</string>
+    <string name="hub_set_voice_home">Home address (for «روّحني»)</string>
+    <string name="hub_set_voice_work">Work address (for «وديني الشغل»)</string>
+    <string name="hub_set_autoreply">Auto-reply while driving</string>
+    <string name="hub_set_autoreply_hint">WhatsApp and SMS, once per person every 30 min, never to groups.</string>
+    <string name="hub_set_autoreply_text">Reply text</string>
+    <string name="hub_set_autoreply_allow">Only these people (comma separated, empty = everyone)</string>
+    <string name="hub_set_guest">Guest mode</string>
+    <string name="hub_set_guest_hint">Locks trips, fuel, maintenance and messages on the car. PIN unlocks.</string>
+    <string name="hub_set_guest_pin">Guest PIN (4 digits)</string>
+    <string name="hub_set_guest_pin_saved">PIN saved</string>
+    <string name="hub_set_guest_pin_remove">Remove PIN</string>
+    <string name="hub_set_guest_need_pin">Set a PIN first</string>
+</resources>

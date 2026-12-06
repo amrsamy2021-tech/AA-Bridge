@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- WS8: المساعد الصوتي، وضع السواقة، وضع الضيوف. -->
+<resources>
+    <string name="hub_voice_badge">بدون نت · بدون AI</string>
+    <string name="hub_voice_listening">سامعك…</string>
+    <string name="hub_voice_tap">دوس واتكلم</string>
+    <string name="hub_voice_mic">المساعد الصوتي</string>
+    <string name="hub_voice_cancel">إلغاء</string>
+    <string name="hub_voice_ok">تمام</string>
+    <string name="hub_voice_retry">جرّب تاني</string>
+    <string name="hub_voice_send">ابعت</string>
+    <string name="hub_voice_dont">لأ</string>
+    <string name="hub_voice_quoted">«%1$s»</string>
+
+    <string name="hub_msg_title">وضع السواقة</string>
+    <string name="hub_msg_autoreply_on">الرد التلقائي شغال</string>
+    <string name="hub_msg_autoreply_off">الرد التلقائي مقفول</string>
+    <string name="hub_msg_read">بقراها</string>
+    <string name="hub_msg_reading">بقرا…</string>
+    <string name="hub_msg_auto_sent">اتبعت رد تلقائي</string>
+    <string name="hub_msg_quick">ردود سريعة (بالصوت أو بلمسة)</string>
+    <string name="hub_msg_missed">اللي فاتك وانت سايق</string>
+    <string name="hub_msg_reply_voice">رد بالصوت</string>
+    <string name="hub_msg_reply">رد</string>
+    <string name="hub_msg_silence">اسكت الكل لحد ما أوصل</string>
+    <string name="hub_msg_silenced">ساكت لحد ما تركن</string>
+    <string name="hub_msg_sent">اتبعتت لـ%1$s</string>
+    <string name="hub_msg_send_failed">مقدرتش أبعت</string>
+    <string name="hub_msg_empty">مفيش رسايل وانت سايق</string>
+    <string name="hub_msg_empty_hint">رسايل واتساب والـ SMS هتظهر هنا بعد ما تسمح بقراءة الإشعارات من إعدادات الموبايل.</string>
+    <string name="hub_msg_now">دلوقتي</string>
+    <string name="hub_msg_min_ago">من %1$d دقيقة</string>
+    <string name="hub_msg_from">رسالة من %1$s</string>
+    <string name="hub_msg_location">ابعت مكاني</string>
+
+    <string name="hub_guest_title">وضع الضيوف شغّال</string>
+    <string name="hub_guest_sub">المزيكا والخريطة والفيديو بس · الإعدادات مقفولة</string>
+    <string name="hub_guest_wrong">رقم غلط · فاضل %1$d محاولات</string>
+    <string name="hub_guest_wait">استنى %1$d ثانية</string>
+    <string name="hub_guest_delete">امسح</string>
+    <string name="hub_guest_chip">ضيوف</string>
+
+    <string name="hub_set_voice">المساعد الصوتي ووضع السواقة</string>
+    <string name="hub_set_voice_on">المساعد الصوتي</string>
+    <string name="hub_set_voice_on_hint">زرار مايك على شاشة العربية. أوامر مصري، من غير نت ومن غير AI.</string>
+    <string name="hub_set_voice_speak">يرد بالصوت</string>
+    <string name="hub_set_voice_mic">اسمح بالمايك</string>
+    <string name="hub_set_voice_mic_ok">المايك مسموح</string>
+    <string name="hub_set_voice_offline">عشان يشتغل من غير نت: تطبيق جوجل ← الإعدادات ← الصوت ← التعرّف على الكلام بلا إنترنت ← العربية (مصر).</string>
+    <string name="hub_set_voice_home">عنوان البيت (لـ«روّحني»)</string>
+    <string name="hub_set_voice_work">عنوان الشغل (لـ«وديني الشغل»)</string>
+    <string name="hub_set_autoreply">رد تلقائي وانت سايق</string>
+    <string name="hub_set_autoreply_hint">واتساب والـ SMS، مرة لكل شخص كل نص ساعة، ومش للجروبات.</string>
+    <string name="hub_set_autoreply_text">نص الرد</string>
+    <string name="hub_set_autoreply_allow">لناس معينين بس (افصل بفاصلة، فاضي = الكل)</string>
+    <string name="hub_set_guest">وضع الضيوف</string>
+    <string name="hub_set_guest_hint">بيقفل الرحلات والبنزين والصيانة والرسايل على العربية. الرقم السري بيفتحها.</string>
+    <string name="hub_set_guest_pin">رقم الضيوف السري (4 أرقام)</string>
+    <string name="hub_set_guest_pin_saved">الرقم اتحفظ</string>
+    <string name="hub_set_guest_pin_remove">امسح الرقم</string>
+    <string name="hub_set_guest_need_pin">حط رقم سري الأول</string>
+</resources>
