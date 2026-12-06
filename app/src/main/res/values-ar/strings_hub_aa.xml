@@ -16,4 +16,9 @@
     <string name="hub_aa_limit_label">الحد</string>
     <string name="hub_aa_next_prayer">الصلاة الجاية</string>
     <string name="hub_aa_min_word">دقيقة</string>
+    <string name="hub_aa_to_split">الشاشة المقسومة</string>
+    <string name="hub_aa_to_bar">الشريط فوق الخريطة</string>
+    <string name="hub_set_aa_bar_side">مكان الشريط</string>
+    <string name="hub_set_aa_bar_left">شمال</string>
+    <string name="hub_set_aa_bar_right">يمين</string>
 </resources>

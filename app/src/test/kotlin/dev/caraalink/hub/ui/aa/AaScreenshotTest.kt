@@ -44,13 +44,17 @@ class AaScreenshotTest {
         fakes.drive.setSpeed(72f)
     }
 
-    private fun render(layout: AaLayout, theme: Int, carWidthPx: Int, onHome: () -> Unit = {}) {
+    private var switches = 0
+
+    private fun render(
+        layout: AaLayout, theme: Int, carWidthPx: Int, onHome: () -> Unit = {}, side: AaBarSide = AaBarSide.LEFT,
+    ) {
         val settings = HubSettings.Values(theme = theme, aaLayout = layout)
         compose.setContent {
             CompositionLocalProvider(
                 LocalHubClock provides fakes.clock, LocalHubSettings provides settings, LocalHubTicks provides false,
             ) {
-                HubTheme(theme) { HubCanvas { AaChromePreview(layout, carWidthPx, onHome) } }
+                HubTheme(theme) { HubCanvas { AaChromePreview(layout, carWidthPx, onHome, side, onSwitchLayout = { switches++ }) } }
             }
         }
         compose.waitForIdle()
@@ -100,6 +104,26 @@ class AaScreenshotTest {
         compose.onNodeWithTag("media_play_pause").performClick()
         assertEquals(1, home)
         assertEquals(listOf(MediaCmd.PLAY_PAUSE), fakes.media.sent)
+    }
+
+    @Test
+    fun barOnTheRight1280() {
+        render(AaLayout.FULL_BAR, 0, 1280, side = AaBarSide.RIGHT)
+        compose.onRoot().captureRoboImage()
+    }
+
+    @Test
+    fun switchButtonOnTheBar() {
+        render(AaLayout.FULL_BAR, 0, 1280)
+        compose.onNodeWithTag("aa_switch_layout").performClick()
+        assertEquals(1, switches)
+    }
+
+    @Test
+    fun switchButtonInTheSidebar() {
+        render(AaLayout.SPLIT, 0, 1280)
+        compose.onNodeWithTag("aa_switch_layout").performClick()
+        assertEquals(1, switches)
     }
 
     @Test

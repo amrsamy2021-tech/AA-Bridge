@@ -51,12 +51,12 @@ import kotlin.math.roundToInt
 
 /** The floating bar over Android Auto (full_bar layout), fed from [HubServices]. */
 @Composable
-fun HubOverlayBar(onHome: () -> Unit, modifier: Modifier = Modifier) {
+fun HubOverlayBar(onHome: () -> Unit, modifier: Modifier = Modifier, onSwitchLayout: (() -> Unit)? = null) {
     val drive by HubServices.drive.state.collectAsState()
     val next by HubServices.prayer.next.collectAsState()
     HubOverlayBarContent(
         speedKmh = drive.speedKmh, limitKmh = LocalHubSettings.current.speedLimitKmh, now = rememberHubNow(),
-        next = next, onHome = onHome, modifier = modifier,
+        next = next, onHome = onHome, modifier = modifier, onSwitchLayout = onSwitchLayout,
     )
 }
 
@@ -73,6 +73,7 @@ fun HubOverlayBarContent(
     next: PrayerTime?,
     onHome: () -> Unit,
     modifier: Modifier = Modifier,
+    onSwitchLayout: (() -> Unit)? = null,
 ) {
     val c = Hub.colors
     val over = speedKmh > limitKmh
@@ -113,6 +114,7 @@ fun HubOverlayBarContent(
         }
         // Neutral glass, no accent glow: speed stays the loudest thing on the bar.
         HomeButton(onHome, Modifier.heightIn(min = 58.dp).height(60.dp), radius = 30.dp, neutral = true)
+        onSwitchLayout?.let { LayoutSwitchButton(toSplit = true, onClick = it, size = 60.dp) }
     }
 }
 

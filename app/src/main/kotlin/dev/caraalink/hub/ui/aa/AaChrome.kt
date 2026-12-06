@@ -85,18 +85,24 @@ object AaChrome {
             layoutDirection = View.LAYOUT_DIRECTION_LOCALE
             tag = TAG_HUB_VIEW
         }
+        val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(root.context)
+        val onSwitch = { AaLayouts.save(prefs, AaLayouts.other(layout)) }
         if (layout == AaLayout.SPLIT) {
             val aaWidth = AaLayouts.splitAaWidth(carWidth)
             root.addView(aaArea, FrameLayout.LayoutParams(aaWidth, match, Gravity.START or Gravity.TOP))
-            hub.setContent { Themed(settings, density, clock, ticking) { HubSidebar(onHome) } }
+            hub.setContent { Themed(settings, density, clock, ticking) { HubSidebar(onHome, onSwitchLayout = onSwitch) } }
             root.addView(hub, FrameLayout.LayoutParams(carWidth - aaWidth, match, Gravity.END or Gravity.TOP))
         } else {
             root.addView(aaArea, FrameLayout.LayoutParams(match, match))
-            hub.setContent { Themed(settings, density, clock, ticking) { HubOverlayBar(onHome, BarPadding) } }
+            val side = AaBarSide.read(prefs)
+            hub.setContent {
+                Themed(settings, density, clock, ticking) { HubOverlayBar(onHome, barPadding(side), onSwitchLayout = onSwitch) }
+            }
             // Only as big as the bar (plus room for its shadow): a touch anywhere else goes straight to AA,
             // and a touch on the shadow margin finds nothing to hit in Compose and falls through to AA too.
             val wrap = ViewGroup.LayoutParams.WRAP_CONTENT
-            root.addView(hub, FrameLayout.LayoutParams(wrap, wrap, Gravity.LEFT or Gravity.TOP))
+            val corner = if (side == AaBarSide.RIGHT) Gravity.RIGHT else Gravity.LEFT
+            root.addView(hub, FrameLayout.LayoutParams(wrap, wrap, corner or Gravity.TOP))
         }
         host.attach(root)
         return host
@@ -104,10 +110,16 @@ object AaChrome {
 
     const val TAG_HUB_VIEW = "aa_hub_chrome"
 
-    /** The bar sits in the top-left corner (Android Auto keeps its own turn card top-right), with room for its shadow. */
-    internal val BarPadding: Modifier = Modifier.absolutePadding(
-        left = AaLayouts.BAR_INSET_DP.dp, top = AaLayouts.BAR_INSET_DP.dp, right = 24.dp, bottom = 30.dp,
-    )
+    /**
+     * The bar's inset from its corner plus room for its shadow. Top-left by default (Android Auto keeps its
+     * own turn card top-right); the phone can move it top-right (`hub_aa_bar_side`).
+     */
+    internal fun barPadding(side: AaBarSide): Modifier = if (side == AaBarSide.RIGHT) {
+        Modifier.absolutePadding(left = 24.dp, top = AaLayouts.BAR_INSET_DP.dp, right = AaLayouts.BAR_INSET_DP.dp, bottom = 30.dp)
+    } else {
+        Modifier.absolutePadding(left = AaLayouts.BAR_INSET_DP.dp, top = AaLayouts.BAR_INSET_DP.dp, right = 24.dp, bottom = 30.dp)
+    }
+
 
     @Composable
     private fun Themed(
@@ -171,6 +183,8 @@ fun AaChromePreview(
     layout: AaLayout,
     carWidthPx: Int,
     onHome: () -> Unit = {},
+    barSide: AaBarSide = AaBarSide.LEFT,
+    onSwitchLayout: (() -> Unit)? = null,
     aa: @Composable () -> Unit = { FakeAaSurface() },
 ) {
     Box(Modifier.fillMaxSize()) {
@@ -183,14 +197,15 @@ fun AaChromePreview(
                     androidx.compose.foundation.layout.Row(Modifier.fillMaxSize()) {
                         Box(Modifier.weight(fraction).fillMaxSize()) { aa() }
                         Box(Modifier.weight(1f - fraction).fillMaxSize()) {
-                            CompositionLocalProvider(LocalLayoutDirection provides direction) { HubSidebar(onHome) }
+                            CompositionLocalProvider(LocalLayoutDirection provides direction) { HubSidebar(onHome, onSwitchLayout = onSwitchLayout) }
                         }
                     }
                 }
             }
             AaLayout.FULL_BAR -> {
                 aa()
-                HubOverlayBar(onHome, Modifier.align(AbsoluteAlignment.TopLeft).then(AaChrome.BarPadding))
+                val corner = if (barSide == AaBarSide.RIGHT) AbsoluteAlignment.TopRight else AbsoluteAlignment.TopLeft
+                HubOverlayBar(onHome, Modifier.align(corner).then(AaChrome.barPadding(barSide)), onSwitchLayout = onSwitchLayout)
             }
             AaLayout.PLAIN -> aa()
         }

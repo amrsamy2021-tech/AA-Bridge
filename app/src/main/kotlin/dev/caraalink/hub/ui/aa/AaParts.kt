@@ -1,15 +1,20 @@
 package dev.caraalink.hub.ui.aa
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import dev.caraalink.R
 import dev.caraalink.hub.core.PrayerName
 import dev.caraalink.hub.ui.theme.HubIcon
@@ -79,3 +84,42 @@ internal fun prayerLabel(name: PrayerName): String = stringResource(
         PrayerName.ISHA -> R.string.hub_prayer_isha
     },
 )
+
+/**
+ * One tap between the bar and split layouts on the car (PLAN §8 row 25). Neutral glass like Home; the glyph
+ * shows the layout it switches TO: a screen with a side panel (split) or a screen with a top strip (bar).
+ * Android Auto restarts briefly, since its margins change.
+ */
+@Composable
+internal fun LayoutSwitchButton(toSplit: Boolean, onClick: () -> Unit, size: androidx.compose.ui.unit.Dp) {
+    val c = dev.caraalink.hub.ui.theme.Hub.colors
+    val label = androidx.compose.ui.res.stringResource(
+        if (toSplit) dev.caraalink.R.string.hub_aa_to_split else dev.caraalink.R.string.hub_aa_to_bar,
+    )
+    dev.caraalink.hub.ui.theme.HubGlass(
+        androidx.compose.ui.Modifier.size(size).testTag("aa_switch_layout")
+            .semantics { contentDescription = label },
+        onClick = onClick, radius = size / 2, contentAlignment = androidx.compose.ui.Alignment.Center,
+    ) {
+        androidx.compose.foundation.Canvas(androidx.compose.ui.Modifier.size(size * 0.42f)) {
+            val sw = 2.dp.toPx()
+            val col = c.textStrong
+            val r = androidx.compose.ui.geometry.CornerRadius(3.dp.toPx())
+            drawRoundRect(col, cornerRadius = r, style = androidx.compose.ui.graphics.drawscope.Stroke(sw))
+            if (toSplit) {
+                // Side panel on the right, where the sidebar goes.
+                val x = this.size.width * 0.66f
+                drawLine(col, androidx.compose.ui.geometry.Offset(x, 0f), androidx.compose.ui.geometry.Offset(x, this.size.height), sw)
+                drawRect(col.copy(alpha = 0.35f), androidx.compose.ui.geometry.Offset(x, 0f),
+                    androidx.compose.ui.geometry.Size(this.size.width - x, this.size.height))
+            } else {
+                // A strip along the top, where the bar floats.
+                val h = this.size.height * 0.3f
+                drawRect(col.copy(alpha = 0.35f), androidx.compose.ui.geometry.Offset.Zero,
+                    androidx.compose.ui.geometry.Size(this.size.width, h))
+                drawLine(col, androidx.compose.ui.geometry.Offset(0f, h), androidx.compose.ui.geometry.Offset(this.size.width, h), sw)
+            }
+        }
+    }
+}
+
