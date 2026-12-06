@@ -41,6 +41,7 @@ import dev.caraalink.hub.core.NowPlaying
 import dev.caraalink.hub.core.PrayerDay
 import dev.caraalink.hub.core.PrayerTime
 import dev.caraalink.hub.ui.LocalHubSettings
+import dev.caraalink.hub.ui.eq.EqButton
 import dev.caraalink.hub.ui.prayer.prayerClock
 import dev.caraalink.hub.ui.rememberHubNow
 import dev.caraalink.hub.ui.speedo.GaugeNight
@@ -135,6 +136,7 @@ fun HubSidebarContent(
             Spacer(Modifier.weight(1f))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 HomeButton(onHome, Modifier.weight(1f).heightIn(min = 58.dp).height(58.dp), radius = 22.dp, neutral = true)
+                EqButton(height = 58.dp, showLabel = false)
                 onSwitchLayout?.let { LayoutSwitchButton(toSplit = false, onClick = it, size = 58.dp) }
             }
         }
