@@ -56,19 +56,20 @@ fun rememberGlidingSpeed(speedKmh: Float): Float {
     var shown by remember { mutableFloatStateOf(speedKmh) }
     // Animates only after a new fix and stops once settled, so the UI goes idle between fixes (and in tests).
     LaunchedEffect(speedKmh) {
-        val sampledAt = System.currentTimeMillis()
+        // Frame time is the clock: fixes arrive on the main thread, so the frame after one is its time.
+        val sampledAt = withFrameMillis { it }
         glide.onSample(speedKmh, sampledAt)
-        var last = withFrameMillis { it }
+        var last = sampledAt
         while (true) {
+            var target = 0f
             val settled = withFrameMillis { frame ->
                 val dt = (frame - last).coerceIn(0, 100).toFloat()
                 last = frame
-                val now = System.currentTimeMillis()
-                val target = glide.target(now)
+                target = glide.target(frame)
                 shown = SpeedGlide.step(shown, target, dt)
-                now - sampledAt > glide.maxLookAheadMs && kotlin.math.abs(shown - target) < 0.05f
+                frame - sampledAt > glide.maxLookAheadMs && kotlin.math.abs(shown - target) < 0.05f
             }
-            if (settled) { shown = glide.target(System.currentTimeMillis()); break }
+            if (settled) { shown = target; break }
         }
     }
     return shown
