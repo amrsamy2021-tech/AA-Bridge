@@ -60,6 +60,7 @@ import dev.caraalink.hub.ui.theme.numerals
 import dev.caraalink.hub.ui.theme.HubDimens
 import dev.caraalink.hub.ui.theme.Pill
 import dev.caraalink.hub.ui.theme.hubClickable
+import dev.caraalink.hub.ui.theme.bidiIsolate
 import dev.caraalink.hub.ui.theme.localDigits
 import java.io.File
 import java.time.format.DateTimeFormatter
@@ -97,7 +98,7 @@ fun WaitingScreen(nav: HubNavigator) {
             )
             Text(
                 localDigits(now.format(DateTimeFormatter.ofPattern("EEEE d MMMM", locale))) +
-                    (today?.let { "  •  " + localDigits(it.hijri) } ?: ""),
+                    (today?.let { "  •  " + bidiIsolate(localDigits(it.hijri)) } ?: ""),
                 style = Hub.type.heading.copy(fontWeight = FontWeight.SemiBold), color = Color.White.copy(alpha = 0.9f),
             )
             Spacer(Modifier.height(18.dp))

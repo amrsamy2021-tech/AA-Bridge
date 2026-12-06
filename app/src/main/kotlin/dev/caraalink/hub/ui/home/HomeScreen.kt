@@ -71,6 +71,7 @@ import dev.caraalink.hub.ui.theme.tightLine
 import dev.caraalink.hub.ui.theme.Tile
 import dev.caraalink.hub.ui.theme.glow
 import dev.caraalink.hub.ui.theme.hubClickable
+import dev.caraalink.hub.ui.theme.bidiIsolate
 import dev.caraalink.hub.ui.theme.localDigits
 import dev.caraalink.hub.ui.theme.numerals
 import java.time.ZonedDateTime
@@ -222,7 +223,7 @@ private fun ClockBlock(now: ZonedDateTime, today: PrayerDay?) {
     )
     today?.let {
         Text(
-            localDigits(it.hijri) + " " + stringResource(R.string.hub_hijri_suffix),
+            bidiIsolate(localDigits(it.hijri)) + " " + stringResource(R.string.hub_hijri_suffix),
             style = Hub.type.body.copy(fontWeight = FontWeight.Normal), color = c.accent2, modifier = Modifier.testTag("home_hijri"),
         )
     }
@@ -336,12 +337,7 @@ private fun Dock(nav: HubNavigator) {
         Tile(HubGlyph.PRAYER, stringResource(R.string.hub_tile_prayer), HubThemes.TilePrayer, { nav.go(HubScreen.PRAYER) },
             Modifier.weight(1f).fillMaxHeight(), tag = "tile_prayer")
         Tile(HubGlyph.VIDEO, stringResource(R.string.hub_tile_video), HubThemes.TileVideo, { nav.go(HubScreen.VIDEO) },
-            Modifier.weight(1f).fillMaxHeight(), tag = "tile_video",
-            badge = {
-                Box(Modifier.size(26.dp).clip(CircleShape).background(Color(0x33F5C451)), contentAlignment = Alignment.Center) {
-                    HubIcon(HubIcons.Lock, tint = Hub.colors.warn, size = 14.dp)
-                }
-            })
+            Modifier.weight(1f).fillMaxHeight(), tag = "tile_video")
         Tile(HubGlyph.MAINT, stringResource(R.string.hub_tile_maint), HubThemes.TileMaint, { nav.go(HubScreen.MAINT) },
             Modifier.weight(1f).fillMaxHeight(), tag = "tile_maint")
         Tile(HubGlyph.FUEL, stringResource(R.string.hub_tile_fuel), HubThemes.TileFuel, { nav.go(HubScreen.FUEL) },
