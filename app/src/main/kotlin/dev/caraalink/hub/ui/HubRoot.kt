@@ -52,6 +52,8 @@ import dev.caraalink.hub.ui.speedo.warmGaugeFaces
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.LaunchedEffect
 import dev.caraalink.hub.ui.theme.hubCanvasScale
+import dev.caraalink.hub.ui.travel.TravelAutoStartBanner
+import dev.caraalink.hub.ui.travel.TravelScreen
 import dev.caraalink.hub.ui.trips.TripsScreen
 import dev.caraalink.hub.ui.video.VideoScreen
 import dev.caraalink.hub.ui.waiting.WaitingScreen
@@ -125,6 +127,8 @@ fun HubRoot(
                         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = settings.nightDimPercent / 100f)).testTag("hub_night_dim"))
                     }
                     MessageBanner(nav)
+                    // Travel mode turned itself on for a long Maps trip (FEATURES-v3 F14): a short pill, tap to open.
+                    TravelAutoStartBanner(nav, screen)
                     OverSpeedWarning(drive.speedKmh, settings.speedLimitKmh, drive.hasFix, settings.speedAlertSound)
                     // Cameras, bumps, rest alert and the camera-saved toast (WS7), under the over-speed warning.
                     RoadAlertHost()
@@ -158,7 +162,7 @@ fun HubScreenContent(screen: HubScreen, nav: HubNavigator) {
         HubScreen.ROAD -> V3Placeholder(R.string.hub_title_road, nav)
         HubScreen.VOICE -> VoiceScreen(nav)
         HubScreen.MESSAGES -> MessagesScreen(nav)
-        HubScreen.TRAVEL -> V3Placeholder(R.string.hub_title_travel, nav)
+        HubScreen.TRAVEL -> TravelScreen(nav)
         HubScreen.DASHCAM -> V3Placeholder(R.string.hub_title_dashcam, nav)
     }
 }

@@ -173,6 +173,8 @@ fun HubSettingsSection(store: HubSettingsStore? = null, liveData: Boolean = stor
     RoadSettingsGroup(liveData)
     // Voice assistant, driving mode (auto-reply) and guest mode (WS8, FEATURES-v3 F11–F13).
     VoiceSettingsGroup()
+    // Road trips (FEATURES-v3 F14): auto-start with Maps, travel dua, tank and consumption, start a trip by name.
+    TravelSettingsGroup(liveData)
 
     // Prayer and dua
     var duaVoice by remember { mutableStateOf(s.duaVoice()) }
