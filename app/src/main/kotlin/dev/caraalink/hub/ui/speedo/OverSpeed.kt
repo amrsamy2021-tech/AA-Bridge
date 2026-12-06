@@ -42,6 +42,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -193,7 +195,10 @@ private fun BoxScope.OverSpeedBanner(speedKmh: Float, limitKmh: Int, onOk: () ->
     HubGlass(
         // Near-opaque backing so the screen behind (e.g. the big gauge numerals) doesn't show through the glass.
         Modifier.align(Alignment.Center).width(620.dp)
-            .background(Color(0xF00B0F14), RoundedCornerShape(34.dp)).testTag("overspeed_banner"),
+            .background(Color(0xF00B0F14), RoundedCornerShape(34.dp))
+            // Swallow taps on the whole card so they don't fall through to the Android Auto map under it (WS3).
+            .pointerInput(Unit) { detectTapGestures { } }
+            .testTag("overspeed_banner"),
         hot = c.hot, radius = 34.dp,
     ) {
         Column(

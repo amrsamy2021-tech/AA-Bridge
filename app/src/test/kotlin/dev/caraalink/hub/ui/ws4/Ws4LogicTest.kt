@@ -16,6 +16,7 @@ import dev.caraalink.hub.ui.speedo.GaugeNight
 import dev.caraalink.hub.ui.speedo.SpeedoStyle
 import dev.caraalink.hub.ui.speedo.ZeroToHundred
 import dev.caraalink.hub.ui.trips.LatLon
+import dev.caraalink.hub.ui.speedo.SpeedGlide
 import dev.caraalink.hub.ui.trips.MonthStats
 import dev.caraalink.hub.ui.maint.maintArtName
 import dev.caraalink.hub.ui.maint.MaintDefaults
@@ -260,5 +261,29 @@ class Ws4LogicTest {
         assertEquals(listOf("oil", "settings", "car", "cal"), d.map { maintArtName(it) })
         assertTrue(d.all { it.lastKm == null && it.lastAtMs == null })
         assertTrue(d.all { MaintStatus.of(it, 1000f, 0L).level == MaintStatus.Level.UNKNOWN })
+    }
+
+    // --- PLAN §8 row 24: gauge glide between fixes ---
+
+    @Test fun speedGlideLooksAheadAtMostHalfASecondAndNeverBelowZero() {
+        val g = SpeedGlide()
+        g.onSample(50f, 0)
+        assertEquals(50f, g.target(400), 1e-4f) // one sample: no trend yet
+        g.onSample(60f, 1_000) // +10 km/h per second
+        assertEquals(60f, g.target(1_000), 1e-4f)
+        assertEquals(62.5f, g.target(1_250), 1e-3f)
+        assertEquals(65f, g.target(1_500), 1e-3f)
+        assertEquals(65f, g.target(3_000), 1e-3f) // capped at 0.5 s
+        g.onSample(4f, 2_000) // hard braking
+        assertEquals(0f, g.target(2_500), 0f)
+        g.onSample(30f, 9_000) // gap: no trend
+        assertEquals(30f, g.target(9_400), 1e-4f)
+    }
+
+    @Test fun speedGlideStepIsCriticallyDampedAndQuick() {
+        var v = 0f
+        repeat(15) { v = SpeedGlide.step(v, 100f, 16f) } // 240 ms of frames
+        assertTrue("v=$v", v in 94f..100f)
+        assertTrue(SpeedGlide.step(99.9f, 100f, 16f) <= 100f) // no overshoot
     }
 }
