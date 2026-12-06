@@ -109,6 +109,32 @@ class AaScreenshotTest {
     }
 
     @Test
+    fun overSpeedWarningShowsOverAndroidAuto() {
+        val beeps = intArrayOf(0)
+        val sound = object : dev.caraalink.hub.ui.speedo.OverSpeedSound {
+            override fun begin() {}
+            override fun beep() { beeps[0]++ }
+            override fun end() {}
+        }
+        fakes.drive.setSpeed(130f)
+        val settings = HubSettings.Values(theme = 0, aaLayout = AaLayout.FULL_BAR, speedLimitKmh = 90)
+        compose.setContent {
+            CompositionLocalProvider(
+                LocalHubClock provides fakes.clock, LocalHubSettings provides settings, LocalHubTicks provides false,
+                dev.caraalink.hub.ui.speedo.LocalOverSpeedSound provides sound,
+            ) {
+                HubTheme(0) { HubCanvas { AaChromePreview(AaLayout.FULL_BAR, 1280, onSwitchLayout = {}) } }
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithTag("overspeed_banner").assertExists()
+        compose.onRoot().captureRoboImage()
+        compose.onNodeWithTag("overspeed_ok").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("overspeed_banner").assertDoesNotExist()
+    }
+
+    @Test
     fun barOnTheRight1280() {
         render(AaLayout.FULL_BAR, 0, 1280, side = AaBarSide.RIGHT)
         compose.onRoot().captureRoboImage()

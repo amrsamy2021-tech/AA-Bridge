@@ -6,20 +6,22 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.absolutePadding
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
@@ -104,11 +106,21 @@ object AaChrome {
             val corner = if (side == AaBarSide.RIGHT) Gravity.RIGHT else Gravity.LEFT
             root.addView(hub, FrameLayout.LayoutParams(wrap, wrap, corner or Gravity.TOP))
         }
+        // Over-speed warning (WS4, PLAN §8 row 22) over the whole car screen, on top of AA and the bar/sidebar.
+        // Full size, but Compose only claims touches on its own button, so everything else still reaches AA.
+        val warning = ComposeView(root.context).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
+            layoutDirection = View.LAYOUT_DIRECTION_LOCALE
+            tag = TAG_WARNING_VIEW
+            setContent { Themed(settings, density, clock, ticking) { Box(Modifier.fillMaxSize()) { OverSpeedHost() } } }
+        }
+        root.addView(warning, FrameLayout.LayoutParams(match, match))
         host.attach(root)
         return host
     }
 
     const val TAG_HUB_VIEW = "aa_hub_chrome"
+    const val TAG_WARNING_VIEW = "aa_overspeed"
 
     /**
      * The bar's inset from its corner plus room for its shadow. Top-left by default (Android Auto keeps its
@@ -209,5 +221,14 @@ fun AaChromePreview(
             }
             AaLayout.PLAIN -> aa()
         }
+        if (layout != AaLayout.PLAIN) OverSpeedHost()
     }
+}
+
+/** WS4's over-speed warning fed like HubRoot feeds it. The car shows one Presentation at a time, so one tone. */
+@Composable
+private fun androidx.compose.foundation.layout.BoxScope.OverSpeedHost() {
+    val drive by HubServices.drive.state.collectAsState()
+    val s = LocalHubSettings.current
+    dev.caraalink.hub.ui.speedo.OverSpeedWarning(drive.speedKmh, s.speedLimitKmh, drive.hasFix, s.speedAlertSound)
 }

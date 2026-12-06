@@ -81,6 +81,8 @@ class AaChromeTouchTest {
         tap(bar.left + bar.width / 2f, bar.top + 20f + 40f) // on the pill
         assertEquals("a tap on the bar must not reach Android Auto", 3, aaTouches)
         assertEquals(1280, aa.width)
+        assertEquals("the over-speed layer covers the screen but lets touches through", 1280,
+            root.findViewWithTag<View>(AaChrome.TAG_WARNING_VIEW).width)
     }
 
     @Test
