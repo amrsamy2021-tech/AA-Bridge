@@ -207,6 +207,19 @@ class AaChromeTouchTest {
     }
 
     @Test
+    fun aTapOnTheGripNeitherMovesTheBarNorReachesAndroidAuto() {
+        build(AaLayout.FULL_BAR)
+        val bar = hubView()
+        val (x, y) = bar.x to bar.y
+        tap(bar.x + bar.width - 24f - 4f - 17f, bar.y + 60f)
+        relayout()
+        assertEquals(x, bar.x, 0f)
+        assertEquals(y, bar.y, 0f)
+        assertEquals(0, aaTouches)
+        assertNull("a tap saves no place", prefs().getString(AaBarPosition.PREF, null))
+    }
+
+    @Test
     fun splitSidesSwapLiveAndAndroidAutoKeepsItsWidth() {
         build(AaLayout.SPLIT)
         prefs().edit().putString(AaSplitSide.PREF, AaSplitSide.AA_RIGHT.key).commit()
