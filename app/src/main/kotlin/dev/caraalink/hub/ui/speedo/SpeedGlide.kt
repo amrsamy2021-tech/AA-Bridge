@@ -15,7 +15,7 @@ import kotlin.math.exp
  * Where the needle should point between GPS fixes (PLAN §8 row 24): the last Doppler speed plus the trend of the
  * last two fixes, looked ahead at most [maxLookAheadMs], never below 0.
  */
-class SpeedGlide(private val maxLookAheadMs: Long = 500) {
+class SpeedGlide(val maxLookAheadMs: Long = 500) {
     private var lastV = 0f
     private var lastT = Long.MIN_VALUE
     private var slopePerMs = 0f
@@ -54,15 +54,21 @@ fun rememberGlidingSpeed(speedKmh: Float): Float {
     if (!LocalHubTicks.current || rememberReducedMotion()) return speedKmh
     val glide = remember { SpeedGlide() }
     var shown by remember { mutableFloatStateOf(speedKmh) }
-    LaunchedEffect(speedKmh) { glide.onSample(speedKmh, System.currentTimeMillis()) }
-    LaunchedEffect(Unit) {
+    // Animates only after a new fix and stops once settled, so the UI goes idle between fixes (and in tests).
+    LaunchedEffect(speedKmh) {
+        val sampledAt = System.currentTimeMillis()
+        glide.onSample(speedKmh, sampledAt)
         var last = withFrameMillis { it }
         while (true) {
-            withFrameMillis { frame ->
+            val settled = withFrameMillis { frame ->
                 val dt = (frame - last).coerceIn(0, 100).toFloat()
                 last = frame
-                shown = SpeedGlide.step(shown, glide.target(System.currentTimeMillis()), dt)
+                val now = System.currentTimeMillis()
+                val target = glide.target(now)
+                shown = SpeedGlide.step(shown, target, dt)
+                now - sampledAt > glide.maxLookAheadMs && kotlin.math.abs(shown - target) < 0.05f
             }
+            if (settled) { shown = glide.target(System.currentTimeMillis()); break }
         }
     }
     return shown
