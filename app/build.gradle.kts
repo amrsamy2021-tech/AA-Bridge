@@ -126,6 +126,8 @@ dependencies {
     implementation("androidx.room:room-runtime:2.6.1")
     implementation("androidx.room:room-ktx:2.6.1")
     ksp("androidx.room:room-compiler:2.6.1")
+    // WorkManager (FEATURES-v3): daily paper reminder (WS6), weekly OSM refresh (WS7). 2.9.x builds with compileSdk 34.
+    implementation("androidx.work:work-runtime-ktx:2.9.1")
     // Prayer times (MIT, plain JVM): Egyptian General Authority method.
     implementation("com.batoulapps.adhan:adhan:1.2.1")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
