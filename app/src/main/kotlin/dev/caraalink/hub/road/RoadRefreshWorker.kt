@@ -15,6 +15,7 @@ import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import dev.caraalink.hub.modules.RoadModule
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import java.util.concurrent.TimeUnit
 
@@ -67,9 +68,12 @@ class RoadRefreshWorker(context: Context, params: WorkerParameters) : CoroutineW
         }
 
         /** True while «حدّث دلوقتي» is queued or running (the button shows a spinner). */
-        fun nowRunning(context: Context): Flow<Boolean> =
-            WorkManager.getInstance(context).getWorkInfosForUniqueWorkFlow(NOW).map { infos ->
+        fun nowRunning(context: Context): Flow<Boolean> {
+            // On a device App Startup always initialises WorkManager; host-side tests (Robolectric) don't.
+            if (!WorkManager.isInitialized()) return flowOf(false)
+            return WorkManager.getInstance(context).getWorkInfosForUniqueWorkFlow(NOW).map { infos ->
                 infos.any { it.state == WorkInfo.State.ENQUEUED || it.state == WorkInfo.State.RUNNING }
             }
+        }
     }
 }

@@ -7,7 +7,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -121,7 +123,7 @@ class RoadAlertsTest {
     @Test fun cameraOverAa1280() {
         overAa(RoadState(limitKmh = 80, limitSource = LimitSource.OSM, nextCamera = camera))
         compose.onNodeWithTag("road_camera").assertExists()
-        compose.onNodeWithTag("road_limit_sign").assertExists()
+        compose.onAllNodesWithTag("road_limit_sign").assertCountEquals(2) // the bar's sign + the camera card's
         shot("camera_aa_1280")
     }
 
@@ -150,12 +152,14 @@ class RoadAlertsTest {
         shot("rest_aa_1024")
     }
 
-    @Test fun cameraOnHomeAllThemes() {
-        for (theme in 0..2) {
-            overHub(RoadState(limitKmh = 60, limitSource = LimitSource.DEFAULT, nextCamera = camera), theme = theme)
-            shot("camera_home_1280_t$theme")
-        }
+    private fun cameraOnHome(theme: Int) {
+        overHub(RoadState(limitKmh = 60, limitSource = LimitSource.DEFAULT, nextCamera = camera), theme = theme)
+        shot("camera_home_1280_t$theme")
     }
+
+    @Test fun cameraOnHomeBlue() = cameraOnHome(0)
+    @Test fun cameraOnHomeGreen() = cameraOnHome(1)
+    @Test fun cameraOnHomePurple() = cameraOnHome(2)
 
     @Test fun savedToastWithUndo1280() {
         overAa(RoadState(limitKmh = 80, justAddedCameraId = 7))
@@ -182,7 +186,8 @@ class RoadAlertsTest {
         overAa(RoadState(nextBump = bump, justAddedCameraId = 7))
         compose.onNodeWithTag("road_undo").performClick()
         compose.onNodeWithTag("road_not_bump").performClick()
-        overAa(RoadState(fatigue = fatigue))
+        road.state.value = RoadState(fatigue = fatigue)
+        compose.waitForIdle()
         compose.onNodeWithTag("road_rest_snooze").performClick()
         compose.onNodeWithTag("road_rest_stop_now").performClick()
         compose.waitForIdle()
@@ -194,7 +199,8 @@ class RoadAlertsTest {
         fakes.drive.setSpeed(72f)
         overAa(RoadState(limitKmh = 60, limitSource = LimitSource.OSM))
         compose.onNodeWithTag("overspeed_banner").assertExists()
-        overAa(RoadState())
+        road.state.value = RoadState() // limit unknown: back to the phone's 90
+        compose.waitForIdle()
         compose.onNodeWithTag("overspeed_banner").assertDoesNotExist()
     }
 
