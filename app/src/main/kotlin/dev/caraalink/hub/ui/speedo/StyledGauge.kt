@@ -31,7 +31,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -116,7 +116,8 @@ fun StyledSpeedGauge(
         else -> R.drawable.hub_gauge_hud
     }
     Box(modifier.size(size).testTag("speed_gauge_${style.key}"), contentAlignment = Alignment.Center) {
-        Image(painterResource(face), null, Modifier.fillMaxSize().clip(CircleShape), contentScale = ContentScale.Crop)
+        // Decoded once per process (GaugeFaces), not on every open of the screen (PLAN §8 row 23).
+        Image(rememberGaugeFace(face), null, Modifier.fillMaxSize().clip(CircleShape), contentScale = ContentScale.Crop)
         // HUD face sits at 50 % under its arc (PLAN 8 #13); every face also dims at night.
         val faceDim = 1f - faceBrightness.coerceIn(0.2f, 1f) * (if (style == SpeedoStyle.HUD) 0.5f else 1f)
         if (faceDim > 0f) Box(Modifier.fillMaxSize().clip(CircleShape).background(Color.Black.copy(alpha = faceDim)).testTag("speed_gauge_dim"))
@@ -155,8 +156,8 @@ private fun rememberSweep(speedKmh: Float, intro: Boolean): Float {
         LaunchedEffect(Unit) {
             GaugeIntro.played = true
             val ease = { t: Float -> 1f - (1f - t) * (1f - t) * (1f - t) }
-            sweep.animateTo(FaceGeometry.MAX_KMH, tween(900, easing = ease))
-            sweep.animateTo(speedKmh, tween(900, easing = ease))
+            sweep.animateTo(FaceGeometry.MAX_KMH, tween(300, easing = ease))
+            sweep.animateTo(speedKmh, tween(300, easing = ease))
             sweeping = false
         }
     }
@@ -255,4 +256,28 @@ private fun DrawScope.hud(kmh: Float, limit: Int, u: Float) {
     drawCircle(Color.White.copy(alpha = 0.25f), 18f * u, head)
     drawCircle(Color.White, 7f * u, head)
     limitTick(limit, span, 360f, 430f, Color(0xFFFF4D5E), u)
+}
+
+/** Gauge face bitmaps, decoded once and kept for the process (PLAN §8 row 23: Speedo opens without a decode). */
+object GaugeFaces {
+    private val cache = java.util.concurrent.ConcurrentHashMap<Int, androidx.compose.ui.graphics.ImageBitmap>()
+    val ids = intArrayOf(R.drawable.hub_gauge_race, R.drawable.hub_gauge_lux, R.drawable.hub_gauge_hud)
+
+    fun get(ctx: android.content.Context, id: Int): androidx.compose.ui.graphics.ImageBitmap =
+        cache.getOrPut(id) {
+            val opts = android.graphics.BitmapFactory.Options().apply { inScaled = false }
+            android.graphics.BitmapFactory.decodeResource(ctx.resources, id, opts).asImageBitmap().also { it.prepareToDraw() }
+        }
+}
+
+/** Decodes the dial faces off the main thread so the first Speedo open is instant. Safe to call often. */
+suspend fun warmGaugeFaces(ctx: android.content.Context) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+    GaugeFaces.ids.forEach { id -> runCatching { GaugeFaces.get(ctx.applicationContext, id) } }
+}
+
+@Composable
+private fun rememberGaugeFace(id: Int): androidx.compose.ui.graphics.painter.Painter {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val bitmap = remember(id) { GaugeFaces.get(ctx.applicationContext, id) }
+    return remember(bitmap) { androidx.compose.ui.graphics.painter.BitmapPainter(bitmap) }
 }

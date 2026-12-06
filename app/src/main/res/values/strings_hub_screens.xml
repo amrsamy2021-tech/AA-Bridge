@@ -169,4 +169,7 @@
     <string name="hub_maint_def_licence">Licence renewal</string>
     <string name="hub_maint_def_insurance">Insurance</string>
     <string name="hub_maint_setup_hint">Tap \"Done\" after the service and the countdown starts</string>
+    <string name="hub_overspeed_title">Over the speed limit</string>
+    <string name="hub_overspeed_limit">Limit %1$s km/h</string>
+    <string name="hub_overspeed_ok">OK</string>
 </resources>
