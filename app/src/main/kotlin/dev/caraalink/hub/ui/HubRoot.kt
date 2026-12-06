@@ -43,6 +43,8 @@ import dev.caraalink.hub.ui.speedo.warmGaugeFaces
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.LaunchedEffect
 import dev.caraalink.hub.ui.theme.hubCanvasScale
+import dev.caraalink.hub.ui.travel.TravelAutoStartBanner
+import dev.caraalink.hub.ui.travel.TravelScreen
 import dev.caraalink.hub.ui.trips.TripsScreen
 import dev.caraalink.hub.ui.video.VideoScreen
 import dev.caraalink.hub.ui.waiting.WaitingScreen
@@ -110,6 +112,8 @@ fun HubRoot(
                     LaunchedEffect(Unit) { warmGaugeFaces(ctx) }
                     // Equalizer sheet (PLAN §8 row 28), opened from any screen's EqButton.
                     EqSheetHost()
+                    // Travel mode turned itself on for a long Maps trip (FEATURES-v3 F14): a short pill, tap to open.
+                    TravelAutoStartBanner(nav, screen)
                     OverSpeedWarning(drive.speedKmh, settings.speedLimitKmh, drive.hasFix, settings.speedAlertSound)
                 }
             }
@@ -139,7 +143,7 @@ fun HubScreenContent(screen: HubScreen, nav: HubNavigator) {
         HubScreen.ROAD -> V3Placeholder(R.string.hub_title_road, nav)
         HubScreen.VOICE -> V3Placeholder(R.string.hub_title_voice, nav)
         HubScreen.MESSAGES -> V3Placeholder(R.string.hub_title_messages, nav)
-        HubScreen.TRAVEL -> V3Placeholder(R.string.hub_title_travel, nav)
+        HubScreen.TRAVEL -> TravelScreen(nav)
         HubScreen.DASHCAM -> V3Placeholder(R.string.hub_title_dashcam, nav)
     }
 }

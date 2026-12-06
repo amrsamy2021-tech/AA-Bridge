@@ -165,6 +165,9 @@ fun HubSettingsSection(store: HubSettingsStore? = null, liveData: Boolean = stor
     // Equalizer (PLAN §8 row 28): same panel as the car, in a dialog.
     EqSettingsGroup(v.theme)
 
+    // Road trips (FEATURES-v3 F14): auto-start with Maps, travel dua, tank and consumption, start a trip by name.
+    TravelSettingsGroup(liveData)
+
     // Prayer and dua
     var duaVoice by remember { mutableStateOf(s.duaVoice()) }
     var duaSource by remember { mutableStateOf(s.duaSource()) }
@@ -550,7 +553,7 @@ internal fun Group(content: @Composable ColumnScope.() -> Unit) {
 internal fun Divider() = HorizontalDivider(color = Dash.TileBorder, modifier = Modifier.padding(horizontal = 16.dp))
 
 @Composable
-private fun Label(text: String) {
+internal fun Label(text: String) {
     Text(text, color = Dash.Text, fontSize = 16.sp, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 6.dp))
 }
 
@@ -577,7 +580,7 @@ internal fun SwitchRow(label: String, supporting: String?, checked: Boolean, tag
 }
 
 @Composable
-private fun StepperRow(label: String, value: String, tag: String, onMinus: () -> Unit, onPlus: () -> Unit) {
+internal fun StepperRow(label: String, value: String, tag: String, onMinus: () -> Unit, onPlus: () -> Unit) {
     Row64 {
         Text(label, color = Dash.Text, fontSize = 16.sp, modifier = Modifier.weight(1f))
         RoundButton("−", "${tag}_minus", onMinus)

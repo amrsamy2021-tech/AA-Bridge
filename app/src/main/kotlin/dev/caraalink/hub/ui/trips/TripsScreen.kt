@@ -39,13 +39,17 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import dev.caraalink.R
 import dev.caraalink.hub.core.DriveState
 import dev.caraalink.hub.core.HubNavigator
+import dev.caraalink.hub.core.HubScreen
 import dev.caraalink.hub.core.HubServices
 import dev.caraalink.hub.core.Trip
 import dev.caraalink.hub.ui.LocalHubClock
 import dev.caraalink.hub.ui.theme.Hub
 import dev.caraalink.hub.ui.theme.HubDimens
 import dev.caraalink.hub.ui.theme.HubGlass
+import dev.caraalink.hub.ui.theme.HubIcon
 import dev.caraalink.hub.ui.theme.HubIcons
+import dev.caraalink.hub.ui.theme.HubPrimaryButton
+import dev.caraalink.hub.ui.theme.HubThemes
 import dev.caraalink.hub.ui.theme.localDigits
 import java.time.LocalDate
 
@@ -68,7 +72,14 @@ fun TripsScreen(nav: HubNavigator) {
         ScreenHeader(
             stringResource(R.string.hub_title_trips), onBack = { nav.back() },
             subtitle = stringResource(R.string.hub_trips_subtitle, km(monthKm)),
-        )
+        ) {
+            // Road trip (FEATURES-v3 F14): plan a long drive from here.
+            HubPrimaryButton(onClick = { nav.go(HubScreen.TRAVEL) }, color = HubThemes.TileTrips,
+                modifier = Modifier.height(64.dp).testTag("trips_travel")) {
+                HubIcon(HubIcons.Route, tint = Color.White, size = 24.dp)
+                Text("  " + stringResource(R.string.hub_tr_start_button), style = Hub.type.body, color = Color.White)
+            }
+        }
         Row(Modifier.fillMaxSize().padding(top = 18.dp), horizontalArrangement = Arrangement.spacedBy(HubDimens.Gap)) {
             // RTL: the map takes the reading side, the list the far side (prototype).
             Box(
