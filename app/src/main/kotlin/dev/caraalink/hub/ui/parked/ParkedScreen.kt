@@ -29,13 +29,13 @@ import dev.caraalink.hub.core.HubServices
 import dev.caraalink.hub.core.ParkingSpot
 import dev.caraalink.hub.ui.rememberHubNow
 import dev.caraalink.hub.ui.theme.Hub
-import dev.caraalink.hub.ui.theme.HubChip
 import dev.caraalink.hub.ui.theme.HubDimens
 import dev.caraalink.hub.ui.theme.HubGlass
 import dev.caraalink.hub.ui.theme.HubIcon
 import dev.caraalink.hub.ui.theme.HubIcons
 import dev.caraalink.hub.ui.theme.HubThemes
 import dev.caraalink.hub.ui.theme.localDigits
+import dev.caraalink.hub.ui.trips.ClayTile
 import dev.caraalink.hub.ui.trips.darkStreets
 
 /**
@@ -56,18 +56,25 @@ fun ParkedScreen(@Suppress("UNUSED_PARAMETER") nav: HubNavigator) {
                 center = Offset(size.width / 2, size.height * 0.4f), radius = size.width * 0.75f,
             ))
             if (spot != null) {
+                // Soft drop shadow under the clay pin (PLAN §8 row 19).
                 val p = Offset(size.width * 0.48f, size.height * 0.36f)
-                drawCircle(red.copy(alpha = 0.10f), 120.dp.toPx(), p.copy(y = p.y - 40.dp.toPx()))
-                drawCircle(red.copy(alpha = 0.16f), 70.dp.toPx(), p.copy(y = p.y - 40.dp.toPx()))
+                drawCircle(
+                    Brush.radialGradient(
+                        listOf(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.55f), androidx.compose.ui.graphics.Color.Transparent),
+                        center = p.copy(y = p.y - 50.dp.toPx()), radius = 90.dp.toPx(),
+                    ),
+                    90.dp.toPx(), p.copy(y = p.y - 50.dp.toPx()),
+                )
             }
         }
         if (spot != null) {
             // The pin icon, centred on the spot drawn above (48 % across, 36 % down; icon tip at the spot).
             BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = AbsoluteAlignment.TopLeft) {
                 // absoluteOffset: the canvas is never mirrored, so place the icon in the same left-to-right space.
+                // Big clay pin (~150 dp), tip on the spot; the line pin only if the art is missing.
                 HubIcon(
-                    HubIcons.Pin, tint = red, size = 96.dp,
-                    modifier = Modifier.absoluteOffset(x = maxWidth * 0.48f - 48.dp, y = maxHeight * 0.36f - 82.dp),
+                    HubIcons.Pin, tint = red, size = 150.dp,
+                    modifier = Modifier.absoluteOffset(x = maxWidth * 0.48f - 75.dp, y = maxHeight * 0.36f - 138.dp).testTag("parked_pin"),
                 )
             }
         }
@@ -77,7 +84,7 @@ fun ParkedScreen(@Suppress("UNUSED_PARAMETER") nav: HubNavigator) {
             val s = spot
             Row(Modifier.fillMaxSize().padding(horizontal = 28.dp), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(22.dp)) {
-                HubChip(HubIcons.Pin, red, size = 70.dp)
+                ClayTile("car", HubIcons.Car, androidx.compose.ui.graphics.Color.White.copy(alpha = 0.06f), size = 86.dp, radius = 22.dp)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     if (s == null) {
                         Text(stringResource(R.string.hub_parked_none), style = Hub.type.title, color = c.textStrong)

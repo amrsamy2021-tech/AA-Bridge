@@ -35,7 +35,7 @@ import dev.caraalink.hub.core.MaintItem
 import dev.caraalink.hub.ui.LocalHubClock
 import dev.caraalink.hub.ui.fuel.FuelStats
 import dev.caraalink.hub.ui.theme.Hub
-import dev.caraalink.hub.ui.theme.HubChip
+import dev.caraalink.hub.ui.trips.ClayTile
 import dev.caraalink.hub.ui.theme.HubColors
 import dev.caraalink.hub.ui.theme.HubDimens
 import dev.caraalink.hub.ui.theme.HubGlass
@@ -104,7 +104,8 @@ private fun MaintCard(item: MaintItem, status: MaintStatus, onDone: () -> Unit) 
     HubGlass(Modifier.fillMaxWidth().height(270.dp).testTag("maint_${item.id}")) {
         Column(Modifier.fillMaxSize().padding(horizontal = 26.dp, vertical = 24.dp)) {
             Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                HubChip(if (item.everyKm == null) HubIcons.Cal else HubIcons.Wrench, color)
+                val (art, line) = maintArt(item)
+                ClayTile(art, line, color.copy(alpha = 0.13f), size = 64.dp, radius = 18.dp)
                 Column(Modifier.weight(1f)) {
                     Text(item.name, style = Hub.type.heading, color = c.textStrong, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(statusText(status), style = Hub.type.body, color = color, modifier = Modifier.testTag("maint_status_${item.id}"))
@@ -152,3 +153,25 @@ private fun statusText(s: MaintStatus): String {
         else -> stringResource(R.string.hub_maint_days_over, localDigits(abs(s.daysLeft).toString()))
     }
 }
+
+/** Clay art per item (PLAN §8 row 18), matched on the name in Arabic or English, then on km vs. days. */
+fun maintArtName(item: MaintItem): String {
+    val n = item.name.lowercase()
+    return when {
+        "زيت" in n || "oil" in n -> "oil"
+        "فلتر" in n || "filter" in n -> "settings"
+        "رخص" in n || "licen" in n -> "car"
+        "تأمين" in n || "تامين" in n || "insur" in n -> "cal"
+        item.everyKm == null -> "cal"
+        else -> "maint"
+    }
+}
+
+private fun maintArt(item: MaintItem): Pair<String, androidx.compose.ui.graphics.vector.ImageVector> =
+    when (val a = maintArtName(item)) {
+        "oil" -> a to HubIcons.Oil
+        "settings" -> a to HubIcons.Settings
+        "car" -> a to HubIcons.Car
+        "cal" -> a to HubIcons.Cal
+        else -> a to HubIcons.Wrench
+    }

@@ -159,4 +159,9 @@
     <string name="hub_set_speedo_lux">Luxury</string>
     <string name="hub_set_speedo_hud">HUD</string>
     <string name="hub_set_gauge_night">Dial brightness after Maghrib</string>
+    <string name="hub_trips_sum_count">trips</string>
+    <string name="hub_trips_sum_hours">driving</string>
+    <string name="hub_trips_sum_hours_value">%1$s h</string>
+    <string name="hub_trips_sum_fuel">fuel</string>
+    <string name="hub_trips_sum_avg">avg km/h</string>
 </resources>

@@ -1,6 +1,10 @@
 package dev.caraalink.hub.ui.trips
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -115,5 +119,33 @@ fun DrawScope.glowRoute(xy: List<Pair<Float, Float>>, from: Color, to: Color, wi
         drawCircle(c.copy(alpha = 0.25f), w * 1.9f, o)
         drawCircle(Ws4.MapBase, w * 1.2f, o)
         drawCircle(c, w * 1.2f, o, style = Stroke(w * 0.5f))
+    }
+}
+
+/**
+ * Clay art on a soft rounded tile (PLAN §8 rows 17-19): [bg] fills the tile, the clay bitmap `hub_ic_<name>` sits
+ * centred at [art] size. Falls back to the line [fallback] icon if the bitmap is missing.
+ */
+@Composable
+fun ClayTile(
+    name: String,
+    fallback: androidx.compose.ui.graphics.vector.ImageVector,
+    bg: Color,
+    modifier: Modifier = Modifier,
+    size: androidx.compose.ui.unit.Dp = 54.dp,
+    radius: androidx.compose.ui.unit.Dp = 16.dp,
+    art: androidx.compose.ui.unit.Dp = size * 0.74f,
+) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val res = androidx.compose.runtime.remember(name) { dev.caraalink.hub.ui.theme.clayRes(ctx, name) }
+    androidx.compose.foundation.layout.Box(
+        modifier.size(size)
+            .background(bg, androidx.compose.foundation.shape.RoundedCornerShape(radius))
+            .border(1.dp, Color.White.copy(alpha = 0.06f), androidx.compose.foundation.shape.RoundedCornerShape(radius))
+            .testTag("clay_$name"),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (res != 0) androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(res), null, Modifier.size(art))
+        else dev.caraalink.hub.ui.theme.HubIcon(fallback, tint = Color.White, size = minOf(art, 26.dp))
     }
 }
