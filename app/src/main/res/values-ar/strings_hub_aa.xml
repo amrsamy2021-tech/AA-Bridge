@@ -21,4 +21,7 @@
     <string name="hub_set_aa_bar_side">مكان الشريط</string>
     <string name="hub_set_aa_bar_left">شمال</string>
     <string name="hub_set_aa_bar_right">يمين</string>
+    <string name="hub_aa_bar_flip">انقل الشريط للناحية التانية</string>
+    <string name="hub_aa_bar_collapse">صغّر الشريط</string>
+    <string name="hub_aa_switching">جاري التبديل…</string>
 </resources>

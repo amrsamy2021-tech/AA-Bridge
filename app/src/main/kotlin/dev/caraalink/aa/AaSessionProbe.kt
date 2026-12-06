@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Process
 import android.util.Log
 import dev.caraalink.diagnostics.DiagnosticLogger
+import dev.caraalink.hub.core.HubServices
 import java.io.DataInputStream
 import java.net.InetSocketAddress
 import java.net.Socket
@@ -67,6 +68,7 @@ class AaSessionProbe(
         private const val TAG = "AaSessionProbe"
         private const val SHUTDOWN_ACK_TIMEOUT_MS = 1_000L
         private const val SENSOR_NIGHT_MODE = 10L
+        private const val SENSOR_DRIVING_STATUS = 13L
 
         @Volatile
         var active: AaSessionProbe? = null
@@ -83,6 +85,11 @@ class AaSessionProbe(
     var onGaveUp: (() -> Unit)? = null
     private var socket: Socket? = null
     private var worker: Thread? = null
+
+    /** True once [stop]'s teardown (shutdown request, socket close, executors) has finished. */
+    @Volatile
+    var isTornDown: Boolean = false
+        private set
 
     /**
      * Called for each `MEDIA_MESSAGE_DATA` (id 0) frame on the video channel,
@@ -351,6 +358,7 @@ class AaSessionProbe(
             touchExecutor.shutdownNow()
             mediaExecutor.shutdownNow()
             audioExecutor.shutdownNow()
+            isTornDown = true
         }, "AaSessionProbe-stop").apply { isDaemon = true }.start()
     }
 
@@ -522,12 +530,25 @@ class AaSessionProbe(
                 runCatching { channel.sendChannelSpecific(AaServiceDiscovery.CHANNEL_SENSOR, AaFraming.MSG_SENSOR_EVENT, batch) }
                     .onFailure { logger.log("SENSOR_EVENT send failed: $it") }
             }
+            // Driving status (PLAN §8 row 26): without it AA treats the car as moving and Maps offers voice only.
+            var drivingSensorStarted = false
+            val drivingStatus = DrivingStatus()
+            fun sendDrivingIfChanged() {
+                val drive = if (HubServices.installed) HubServices.drive.state.value else null
+                val status = drivingStatus.update(drive?.speedKmh ?: 0f, drive?.hasFix ?: false, System.currentTimeMillis())
+                    ?: return
+                logger.log("TX SENSOR_EVENT driving_status=$status speed=${drive?.speedKmh} fix=${drive?.hasFix}")
+                val batch = AaProtobuf.Writer().message(13, AaProtobuf.Writer().int(1, status).build()).build() // driving_status
+                runCatching { channel.sendChannelSpecific(AaServiceDiscovery.CHANNEL_SENSOR, AaFraming.MSG_SENSOR_EVENT, batch) }
+                    .onFailure { logger.log("SENSOR_EVENT driving send failed: $it") }
+            }
             while ((running.get() || draining) && (everEstablished || index < config.maxMessages)) {
                 index++
                 if (System.currentTimeMillis() - lastPingSentAt > 5_000) {
                     lastPingSentAt = System.currentTimeMillis()
                     sendPing(channel)
                     if (nightSensorStarted) sendNightIfChanged()
+                    if (drivingSensorStarted) sendDrivingIfChanged()
                 }
                 val message = channel.receiveMessage()
                 lastMessageAt = System.currentTimeMillis()
@@ -737,6 +758,10 @@ class AaSessionProbe(
                         if (sensorType == SENSOR_NIGHT_MODE) {
                             nightSensorStarted = true
                             sendNightIfChanged()
+                        }
+                        if (sensorType == SENSOR_DRIVING_STATUS) {
+                            drivingSensorStarted = true
+                            sendDrivingIfChanged()
                         }
                     }
                     continue

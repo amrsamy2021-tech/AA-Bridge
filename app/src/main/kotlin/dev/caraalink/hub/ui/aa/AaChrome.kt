@@ -89,7 +89,8 @@ object AaChrome {
             tag = TAG_HUB_VIEW
         }
         val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(root.context)
-        val onSwitch = { AaLayouts.save(prefs, AaLayouts.other(layout)) }
+        // A switch restarts Android Auto: ignore taps while one is going (PLAN §8 row 26).
+        val onSwitch = { if (AaSwitch.tryBegin(System.currentTimeMillis())) AaLayouts.save(prefs, AaLayouts.other(layout)) }
         if (layout == AaLayout.SPLIT) {
             val aaWidth = AaLayouts.splitAaWidth(carWidth)
             root.addView(aaArea, FrameLayout.LayoutParams(aaWidth, match, Gravity.START or Gravity.TOP))
@@ -97,23 +98,56 @@ object AaChrome {
             root.addView(hub, FrameLayout.LayoutParams(carWidth - aaWidth, match, Gravity.END or Gravity.TOP))
         } else {
             root.addView(aaArea, FrameLayout.LayoutParams(match, match))
-            val side = AaBarSide.read(prefs)
+            // Side and collapsed state live here so the car-side buttons (and the phone) move the bar at once,
+            // without restarting Android Auto (PLAN §8 rows 25-26).
+            val side = androidx.compose.runtime.mutableStateOf(AaBarSide.read(prefs))
+            val collapsed = androidx.compose.runtime.mutableStateOf(prefs.getBoolean(AaBarSide.PREF_COLLAPSED, false))
             hub.setContent {
-                Themed(settings, density, clock, ticking) { HubOverlayBar(onHome, barPadding(side), onSwitchLayout = onSwitch) }
+                Themed(settings, density, clock, ticking) {
+                    HubBarChrome(
+                        onHome = onHome, side = side.value, collapsed = collapsed.value, onSwitchLayout = onSwitch,
+                        onFlip = { prefs.edit().putString(AaBarSide.PREF, side.value.other().key).apply() },
+                        onCollapse = { c -> prefs.edit().putBoolean(AaBarSide.PREF_COLLAPSED, c).apply() },
+                    )
+                }
             }
             // Only as big as the bar (plus room for its shadow): a touch anywhere else goes straight to AA,
             // and a touch on the shadow margin finds nothing to hit in Compose and falls through to AA too.
             val wrap = ViewGroup.LayoutParams.WRAP_CONTENT
-            val corner = if (side == AaBarSide.RIGHT) Gravity.RIGHT else Gravity.LEFT
-            root.addView(hub, FrameLayout.LayoutParams(wrap, wrap, corner or Gravity.TOP))
+            fun gravity(s: AaBarSide) = (if (s == AaBarSide.RIGHT) Gravity.RIGHT else Gravity.LEFT) or Gravity.TOP
+            root.addView(hub, FrameLayout.LayoutParams(wrap, wrap, gravity(side.value)))
+            val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { p, key ->
+                hub.post {
+                    when (key) {
+                        AaBarSide.PREF -> {
+                            side.value = AaBarSide.read(p)
+                            (hub.layoutParams as? FrameLayout.LayoutParams)?.let { lp ->
+                                lp.gravity = gravity(side.value)
+                                hub.layoutParams = lp
+                            }
+                        }
+                        AaBarSide.PREF_COLLAPSED -> collapsed.value = p.getBoolean(AaBarSide.PREF_COLLAPSED, false)
+                    }
+                }
+            }
+            prefs.registerOnSharedPreferenceChangeListener(listener) // the host keeps the listener alive
+            host.onDestroy = { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
         }
-        // Over-speed warning (WS4, PLAN §8 row 22) over the whole car screen, on top of AA and the bar/sidebar.
-        // Full size, but Compose only claims touches on the warning card itself, so everything else still reaches AA.
+        // Over-speed warning (WS4, PLAN §8 row 22) and the "switching" overlay over the whole car screen, on top of
+        // AA and the bar/sidebar. Full size, but Compose only claims touches on the warning card (and the overlay
+        // while a switch runs), so everything else still reaches AA.
         val warning = ComposeView(root.context).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
             layoutDirection = View.LAYOUT_DIRECTION_LOCALE
             tag = TAG_WARNING_VIEW
-            setContent { Themed(settings, density, clock, ticking) { Box(Modifier.fillMaxSize()) { OverSpeedHost() } } }
+            setContent {
+                Themed(settings, density, clock, ticking) {
+                    Box(Modifier.fillMaxSize()) {
+                        OverSpeedHost()
+                        AaSwitchingOverlay()
+                    }
+                }
+            }
         }
         root.addView(warning, FrameLayout.LayoutParams(match, match))
         host.attach(root)
@@ -128,7 +162,9 @@ object AaChrome {
      * own turn card top-right); the phone can move it top-right (`hub_aa_bar_side`).
      */
     internal fun barPadding(side: AaBarSide): Modifier = if (side == AaBarSide.RIGHT) {
-        Modifier.absolutePadding(left = 24.dp, top = AaLayouts.BAR_INSET_DP.dp, right = AaLayouts.BAR_INSET_DP.dp, bottom = 30.dp)
+        Modifier.absolutePadding(
+            left = 24.dp, top = AaLayouts.BAR_INSET_DP.dp, right = (AaLayouts.BAR_INSET_DP + AaLayouts.SAFE_RIGHT_DP).dp, bottom = 30.dp,
+        )
     } else {
         Modifier.absolutePadding(left = AaLayouts.BAR_INSET_DP.dp, top = AaLayouts.BAR_INSET_DP.dp, right = 24.dp, bottom = 30.dp)
     }
@@ -180,7 +216,12 @@ class ComposeHost : LifecycleOwner, SavedStateRegistryOwner, ViewModelStoreOwner
         if (registry.currentState.isAtLeast(Lifecycle.State.STARTED)) registry.handleLifecycleEvent(Lifecycle.Event.ON_STOP)
     }
 
+    /** Cleanup that belongs to what this host shows (e.g. a preferences listener); run once in [destroy]. */
+    var onDestroy: (() -> Unit)? = null
+
     fun destroy() {
+        onDestroy?.invoke()
+        onDestroy = null
         stop()
         if (registry.currentState.isAtLeast(Lifecycle.State.CREATED)) registry.handleLifecycleEvent(Lifecycle.Event.ON_DESTROY)
         store.clear()
@@ -198,6 +239,9 @@ fun AaChromePreview(
     onHome: () -> Unit = {},
     barSide: AaBarSide = AaBarSide.LEFT,
     onSwitchLayout: (() -> Unit)? = null,
+    barCollapsed: Boolean = false,
+    onFlip: (() -> Unit)? = null,
+    onCollapse: ((Boolean) -> Unit)? = null,
     aa: @Composable () -> Unit = { FakeAaSurface() },
 ) {
     Box(Modifier.fillMaxSize()) {
@@ -218,11 +262,16 @@ fun AaChromePreview(
             AaLayout.FULL_BAR -> {
                 aa()
                 val corner = if (barSide == AaBarSide.RIGHT) AbsoluteAlignment.TopRight else AbsoluteAlignment.TopLeft
-                HubOverlayBar(onHome, Modifier.align(corner).then(AaChrome.barPadding(barSide)), onSwitchLayout = onSwitchLayout)
+                Box(Modifier.align(corner)) {
+                    HubBarChrome(onHome, barSide, barCollapsed, onSwitchLayout, onFlip = onFlip, onCollapse = onCollapse)
+                }
             }
             AaLayout.PLAIN -> aa()
         }
-        if (layout != AaLayout.PLAIN) OverSpeedHost()
+        if (layout != AaLayout.PLAIN) {
+            OverSpeedHost()
+            AaSwitchingOverlay()
+        }
     }
 }
 

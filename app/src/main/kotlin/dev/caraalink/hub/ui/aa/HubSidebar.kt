@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.absolutePadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -108,7 +109,9 @@ fun HubSidebarContent(
             Brush.verticalGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.10f), Color.Transparent)),
         ))
         Column(
-            Modifier.fillMaxSize().padding(18.dp).testTag("aa_sidebar"),
+            // Right edge keeps clear of the car panel's overscan (AaLayouts.SAFE_RIGHT_DP).
+            Modifier.fillMaxSize().absolutePadding(left = 18.dp, top = 18.dp, right = (18 + AaLayouts.SAFE_RIGHT_DP).dp, bottom = 18.dp)
+                .testTag("aa_sidebar"),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             HubGlass(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {

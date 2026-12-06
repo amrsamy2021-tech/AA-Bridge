@@ -22,4 +22,7 @@
     <string name="hub_set_aa_bar_side">Bar position</string>
     <string name="hub_set_aa_bar_left">Left</string>
     <string name="hub_set_aa_bar_right">Right</string>
+    <string name="hub_aa_bar_flip">Move the bar to the other side</string>
+    <string name="hub_aa_bar_collapse">Fold the bar</string>
+    <string name="hub_aa_switching">Switching…</string>
 </resources>

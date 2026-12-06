@@ -60,6 +60,12 @@ object AaLayouts {
     const val BAR_HEIGHT_DP = 80
     const val BAR_INSET_DP = 20
 
+    /**
+     * Extra room on the right edge: Amr's car panel overscans and hides about 2% of the image's right side
+     * (≈40 px of 1920, photo 2026-12-06). In Hub dp, where the screen is 1280 wide, that is 28.
+     */
+    const val SAFE_RIGHT_DP = 28
+
     /** The other one of bar and split, for the switch button on the car (PLAN §8 row 25). */
     fun other(layout: AaLayout): AaLayout = if (layout == AaLayout.SPLIT) AaLayout.FULL_BAR else AaLayout.SPLIT
 
@@ -73,8 +79,12 @@ object AaLayouts {
 enum class AaBarSide(val key: String) {
     LEFT("left"), RIGHT("right");
 
+    fun other(): AaBarSide = if (this == LEFT) RIGHT else LEFT
+
     companion object {
         const val PREF = "hub_aa_bar_side"
+        /** The bar folded down to one round chip in its corner (car-side handle). */
+        const val PREF_COLLAPSED = "hub_aa_bar_collapsed"
         fun of(key: String?): AaBarSide = entries.firstOrNull { it.key == key } ?: LEFT
         fun read(prefs: android.content.SharedPreferences): AaBarSide = of(prefs.getString(PREF, null))
     }
