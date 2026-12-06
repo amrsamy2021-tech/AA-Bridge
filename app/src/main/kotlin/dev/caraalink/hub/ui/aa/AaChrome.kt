@@ -180,7 +180,11 @@ object AaChrome {
         parts.root.addView(parts.aaArea, FrameLayout.LayoutParams(match, match))
         val side = mutableStateOf(AaBarSide.LEFT)
         val collapsed = mutableStateOf(parts.prefs.getBoolean(AaBarSide.PREF_COLLAPSED, false))
-        val mover = AaBarMover(parts.hub, parts.root, safeRightPx, parts.prefs) { side.value = it }
+        // The bar's view rides in a frame that notes the finger; the frame is what moves and carries the tag.
+        val frame = FingerFrame(parts.root.context).apply { tag = TAG_HUB_VIEW }
+        parts.hub.tag = null
+        frame.addView(parts.hub, FrameLayout.LayoutParams(wrap, wrap))
+        val mover = AaBarMover(frame, parts.root, safeRightPx, parts.prefs) { side.value = it }
         parts.setContent {
             HubBarChrome(
                 onHome = parts.onHome, side = side.value, collapsed = collapsed.value, onSwitchLayout = parts.onSwitch,
@@ -189,9 +193,9 @@ object AaChrome {
                 drag = mover.drag,
             )
         }
-        parts.root.addView(parts.hub, FrameLayout.LayoutParams(wrap, wrap, Gravity.LEFT or Gravity.TOP))
+        parts.root.addView(frame, FrameLayout.LayoutParams(wrap, wrap, Gravity.LEFT or Gravity.TOP))
         return OnSharedPreferenceChangeListener { p, key ->
-            parts.hub.post {
+            frame.post {
                 when (key) {
                     AaBarPosition.PREF -> mover.place(AaBarPosition.read(p))
                     // The phone's left/right setting: that side's edge, same height.

@@ -10,7 +10,7 @@ import androidx.compose.ui.geometry.Offset
  * still reaches Android Auto and a drag never re-lays the screen out. The place is kept as an [AaBarPosition].
  */
 internal class AaBarMover(
-    private val bar: View,
+    private val bar: FingerFrame,
     private val area: View,
     private val safeRightPx: Int,
     private val prefs: SharedPreferences,
@@ -39,26 +39,21 @@ internal class AaBarMover(
         onSide(position.side)
     }
 
-    /** Where the finger went down, in the view's coordinates plus its translation then, and the bar's place then. */
-    private var anchor = Offset.Zero
+    /** The bar's place when the finger went down. */
     private var downAt = Offset.Zero
 
-    /**
-     * Follows the grip's drag. Compose gives the finger relative to the bar *as it is now*, and the bar moves
-     * under the finger, so the finger's place on the screen is that plus the bar's current translation.
-     */
+    /** Follows the grip's drag, from the finger's place on the screen as [FingerFrame] saw it. */
     val drag = object : BarDrag {
-        override fun start(at: Offset) {
-            downAt = translation()
-            anchor = at + downAt
+        override fun start() {
+            downAt = Offset(bar.translationX, bar.translationY) // the bar hasn't moved since the finger went down
         }
 
-        override fun move(at: Offset) {
-            val target = downAt + (at + translation() - anchor)
+        override fun move() {
+            val target = downAt + (bar.finger - bar.down)
             moveTo(target.x, target.y)
         }
 
-        override fun end(completed: Boolean) = save()
+        override fun end() = save()
     }
 
     fun place(p: AaBarPosition) {
@@ -80,17 +75,12 @@ internal class AaBarMover(
 
     fun save() = AaBarPosition.save(prefs, position)
 
-    private fun translation() = Offset(bar.translationX, bar.translationY)
-
     private fun room() = AaBarPosition.Room.of(area.width, area.height, bar.width, bar.height, safeRightPx)
 }
 
-/**
- * A drag on the bar's grip (or its folded chip). [start] and [move] get the finger in the dragged element's own
- * coordinates; [end] is told whether the finger lifted (false when the gesture was cancelled).
- */
+/** A drag on the bar's grip (or its folded chip), as Compose sees it; the mover follows the finger itself. */
 interface BarDrag {
-    fun start(at: Offset)
-    fun move(at: Offset)
-    fun end(completed: Boolean)
+    fun start()
+    fun move()
+    fun end()
 }

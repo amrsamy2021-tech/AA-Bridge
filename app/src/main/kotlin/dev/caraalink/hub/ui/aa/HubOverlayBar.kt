@@ -109,9 +109,8 @@ fun HubBarChrome(
 }
 
 /**
- * Feeds a drag on this element to [mover] with the finger's place in the element's own coordinates, from the
- * first touch (so the touch slop isn't lost); consumes it so Android Auto never sees it. A touch that never
- * passes the slop is left alone, so a tap still works.
+ * Tells [mover] when a drag on this element starts, moves and ends, and consumes it so Android Auto never sees
+ * it. A touch that never passes the touch slop is left alone, so a tap still works.
  */
 private fun Modifier.barDrag(mover: BarDrag?): Modifier {
     if (mover == null) return this
@@ -119,13 +118,13 @@ private fun Modifier.barDrag(mover: BarDrag?): Modifier {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false)
             val past = awaitTouchSlopOrCancellation(down.id) { change, _ -> change.consume() } ?: return@awaitEachGesture
-            mover.start(down.position)
-            mover.move(past.position)
-            val finished = drag(past.id) { change ->
+            mover.start()
+            mover.move()
+            drag(past.id) { change ->
                 change.consume()
-                mover.move(change.position)
+                mover.move()
             }
-            mover.end(finished)
+            mover.end()
         }
     }
 }
