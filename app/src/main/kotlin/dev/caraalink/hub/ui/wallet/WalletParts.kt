@@ -104,9 +104,11 @@ fun monthName(m: YearMonth): String = m.month.getDisplayName(TextStyle.FULL_STAN
 fun dayMonth(d: LocalDate): String = localDigits(d.format(DateTimeFormatter.ofPattern("d MMMM", uiLocale())))
 
 /** One decimal: "1.9", "11.4". */
+@Composable
 fun oneDecimal(v: Float): String = localDigits(String.format(Locale.US, "%.1f", v))
 
 /** Two decimals for money per km: "1.92". */
+@Composable
 fun twoDecimals(v: Float): String = localDigits(String.format(Locale.US, "%.2f", v))
 
 /** How many papers need attention now (reminder window or expired): the red count on the Home wallet tile. */
