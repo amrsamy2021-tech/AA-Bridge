@@ -48,8 +48,10 @@ import dev.caraalink.hub.core.PrayerDay
 import dev.caraalink.hub.core.Weather
 import dev.caraalink.hub.ui.eq.EqButton
 import dev.caraalink.hub.ui.LocalHubClock
-import dev.caraalink.hub.ui.aa.NavStepCard
 import dev.caraalink.hub.ui.LocalHubSettings
+import dev.caraalink.hub.ui.wallet.AlertCount
+import dev.caraalink.hub.ui.wallet.walletAlertCount
+import dev.caraalink.hub.ui.aa.NavStepCard
 import dev.caraalink.hub.ui.prayer.countdownWords
 import dev.caraalink.hub.ui.prayer.prayerClock
 import dev.caraalink.hub.ui.prayer.prayerLabel
@@ -346,6 +348,12 @@ private fun Dock(nav: HubNavigator) {
             Modifier.weight(1f).fillMaxHeight(), tag = "tile_maint")
         Tile(HubGlyph.FUEL, stringResource(R.string.hub_tile_fuel), HubThemes.TileFuel, { nav.go(HubScreen.FUEL) },
             Modifier.weight(1f).fillMaxHeight(), tag = "tile_fuel")
+        // FEATURES-v3 F5: car wallet, with a red count when a paper is about to expire.
+        if (LocalHubSettings.current.walletOn) {
+            val alerts = walletAlertCount()
+            Tile(HubGlyph.WALLET, stringResource(R.string.hub_tile_wallet), Color(0xFFEAB308), { nav.go(HubScreen.WALLET) },
+                Modifier.weight(1f).fillMaxHeight(), tag = "tile_wallet", badge = if (alerts > 0) ({ AlertCount(alerts) }) else null)
+        }
     }
 }
 

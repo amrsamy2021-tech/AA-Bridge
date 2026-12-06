@@ -28,6 +28,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.caraalink.R
 import dev.caraalink.hub.core.HubNavigator
+import dev.caraalink.hub.core.HubScreen
 import dev.caraalink.hub.core.HubServices
 import dev.caraalink.hub.core.HubSettings
 import dev.caraalink.hub.ui.LocalHubClock
@@ -108,6 +109,8 @@ fun SpeedoScreen(nav: HubNavigator) {
                         else -> "—"
                     },
                     if (best != null && !running) stringResource(R.string.hub_speedo_sec_unit) else null, "speedo_best",
+                    // FEATURES-v3 F7: the timer opens the performance screen with every run and its curve.
+                    onClick = { nav.go(HubScreen.PERF) },
                 )
                 Stat(HubIcons.Route, Color(0xFF22C55E), stringResource(R.string.hub_speedo_trip), km(drive.tripKm),
                     stringResource(R.string.hub_km_unit), "speedo_trip")
@@ -129,8 +132,8 @@ fun SpeedoScreen(nav: HubNavigator) {
 }
 
 @Composable
-private fun Stat(icon: ImageVector, color: Color, label: String, value: String, unit: String?, tag: String) {
-    HubGlass(Modifier.fillMaxWidth().height(120.dp).testTag(tag), radius = HubDimens.CardRadiusSmall) {
+private fun Stat(icon: ImageVector, color: Color, label: String, value: String, unit: String?, tag: String, onClick: (() -> Unit)? = null) {
+    HubGlass(Modifier.fillMaxWidth().height(120.dp).testTag(tag), onClick = onClick, radius = HubDimens.CardRadiusSmall) {
         Row(Modifier.fillMaxSize().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             HubChip(icon, color, size = 48.dp)

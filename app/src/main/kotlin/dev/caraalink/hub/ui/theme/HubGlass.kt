@@ -211,6 +211,8 @@ fun HubChip(glyph: HubGlyph, color: Color, modifier: Modifier = Modifier, size: 
 enum class HubGlyph(val key: String, val fallback: ImageVector) {
     TRIPS("trips", HubIcons.Route), PRAYER("prayer", HubIcons.Mosque), VIDEO("video", HubIcons.Play),
     MAINT("maint", HubIcons.Wrench), FUEL("fuel", HubIcons.Fuel), AA("aa", HubIcons.Aa),
+    /** Car wallet (FEATURES-v3 F5): the clay calendar art. */
+    WALLET("cal", HubIcons.Cal),
 }
 
 /** Resource id of `hub_ic_<key>` or 0. Looked up by name so the PNGs can arrive later without code changes. */

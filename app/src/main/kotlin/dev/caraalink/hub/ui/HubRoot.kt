@@ -133,9 +133,9 @@ fun HubScreenContent(screen: HubScreen, nav: HubNavigator) {
         HubScreen.WAITING -> WaitingScreen(nav)
         // FEATURES-v3 (WS0b): each workstream swaps its placeholder line for its screen's entry point.
         HubScreen.ADHKAR -> V3Placeholder(R.string.hub_title_adhkar, nav)
-        HubScreen.WALLET -> V3Placeholder(R.string.hub_title_wallet, nav)
-        HubScreen.REPORT -> V3Placeholder(R.string.hub_title_report, nav)
-        HubScreen.PERF -> V3Placeholder(R.string.hub_title_perf, nav)
+        HubScreen.WALLET -> dev.caraalink.hub.ui.wallet.WalletScreen(nav)
+        HubScreen.REPORT -> dev.caraalink.hub.ui.report.ReportScreen(nav)
+        HubScreen.PERF -> dev.caraalink.hub.ui.perf.PerfScreen(nav)
         HubScreen.ROAD -> V3Placeholder(R.string.hub_title_road, nav)
         HubScreen.VOICE -> V3Placeholder(R.string.hub_title_voice, nav)
         HubScreen.MESSAGES -> V3Placeholder(R.string.hub_title_messages, nav)

@@ -165,6 +165,9 @@ fun HubSettingsSection(store: HubSettingsStore? = null, liveData: Boolean = stor
     // Equalizer (PLAN §8 row 28): same panel as the car, in a dialog.
     EqSettingsGroup(v.theme)
 
+    // Car wallet and monthly report (FEATURES-v3 F5/F6, WS6).
+    WalletSettingsGroup(liveData)
+
     // Prayer and dua
     var duaVoice by remember { mutableStateOf(s.duaVoice()) }
     var duaSource by remember { mutableStateOf(s.duaSource()) }

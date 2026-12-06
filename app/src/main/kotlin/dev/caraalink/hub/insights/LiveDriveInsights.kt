@@ -36,6 +36,11 @@ class LiveDriveInsights(
     private val engine = DriveInsights()
     private var listening = false
 
+    init {
+        // The daily paper reminders (FEATURES-v3 F5) start with the first drive too, not only from Settings.
+        dev.caraalink.hub.wallet.DocReminders.schedule(context)
+    }
+
     private val listener = object : SensorEventListener {
         override fun onSensorChanged(e: SensorEvent) {
             // Sensor time is nanoseconds since boot: map it onto the wall clock the fixes use.
