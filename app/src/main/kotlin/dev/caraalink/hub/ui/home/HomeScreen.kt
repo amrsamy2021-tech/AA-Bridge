@@ -46,6 +46,7 @@ import dev.caraalink.hub.core.HubServices
 import dev.caraalink.hub.core.NavStep
 import dev.caraalink.hub.core.PrayerDay
 import dev.caraalink.hub.core.Weather
+import dev.caraalink.hub.ui.road.rememberSpeedLimitKmh
 import dev.caraalink.hub.ui.eq.EqButton
 import dev.caraalink.hub.ui.LocalHubClock
 import dev.caraalink.hub.ui.aa.NavStepCard
@@ -109,8 +110,10 @@ fun HomeScreen(nav: HubNavigator) {
                 onClick = { nav.go(HubScreen.SPEEDO) }, contentAlignment = Alignment.Center,
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    SpeedGauge(drive.speedKmh, settings.speedLimitKmh, 316.dp, intro = true)
-                    LimitChip(settings.speedLimitKmh)
+                    // The road's own limit when the offline data knows it (WS7), else the setting.
+                    val limit = rememberSpeedLimitKmh()
+                    SpeedGauge(drive.speedKmh, limit, 316.dp, intro = true)
+                    LimitChip(limit)
                 }
             }
             Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(14.dp)) {

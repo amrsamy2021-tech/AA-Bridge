@@ -165,6 +165,9 @@ fun HubSettingsSection(store: HubSettingsStore? = null, liveData: Boolean = stor
     // Equalizer (PLAN §8 row 28): same panel as the car, in a dialog.
     EqSettingsGroup(v.theme)
 
+    // Cameras, limits, bumps and the break reminder (WS7).
+    RoadSettingsGroup(liveData)
+
     // Prayer and dua
     var duaVoice by remember { mutableStateOf(s.duaVoice()) }
     var duaSource by remember { mutableStateOf(s.duaSource()) }

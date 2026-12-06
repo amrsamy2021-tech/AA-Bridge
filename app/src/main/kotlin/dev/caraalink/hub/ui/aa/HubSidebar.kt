@@ -42,6 +42,8 @@ import dev.caraalink.hub.core.PrayerDay
 import dev.caraalink.hub.core.PrayerTime
 import dev.caraalink.hub.ui.LocalHubSettings
 import dev.caraalink.hub.ui.eq.EqButton
+import dev.caraalink.hub.ui.road.RadarPinButton
+import dev.caraalink.hub.ui.road.rememberSpeedLimitKmh
 import dev.caraalink.hub.ui.prayer.prayerClock
 import dev.caraalink.hub.ui.rememberHubNow
 import dev.caraalink.hub.ui.speedo.GaugeNight
@@ -81,7 +83,7 @@ fun HubSidebar(
     val style = remember(prefs) { SpeedoStyle.of(prefs.getString(SpeedoStyle.PREF, null)) }
     val now = rememberHubNow()
     HubSidebarContent(
-        drive = drive, limitKmh = LocalHubSettings.current.speedLimitKmh, now = now, today = today,
+        drive = drive, limitKmh = rememberSpeedLimitKmh(), now = now, today = today,
         nowPlaying = np, onMedia = HubServices.media::send, onHome = onHome, modifier = modifier,
         next = next, gaugeStyle = style, onSwitchLayout = onSwitchLayout, aaSide = aaSide, onSwapSides = onSwapSides,
         gaugeBrightness = GaugeNight.brightness(today, now, prefs.getFloat(GaugeNight.PREF, GaugeNight.DEFAULT)),
@@ -155,6 +157,8 @@ fun HubSidebarContent(
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 HomeButton(onHome, Modifier.weight(1f).heightIn(min = 58.dp).height(58.dp), radius = 22.dp, neutral = true)
                 EqButton(height = 58.dp, showLabel = false)
+                // Save a speed camera here (WS7), as on the floating bar.
+                if (LocalHubSettings.current.camerasOn) RadarPinButton(height = 58.dp)
                 onSwitchLayout?.let { LayoutSwitchButton(toSplit = false, onClick = it, size = 58.dp) }
             }
         }

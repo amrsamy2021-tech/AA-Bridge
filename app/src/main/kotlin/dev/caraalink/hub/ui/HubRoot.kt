@@ -39,6 +39,8 @@ import dev.caraalink.hub.ui.speedo.SpeedoScreen
 import dev.caraalink.hub.ui.theme.HubBackground
 import dev.caraalink.hub.ui.theme.HubTheme
 import dev.caraalink.hub.ui.speedo.OverSpeedWarning
+import dev.caraalink.hub.ui.road.RoadAlertHost
+import dev.caraalink.hub.ui.road.rememberSpeedLimitKmh
 import dev.caraalink.hub.ui.speedo.warmGaugeFaces
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.LaunchedEffect
@@ -110,7 +112,10 @@ fun HubRoot(
                     LaunchedEffect(Unit) { warmGaugeFaces(ctx) }
                     // Equalizer sheet (PLAN §8 row 28), opened from any screen's EqButton.
                     EqSheetHost()
-                    OverSpeedWarning(drive.speedKmh, settings.speedLimitKmh, drive.hasFix, settings.speedAlertSound)
+                    // Cameras, bumps, rest alert and the camera-saved toast (WS7), under the over-speed warning.
+                    RoadAlertHost()
+                    // The road's own limit when known (WS7), else the setting.
+                    OverSpeedWarning(drive.speedKmh, rememberSpeedLimitKmh(), drive.hasFix, settings.speedAlertSound)
                 }
             }
         }

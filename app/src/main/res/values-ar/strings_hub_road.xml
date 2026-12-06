@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- WS7 road safety (FEATURES-v3 F8–F10): car alerts and phone settings. -->
+<resources>
+    <!-- Car -->
+    <string name="hub_road_camera_in">رادار بعد</string>
+    <string name="hub_road_m">م</string>
+    <string name="hub_road_camera_osm">كاميرا ثابتة · من OpenStreetMap</string>
+    <string name="hub_road_camera_user">رادار انت ضفته</string>
+    <string name="hub_road_bump_in">مطب بعد</string>
+    <string name="hub_road_bump_learned">اتعلّمته من %1$s مشاوير</string>
+    <string name="hub_road_not_bump">مش مطب</string>
+    <string name="hub_road_rest_driving">بقالك</string>
+    <string name="hub_road_rest_hours">ساعة سايق</string>
+    <string name="hub_road_rest_long">خد 15 دقيقة راحة</string>
+    <string name="hub_road_rest_night">الوقت متأخر · خد 15 دقيقة راحة</string>
+    <string name="hub_road_rest_stop_now">هقف دلوقتي</string>
+    <string name="hub_road_rest_snooze">فكّرني بعد 30 د</string>
+    <string name="hub_road_take_me">وديني</string>
+    <string name="hub_road_km_away">بعد %1$s كم</string>
+    <string name="hub_road_rest_area">استراحة</string>
+    <string name="hub_road_rest_cafe">كافيه</string>
+    <string name="hub_road_rest_fuel">بنزينة</string>
+    <string name="hub_road_saved">اتحفظ الرادار</string>
+    <string name="hub_road_undo">تراجع</string>
+    <string name="hub_road_add_camera">رادار هنا</string>
+
+    <!-- Phone settings -->
+    <string name="hub_set_road">الرادارات والطريق</string>
+    <string name="hub_set_road_cameras">تنبيه الرادارات وحد السرعة</string>
+    <string name="hub_set_road_cameras_sub">حد السرعة بيتغير حسب الطريق اللي انت ماشي فيه</string>
+    <string name="hub_set_road_warn">نبهني من</string>
+    <string name="hub_set_road_warn_m">%1$s م</string>
+    <string name="hub_set_road_voice">تنبيه بالصوت</string>
+    <string name="hub_set_road_voice_sub">النغمة شغالة دايماً</string>
+    <string name="hub_set_road_bumps">اتعلّم المطبات</string>
+    <string name="hub_set_road_bumps_sub">محتاج الموبايل يكون ثابت في الحامل</string>
+    <string name="hub_set_road_fatigue">تنبيه الراحة</string>
+    <string name="hub_set_road_fatigue_sub">بعد ساعتين سواقة، أو 45 دقيقة بالليل متأخر</string>
+    <string name="hub_set_road_data">البيانات أوفلاين</string>
+    <string name="hub_set_road_never">لسه ما نزلتش</string>
+    <string name="hub_set_road_last">آخر تحديث %1$s</string>
+    <string name="hub_set_road_counts">%1$d منطقة · %2$d رادار OSM · %3$d بتوعك · %4$d مطب</string>
+    <string name="hub_set_road_failed">%1$d منطقة ما نزلتش</string>
+    <string name="hub_set_road_update_now">حدّث دلوقتي</string>
+    <string name="hub_set_road_updating">بيحدّث…</string>
+    <string name="hub_set_road_auto">تحديث كل أسبوع</string>
+    <string name="hub_set_road_auto_sub">على الواي فاي وهو بيشحن بس</string>
+    <string name="hub_set_road_import">استورد ملف GPX</string>
+    <string name="hub_set_road_imported">اتضاف %1$d رادار</string>
+    <string name="hub_set_road_mine">راداراتي ومطباتي</string>
+    <string name="hub_set_road_mine_empty">لسه مفيش. دوس زرار الرادار في البار على العربية عشان تضيف.</string>
+    <string name="hub_set_road_camera_row">رادار · %1$s</string>
+    <string name="hub_set_road_bump_row">مطب · %1$s مشاوير</string>
+    <string name="hub_set_road_no_limit">من غير حد</string>
+    <string name="hub_set_road_delete">امسح</string>
+    <string name="hub_set_road_close">اقفل</string>
+    <string name="hub_set_road_limits">حد السرعة حسب نوع الطريق</string>
+    <string name="hub_set_road_limits_sub">بيتستخدم لما الخريطة ما يكونش فيها حد</string>
+    <string name="hub_set_road_class_motorway">طريق سريع</string>
+    <string name="hub_set_road_class_trunk">طريق رئيسي</string>
+    <string name="hub_set_road_class_primary">طريق أساسي</string>
+    <string name="hub_set_road_class_secondary">طريق فرعي</string>
+    <string name="hub_set_road_class_tertiary">طريق محلي</string>
+    <string name="hub_set_road_class_link">مطلع / منزل</string>
+    <string name="hub_set_road_class_urban">شارع</string>
+</resources>
