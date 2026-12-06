@@ -130,6 +130,8 @@ class UsbLinkForegroundService : Service() {
             addAction(Intent.ACTION_USER_PRESENT)
         })
         ConnectionStateHolder.addListener(stateListener)
+        // Car equalizer (PLAN §8 row 28) runs for as long as the car link does.
+        dev.caraalink.hub.audio.eq.HubEq.start(this)
         val filter = IntentFilter(UsbManager.ACTION_USB_ACCESSORY_DETACHED)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             registerReceiver(detachReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
@@ -284,6 +286,7 @@ class UsbLinkForegroundService : Service() {
         sniffer?.stop()
         adbProbe?.stop()
         releaseWakeLock()
+        dev.caraalink.hub.audio.eq.HubEq.stop()
         super.onDestroy()
     }
 

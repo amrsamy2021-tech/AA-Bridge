@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Car equalizer (PLAN §8 row 28). -->
+<resources>
+    <string name="hub_eq_title">الإكوالايزر</string>
+    <string name="hub_eq_sub">صوت أندرويد أوتو على سماعات العربية</string>
+    <string name="hub_eq_on">شغال</string>
+    <string name="hub_eq_off">مقفول</string>
+    <string name="hub_eq_bands_hint">10 باندات · اسحب أي نقطة</string>
+    <string name="hub_eq_custom">مخصّص</string>
+    <string name="hub_eq_preset_flat">مسطّح</string>
+    <string name="hub_eq_preset_bass">باص قوي</string>
+    <string name="hub_eq_preset_tarab">طرب</string>
+    <string name="hub_eq_preset_quran">قرآن وكلام</string>
+    <string name="hub_eq_preset_rock">روك</string>
+    <string name="hub_eq_preset_pop">بوب</string>
+    <string name="hub_eq_preset_night">ليلي هادي</string>
+    <string name="hub_eq_preset_car">مظبوط للعربية</string>
+    <string name="hub_eq_bass">باص بوست</string>
+    <string name="hub_eq_loud">لاودنس</string>
+    <string name="hub_eq_surr">صوت محيطي</string>
+    <string name="hub_eq_speed">الصوت يعلى مع السرعة</string>
+    <string name="hub_eq_speed_sub">يعوّض دوشة الطريق</string>
+    <string name="hub_eq_speed_axis">كم/س ← درجات صوت زيادة</string>
+    <string name="hub_eq_left">شمال</string>
+    <string name="hub_eq_right">يمين</string>
+    <string name="hub_eq_waiting">شغّل أي صوت والإكوالايزر هيمسكه</string>
+    <string name="hub_eq_open">الإكوالايزر</string>
+    <string name="hub_set_eq">الإكوالايزر</string>
+    <string name="hub_set_eq_open">افتح الإكوالايزر</string>
+</resources>

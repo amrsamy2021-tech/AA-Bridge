@@ -35,6 +35,7 @@
 - Hub database (Room): trips, fuel fills (L/100 km between full fills), maintenance items, parking.
 
 ### WS4 — Secondary screens and phone settings
+- Car equalizer (PLAN §8 row 28): a full-screen sheet opened from the «الإكوالايزر» pill on Home (and the same panel on the phone under Car Hub). 10 bands from 31 Hz to 16 kHz (±12 dB, drag any point), 8 presets (default «مظبوط للعربية»), bass boost, loudness and surround knobs, volume that rises with speed (+1 dB per 20 km/h from 60, up to +5 at 140, gliding), left/right balance, on/off. Runs while the car link is up (`HubEq`): on the Android Auto audio we decode ourselves, otherwise on the phone's whole output, otherwise on each music app that announces its session; a limiter keeps boosted curves from clipping. Keys `hub_eq_on`, `hub_eq_preset`, `hub_eq_bands` (10 CSV dB), `hub_eq_bass`, `hub_eq_loud`, `hub_eq_surr` (0-100), `hub_eq_speed_vol`, `hub_eq_balance` (-100..100). Pure model and math in `hub/audio/eq` with unit tests.
 - Trips: list with the current trip on top and the route drawn from the saved path.
 - Fuel: monthly spend bars, L/100 km, last fill and a "فوّلت دلوقتي" quick add (litres and price).
 - Maintenance: progress bars with due colours and a "done" button per item.

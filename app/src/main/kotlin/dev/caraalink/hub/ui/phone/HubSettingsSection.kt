@@ -160,6 +160,9 @@ fun HubSettingsSection(store: HubSettingsStore? = null, liveData: Boolean = stor
     // Fuel log: add and edit fills from the phone, with the same sheet as the car.
     if (liveData) FuelLog(v.theme)
 
+    // Equalizer (PLAN §8 row 28): same panel as the car, in a dialog.
+    EqSettingsGroup(v.theme)
+
     // Prayer and dua
     var duaVoice by remember { mutableStateOf(s.duaVoice()) }
     var duaSource by remember { mutableStateOf(s.duaSource()) }
@@ -525,7 +528,7 @@ private fun failed(context: Context) =
     Toast.makeText(context, context.getString(R.string.hub_set_pick_failed), Toast.LENGTH_SHORT).show()
 
 @Composable
-private fun SectionTitle(text: String) {
+internal fun SectionTitle(text: String) {
     Text(
         text.uppercase(), color = Dash.Teal, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.5.sp,
         modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 18.dp, bottom = 4.dp),
@@ -533,7 +536,7 @@ private fun SectionTitle(text: String) {
 }
 
 @Composable
-private fun Group(content: @Composable ColumnScope.() -> Unit) {
+internal fun Group(content: @Composable ColumnScope.() -> Unit) {
     val shape = RoundedCornerShape(18.dp)
     Column(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).clip(shape).background(Dash.Tile).border(1.dp, Dash.TileBorder, shape),
@@ -542,7 +545,7 @@ private fun Group(content: @Composable ColumnScope.() -> Unit) {
 }
 
 @Composable
-private fun Divider() = HorizontalDivider(color = Dash.TileBorder, modifier = Modifier.padding(horizontal = 16.dp))
+internal fun Divider() = HorizontalDivider(color = Dash.TileBorder, modifier = Modifier.padding(horizontal = 16.dp))
 
 @Composable
 private fun Label(text: String) {
@@ -558,7 +561,7 @@ private fun Row64(content: @Composable RowScope.() -> Unit) {
 }
 
 @Composable
-private fun SwitchRow(label: String, supporting: String?, checked: Boolean, tag: String, onChange: (Boolean) -> Unit) {
+internal fun SwitchRow(label: String, supporting: String?, checked: Boolean, tag: String, onChange: (Boolean) -> Unit) {
     Row(
         Modifier.fillMaxWidth().heightIn(min = 64.dp).clickable { onChange(!checked) }.padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -593,7 +596,7 @@ private fun RoundButton(text: String, tag: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun Chip(text: String, selected: Boolean, tag: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+internal fun Chip(text: String, selected: Boolean, tag: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val shape = RoundedCornerShape(12.dp)
     Box(
         modifier.heightIn(min = 44.dp).clip(shape)

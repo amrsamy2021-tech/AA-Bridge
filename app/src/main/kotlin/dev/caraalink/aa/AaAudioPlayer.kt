@@ -170,6 +170,8 @@ class AaAudioPlayer(
         codec = c
         track = t
         trackStarted = false
+        // Car equalizer (PLAN §8 row 28) follows each new track's session.
+        dev.caraalink.hub.audio.eq.HubEq.attachTrack(t.audioSessionId)
     }
 
     @Synchronized
@@ -211,7 +213,10 @@ class AaAudioPlayer(
     fun stop() {
         codec?.let { runCatching { it.stop() }; runCatching { it.release() } }
         codec = null
-        track?.let { runCatching { it.stop() }; runCatching { it.release() } }
+        track?.let {
+            dev.caraalink.hub.audio.eq.HubEq.detachTrack(it.audioSessionId)
+            runCatching { it.stop() }; runCatching { it.release() }
+        }
         track = null
     }
 }

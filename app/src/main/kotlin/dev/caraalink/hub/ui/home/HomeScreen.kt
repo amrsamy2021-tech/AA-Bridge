@@ -46,6 +46,7 @@ import dev.caraalink.hub.core.HubServices
 import dev.caraalink.hub.core.NavStep
 import dev.caraalink.hub.core.PrayerDay
 import dev.caraalink.hub.core.Weather
+import dev.caraalink.hub.ui.eq.EqButton
 import dev.caraalink.hub.ui.LocalHubClock
 import dev.caraalink.hub.ui.aa.NavStepCard
 import dev.caraalink.hub.ui.LocalHubSettings
@@ -167,6 +168,9 @@ private fun StatusBar(city: String?) {
         LiveDot()
         Text(stringResource(R.string.hub_status_connected), style = Hub.type.caption, color = c.label)
         Spacer(Modifier.weight(1f))
+        // Equalizer (PLAN §8 row 28, WS4): opens the sheet over the Hub.
+        EqButton()
+        Spacer(Modifier.width(22.dp))
         Text("USB", style = Hub.type.caption, color = c.label)
         Spacer(Modifier.width(6.dp))
         HubIcon(HubIcons.Link, tint = c.label, size = 16.dp)
