@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitTouchSlopOrCancellation
-import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -110,7 +109,8 @@ fun HubBarChrome(
 
 /**
  * Tells [mover] when a drag on this element starts, moves and ends, and consumes it so Android Auto never sees
- * it. A touch that never passes the touch slop is left alone, so a tap still works.
+ * it. A touch that never passes the touch slop is left alone, so a tap still works. The mover reads the finger
+ * from [FingerFrame], not from Compose.
  */
 private fun Modifier.barDrag(mover: BarDrag?): Modifier {
     if (mover == null) return this
@@ -120,10 +120,13 @@ private fun Modifier.barDrag(mover: BarDrag?): Modifier {
             val past = awaitTouchSlopOrCancellation(down.id) { change, _ -> change.consume() } ?: return@awaitEachGesture
             mover.start()
             mover.move()
-            drag(past.id) { change ->
+            // Every event, not only "moved" ones: the bar follows the finger, so in the bar's own coordinates
+            // the finger often seems to stand still (Compose's drag() would skip those).
+            do {
+                val change = awaitPointerEvent().changes.firstOrNull { it.id == past.id } ?: break
                 change.consume()
                 mover.move()
-            }
+            } while (change.pressed)
             mover.end()
         }
     }
