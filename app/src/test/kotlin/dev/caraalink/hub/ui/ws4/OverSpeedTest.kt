@@ -14,7 +14,9 @@ import dev.caraalink.hub.core.HubServices
 import dev.caraalink.hub.core.HubSettings
 import dev.caraalink.hub.core.fakes.HubFakes
 import dev.caraalink.hub.ui.HubRoot
+import dev.caraalink.hub.ui.speedo.AlertChannel
 import dev.caraalink.hub.ui.speedo.LocalOverSpeedSound
+import dev.caraalink.hub.ui.speedo.alertChannels
 import dev.caraalink.hub.ui.speedo.OVERSPEED_BEEP_MS
 import dev.caraalink.hub.ui.speedo.OverSpeed
 import dev.caraalink.hub.ui.speedo.OverSpeedSound
@@ -53,6 +55,11 @@ class OverSpeedTest {
             }
         }
         compose.waitForIdle()
+    }
+
+    @Test fun beepRouteFollowsFocus() {
+        assertEquals(listOf(AlertChannel.NAVIGATION, AlertChannel.MEDIA), alertChannels(focusGranted = true))
+        assertEquals(listOf(AlertChannel.MEDIA, AlertChannel.NAVIGATION), alertChannels(focusGranted = false))
     }
 
     @Test fun stateMachine() {
