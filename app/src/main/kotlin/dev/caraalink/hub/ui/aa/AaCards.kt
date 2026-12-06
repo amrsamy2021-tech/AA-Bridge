@@ -161,15 +161,16 @@ private fun AlbumArt(np: NowPlaying, size: Dp) {
     val shape = RoundedCornerShape(16.dp)
     val art = np.art
     val m = Modifier.size(size).drawBehind {
-        softShadow(Color(0xFFE0457B).copy(alpha = 0.5f), 16.dp.toPx(), blur = 14.dp.toPx(), offsetY = 6.dp.toPx(), spread = -4.dp.toPx())
+        softShadow(Color.Black.copy(alpha = 0.45f), 16.dp.toPx(), blur = 14.dp.toPx(), offsetY = 6.dp.toPx(), spread = -4.dp.toPx())
     }.clip(shape)
     if (art != null) {
         Image(art.asImageBitmap(), null, m, contentScale = ContentScale.Crop)
     } else {
         Box(
-            m.background(Brush.linearGradient(listOf(Color(0xFFFF5E7E), Color(0xFFE0457B), Color(0xFF8B5CF6)))),
+            // No cover: the clay music note on a warm brown tile (PLAN §8 row 16); line icon if the art is missing.
+            m.background(Brush.linearGradient(listOf(Color(0xFF8A5A36), Color(0xFF4E3220)))),
             contentAlignment = Alignment.Center,
-        ) { HubIcon(HubIcons.Music, tint = Color.White.copy(alpha = 0.9f), size = size * 0.42f) }
+        ) { HubIcon(HubIcons.Music, tint = Color.White.copy(alpha = 0.9f), size = size * 0.72f) }
     }
 }
 

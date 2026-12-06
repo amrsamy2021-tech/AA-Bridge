@@ -51,3 +51,4 @@
 - Hub Home button and car HOME keep the Android Auto session alive; the AA tile brings it straight back.
 - Home's next-turn card is the lit green turn card used on the AA screens.
 - AA bar after the design review: bold 40 sp speed leads, 600-weight clock, prayer chip reads name + time ("المغرب 4:57"), Home is neutral glass with a 58 dp minimum touch height.
+- Split sidebar (approved design): speedometer in the style picked on the phone (cockpit, race, lux or HUD, night-dimmed like the big one), clay music art when a track has no cover, a next-prayer card with minutes left, and a neutral glass Home pinned to the bottom. The AA bar's prayer chip uses the clay prayer icon.
