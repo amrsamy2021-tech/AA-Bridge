@@ -51,6 +51,8 @@ import dev.caraalink.hub.ui.prayer.countdownWords
 import dev.caraalink.hub.ui.prayer.prayerLabel
 import dev.caraalink.hub.ui.rememberHubNow
 import dev.caraalink.hub.ui.theme.Hub
+import dev.caraalink.hub.ui.theme.HubBackground
+import dev.caraalink.hub.ui.theme.OnDarkSurface
 import dev.caraalink.hub.ui.theme.HubGlass
 import dev.caraalink.hub.ui.theme.HubIcon
 import dev.caraalink.hub.ui.theme.HubIcons
@@ -70,10 +72,14 @@ import kotlinx.coroutines.withContext
 
 /**
  * Waiting mode, while Android Auto is not up yet: a photo picked on the phone (or the theme wash), a big
- * clock, today's dates, the next prayer and a now-playing mini bar. Tap anywhere for Home.
+ * clock, today's dates, the next prayer and a now-playing mini bar. Tap anywhere for Home. A lock screen over a
+ * photo, so it stays in the dark look by day too.
  */
 @Composable
-fun WaitingScreen(nav: HubNavigator) {
+fun WaitingScreen(nav: HubNavigator) = OnDarkSurface { WaitingContent(nav) }
+
+@Composable
+private fun WaitingContent(nav: HubNavigator) {
     val ctx = LocalContext.current
     val locale = LocalConfiguration.current.locales[0] ?: Locale.getDefault()
     val photoPath = remember { Ws2Prefs.read(PreferenceManager.getDefaultSharedPreferences(ctx)).waitingPhoto }
@@ -89,6 +95,7 @@ fun WaitingScreen(nav: HubNavigator) {
             .clickable(remember { MutableInteractionSource() }, indication = null) { nav.go(HubScreen.HOME) },
     ) {
         photo?.let { Image(it, null, Modifier.fillMaxSize().testTag("waiting_photo"), contentScale = ContentScale.Crop) }
+            ?: HubBackground(Modifier.fillMaxSize())
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.15f), Color.Black.copy(alpha = 0.65f)))))
 
         Column(Modifier.align(Alignment.Center).padding(bottom = 150.dp), horizontalAlignment = Alignment.CenterHorizontally) {

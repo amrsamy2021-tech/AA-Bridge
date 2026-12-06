@@ -139,7 +139,7 @@ private fun Progress(np: NowPlaying, showTimes: Boolean) {
     if (pos == null || dur == null || dur <= 0) return
     val f = (pos.toFloat() / dur).coerceIn(0f, 1f)
     Column(Modifier.padding(top = 6.dp)) {
-        Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(Color.White.copy(alpha = 0.10f))) {
+        Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(c.ink.copy(alpha = 0.10f))) {
             Box(Modifier.fillMaxWidth(f).height(4.dp).clip(RoundedCornerShape(2.dp))
                 .background(Brush.horizontalGradient(listOf(c.accent1, c.accent2))))
         }
@@ -177,10 +177,11 @@ private fun AlbumArt(np: NowPlaying, size: Dp) {
 @Composable
 private fun MediaButton(icon: androidx.compose.ui.graphics.vector.ImageVector, label: Int, tag: String, mirrored: Boolean = false, onClick: () -> Unit) {
     val description = stringResource(label)
+    val ink = Hub.colors.ink
     Box(
         Modifier.size(HubDimens.MinTouch).clip(CircleShape)
-            .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.12f), Color.White.copy(alpha = 0.04f))))
-            .border(1.dp, Color.White.copy(alpha = 0.12f), CircleShape)
+            .background(Brush.verticalGradient(listOf(ink.copy(alpha = 0.12f), ink.copy(alpha = 0.04f))))
+            .border(1.dp, ink.copy(alpha = 0.12f), CircleShape)
             .hubClickable(onClick = onClick).testTag(tag).semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {

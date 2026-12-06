@@ -132,7 +132,7 @@ private fun PrayerCard(p: PrayerTime, isNext: Boolean, now: ZonedDateTime, modif
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Text(prayerLabel(p.name), style = Hub.type.heading.copy(fontWeight = if (isNext) FontWeight.ExtraBold else FontWeight.Normal),
-                color = if (isNext) Color.White else c.subtle)
+                color = if (isNext) c.textStrong else c.subtle)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(localDigits(p.at.format(DateTimeFormatter.ofPattern("h:mm", Locale.US))),
                     style = Hub.type.number.copy(fontSize = 52.sp).numerals(), modifier = Modifier.tightLine(58.dp))
@@ -186,13 +186,13 @@ private fun AdhanCard(modifier: Modifier) {
                     }
                     val playingThis = previewing != null && previewing == voice
                     Box(
-                        Modifier.size(38.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.08f))
+                        Modifier.size(38.dp).clip(CircleShape).background(c.ink.copy(alpha = 0.08f))
                             .testTag("adhan_preview_${p.name.lowercase()}")
                             .clickable(enabled = voice != AdhanPrefs.Voice.OFF) { AdhanPlayer.preview(ctx, voice) },
                         contentAlignment = Alignment.Center,
                     ) {
                         HubIcon(if (playingThis) HubIcons.Stop else HubIcons.Triangle,
-                            tint = if (voice == AdhanPrefs.Voice.OFF) c.label else Color.White, size = 18.dp)
+                            tint = if (voice == AdhanPrefs.Voice.OFF) c.label else c.textStrong, size = 18.dp)
                     }
                 }
             }
@@ -219,7 +219,7 @@ private fun VoicePicker(selected: AdhanPrefs.Voice, modifier: Modifier, onPick: 
         AdhanPrefs.Voice.BEEP to R.string.hub_adhan_beep,
         AdhanPrefs.Voice.OFF to R.string.hub_adhan_none,
     )
-    Row(modifier.height(40.dp).clip(RoundedCornerShape(20.dp)).background(Color.White.copy(alpha = 0.05f)).padding(3.dp)) {
+    Row(modifier.height(40.dp).clip(RoundedCornerShape(20.dp)).background(c.ink.copy(alpha = 0.05f)).padding(3.dp)) {
         AdhanPrefs.Voice.entries.forEach { v ->
             val sel = v == selected
             val label = stringResource(labels.getValue(v))
@@ -243,7 +243,7 @@ private fun Switch(on: Boolean, small: Boolean = false) {
     val h = if (small) 30.dp else 44.dp
     Box(
         Modifier.size(width = h * 1.9f, height = h)
-            .glass(hot = if (on) HubThemes.TilePrayer else null, radius = h / 2),
+            .glass(c.glass, hot = if (on) HubThemes.TilePrayer else null, radius = h / 2),
         contentAlignment = if (on) Alignment.CenterEnd else Alignment.CenterStart,
     ) { Box(Modifier.padding(4.dp).size(h - 8.dp).clip(CircleShape).background(if (on) Color.White else c.subtle)) }
 }

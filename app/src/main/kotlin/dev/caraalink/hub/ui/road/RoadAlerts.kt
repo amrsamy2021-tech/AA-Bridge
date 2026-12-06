@@ -241,7 +241,7 @@ fun FatigueCard(
                 alert.restStop?.let { stop ->
                     Row(
                         Modifier.padding(top = 6.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp))
-                            .background(Color.White.copy(alpha = 0.06f)).padding(horizontal = 22.dp, vertical = 14.dp)
+                            .background(c.ink.copy(alpha = 0.06f)).padding(horizontal = 22.dp, vertical = 14.dp)
                             .testTag("road_rest_stop"),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
@@ -295,7 +295,7 @@ fun RadarPinButton(modifier: Modifier = Modifier, height: Dp = 52.dp) {
     val scope = rememberCoroutineScope()
     val label = stringResource(R.string.hub_road_add_camera)
     Box(
-        modifier.size(height).clip(CircleShape).background(Color.White.copy(alpha = 0.07f))
+        modifier.size(height).clip(CircleShape).background(Hub.colors.ink.copy(alpha = 0.07f))
             .hubClickable { scope.launch { HubServices.road.addCameraHere() } }
             .testTag("road_pin")
             .semantics { contentDescription = label },
@@ -331,7 +331,7 @@ private fun DistanceTitle(prefix: String, distanceM: Int) {
 @Composable
 private fun ProgressToward(distanceM: Int, warnM: Int, brush: Brush) {
     val done = (1f - distanceM.toFloat() / warnM.coerceAtLeast(1)).coerceIn(0.04f, 1f)
-    Box(Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(5.dp)).background(Color.White.copy(alpha = 0.08f))) {
+    Box(Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(5.dp)).background(Hub.colors.ink.copy(alpha = 0.08f))) {
         Box(Modifier.fillMaxWidth(done).height(10.dp).clip(RoundedCornerShape(5.dp)).background(brush))
     }
 }
@@ -339,7 +339,7 @@ private fun ProgressToward(distanceM: Int, warnM: Int, brush: Brush) {
 @Composable
 private fun SmallGlassButton(text: String, tag: String, onClick: () -> Unit) {
     Box(
-        Modifier.widthIn(min = 120.dp).height(60.dp).clip(RoundedCornerShape(30.dp)).background(Color.White.copy(alpha = 0.10f))
+        Modifier.widthIn(min = 120.dp).height(60.dp).clip(RoundedCornerShape(30.dp)).background(Hub.colors.ink.copy(alpha = 0.10f))
             .hubClickable(onClick = onClick).padding(horizontal = 22.dp).testTag(tag),
         contentAlignment = Alignment.Center,
     ) { Text(text, style = Hub.type.body.copy(fontWeight = FontWeight.Bold), color = Hub.colors.textStrong) }
@@ -347,7 +347,7 @@ private fun SmallGlassButton(text: String, tag: String, onClick: () -> Unit) {
 
 /** A speed camera, drawn (no emoji on the car screen): body, lens and mount. */
 @Composable
-fun CameraGlyph(size: Dp, modifier: Modifier = Modifier, tint: Color = Color.White) {
+fun CameraGlyph(size: Dp, modifier: Modifier = Modifier, tint: Color = Hub.colors.textStrong) {
     Canvas(modifier.size(size).testTag("road_camera_glyph")) {
         val w = this.size.width
         val stroke = Stroke(w * 0.075f, cap = StrokeCap.Round)

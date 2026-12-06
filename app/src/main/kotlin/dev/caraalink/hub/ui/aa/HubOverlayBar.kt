@@ -45,6 +45,7 @@ import dev.caraalink.hub.ui.road.rememberSpeedLimitKmh
 import dev.caraalink.hub.ui.rememberHubNow
 import dev.caraalink.hub.ui.theme.Hub
 import dev.caraalink.hub.ui.theme.HubGlass
+import dev.caraalink.hub.ui.theme.HubGlassStyle
 import dev.caraalink.hub.ui.theme.HubGlyph
 import dev.caraalink.hub.ui.theme.HubGlyphIcon
 import dev.caraalink.hub.ui.theme.HubIcon
@@ -181,7 +182,7 @@ fun HubOverlayBarContent(
     val over = speedKmh > limitKmh
     Row(
         modifier.height(AaLayouts.BAR_HEIGHT_DP.dp)
-            .drawBehind { frostedPill(if (over) c.hot else null) }
+            .drawBehind { frostedPill(c.glass, if (over) c.hot else null) }
             .pointerInput(Unit) { detectTapGestures { } }
             .padding(start = if (grip != null) 4.dp else 26.dp, end = 8.dp)
             .testTag("aa_overlay_bar"),
@@ -229,25 +230,25 @@ fun HubOverlayBarContent(
     }
 }
 
-/** rgba(8,12,18,.62) pill, white 8% ring, 16% top highlight, deep shadow (red glow over the limit). */
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.frostedPill(glow: Color?) {
+/** The look's frosted bar: base, ring, a sheen at the top, deep shadow (red glow over the limit). */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.frostedPill(style: HubGlassStyle, glow: Color?) {
     val r = size.height / 2
-    softShadow(Color.Black.copy(alpha = 0.7f), r, blur = 24.dp.toPx(), offsetY = 12.dp.toPx(), spread = -8.dp.toPx())
+    softShadow(style.barShadow, r, blur = 24.dp.toPx(), offsetY = 12.dp.toPx(), spread = -8.dp.toPx())
     if (glow != null) softShadow(glow.copy(alpha = 0.5f), r, blur = 18.dp.toPx(), spread = 2.dp.toPx())
-    drawRoundRect(Color(0xFF080C12).copy(alpha = 0.78f), cornerRadius = CornerRadius(r))
-    drawRoundRect(Brush.verticalGradient(0f to Color.White.copy(alpha = 0.07f), 0.6f to Color.White.copy(alpha = 0.015f)),
+    drawRoundRect(style.bar, cornerRadius = CornerRadius(r))
+    drawRoundRect(Brush.verticalGradient(0f to style.sheen.copy(alpha = 0.07f), 0.6f to style.sheen.copy(alpha = 0.015f)),
         cornerRadius = CornerRadius(r))
     val sw = 1.dp.toPx()
-    drawRoundRect(Color.White.copy(alpha = 0.08f), Offset(sw / 2, sw / 2), Size(size.width - sw, size.height - sw),
+    drawRoundRect(style.barRing, Offset(sw / 2, sw / 2), Size(size.width - sw, size.height - sw),
         CornerRadius(r - sw / 2), style = Stroke(sw))
-    drawLine(Brush.horizontalGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.16f), Color.Transparent)),
+    drawLine(Brush.horizontalGradient(listOf(Color.Transparent, style.sheen.copy(alpha = 0.16f), Color.Transparent)),
         Offset(r, sw * 1.5f), Offset(size.width - r, sw * 1.5f), sw)
 }
 
 @Composable
 private fun Divider() {
     Box(Modifier.width(1.dp).height(30.dp).background(
-        Brush.verticalGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.16f), Color.Transparent)),
+        Brush.verticalGradient(listOf(Color.Transparent, Hub.colors.ink.copy(alpha = 0.16f), Color.Transparent)),
     ))
 }
 

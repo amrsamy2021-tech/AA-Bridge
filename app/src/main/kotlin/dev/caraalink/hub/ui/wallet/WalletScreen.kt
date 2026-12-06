@@ -178,9 +178,10 @@ private fun SpendCard(data: WalletMath.Month, modifier: Modifier) {
 /** A rounded bar that fills from the reading side, with a soft glow under the fill. */
 @Composable
 internal fun Bar(fraction: Float, color: Color, modifier: Modifier) {
+    val track = Hub.colors.ink.copy(alpha = 0.07f)
     Canvas(modifier) {
         val r = CornerRadius(size.height / 2)
-        drawRoundRect(Color.White.copy(alpha = 0.07f), cornerRadius = r)
+        drawRoundRect(track, cornerRadius = r)
         val w = (size.width * fraction.coerceIn(0f, 1f)).coerceAtLeast(size.height)
         val x = if (layoutDirection == LayoutDirection.Rtl) size.width - w else 0f
         drawRoundRect(color.copy(alpha = 0.22f), Offset(x - 3f, -3f), Size(w + 6f, size.height + 6f), CornerRadius(r.x + 3f))
@@ -274,7 +275,7 @@ private fun DueCard(item: DueItem, modifier: Modifier) {
                     is DueItem.Paper -> item.doc.kind.art()
                     is DueItem.Service -> maintArtName(item.item) to HubIcons.Wrench
                 }
-                ClayTile(art, line, Color.White.copy(alpha = 0.05f), size = 50.dp, radius = 15.dp)
+                ClayTile(art, line, c.ink.copy(alpha = 0.05f), size = 50.dp, radius = 15.dp)
                 Text(
                     when (item) {
                         is DueItem.Paper -> item.doc.title ?: item.doc.kind.label()

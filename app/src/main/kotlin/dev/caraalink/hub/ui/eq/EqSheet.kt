@@ -71,7 +71,7 @@ fun BoxScope.EqSheetHost() {
 fun EqButton(modifier: Modifier = Modifier, height: Dp = 32.dp, showLabel: Boolean = true) {
     val c = Hub.colors
     Row(
-        modifier.height(height).clip(RoundedCornerShape(height / 2)).background(Color.White.copy(alpha = 0.07f))
+        modifier.height(height).clip(RoundedCornerShape(height / 2)).background(c.ink.copy(alpha = 0.07f))
             .hubClickable { EqSheet.open() }.padding(horizontal = 12.dp).testTag("eq_open"),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {

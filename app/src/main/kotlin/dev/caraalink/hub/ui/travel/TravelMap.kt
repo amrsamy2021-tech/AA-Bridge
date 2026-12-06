@@ -46,11 +46,11 @@ import dev.caraalink.hub.ui.theme.HubIcons
 import dev.caraalink.hub.ui.theme.HubPrimaryButton
 import dev.caraalink.hub.ui.theme.HubThemes
 import dev.caraalink.hub.ui.theme.clayRes
-import dev.caraalink.hub.ui.trips.darkStreets
+import dev.caraalink.hub.ui.trips.streetMap
 import dev.caraalink.hub.ui.trips.glowRoute
 
 /**
- * The trip on a dark map (no tiles, phone-only): the route glowing from start to destination, the car on it,
+ * The trip on a drawn map (no tiles, phone-only): the route glowing from start to destination, the car on it,
  * cameras as red limit discs, and clay markers on the suggested fuel and rest stops.
  */
 @Composable
@@ -64,11 +64,11 @@ internal fun TravelMap(v: TravelView, onPick: () -> Unit, modifier: Modifier = M
     val fit = remember(route) { route?.let { RouteFit.of(RouteMath.sample(it, (it.geometryM / 240).coerceAtLeast(500.0))) } }
     Box(modifier) {
         Canvas(Modifier.fillMaxSize().testTag("travel_route")) {
-            darkStreets()
+            streetMap(c.map)
             if (route == null || fit == null) return@Canvas
             val pad = 56.dp.toPx()
             fun xy(p: GeoPoint) = fit.xy(p, size.width, size.height, pad)
-            glowRoute(fit.points.map { xy(it) }, c.accent2, c.accent1)
+            glowRoute(fit.points.map { xy(it) }, c.accent2, c.accent1, hole = c.map.base)
             val marker = 50.dp.toPx()
             flagArt?.let { clay(it, xy(route.end), marker) }
             // Cameras ahead: red disc with the limit when known.

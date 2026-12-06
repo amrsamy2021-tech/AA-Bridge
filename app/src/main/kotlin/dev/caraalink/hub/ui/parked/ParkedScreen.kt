@@ -37,7 +37,7 @@ import dev.caraalink.hub.ui.theme.HubIcons
 import dev.caraalink.hub.ui.theme.HubThemes
 import dev.caraalink.hub.ui.theme.localDigits
 import dev.caraalink.hub.ui.trips.ClayTile
-import dev.caraalink.hub.ui.trips.darkStreets
+import dev.caraalink.hub.ui.trips.streetMap
 
 /**
  * Shown when the car is unplugged: the whole screen is the dark map with the spot's pin, and a glass card
@@ -50,10 +50,10 @@ fun ParkedScreen(@Suppress("UNUSED_PARAMETER") nav: HubNavigator) {
     val red = HubThemes.TileVideo
     Box(Modifier.fillMaxSize().testTag("hub_parked")) {
         Canvas(Modifier.fillMaxSize().testTag("parked_map")) {
-            darkStreets(parks = true)
+            streetMap(c.map, parks = true)
             // Soft vignette toward the edges.
             drawRect(Brush.radialGradient(
-                listOf(androidx.compose.ui.graphics.Color.Transparent, androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.55f)),
+                listOf(androidx.compose.ui.graphics.Color.Transparent, c.map.vignette),
                 center = Offset(size.width / 2, size.height * 0.4f), radius = size.width * 0.75f,
             ))
             if (spot != null) {
@@ -89,7 +89,7 @@ fun ParkedScreen(@Suppress("UNUSED_PARAMETER") nav: HubNavigator) {
             val s = spot
             Row(Modifier.fillMaxSize().padding(horizontal = 28.dp), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(22.dp)) {
-                ClayTile("car", HubIcons.Car, androidx.compose.ui.graphics.Color.White.copy(alpha = 0.06f), size = 86.dp, radius = 22.dp)
+                ClayTile("car", HubIcons.Car, c.ink.copy(alpha = 0.06f), size = 86.dp, radius = 22.dp)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     if (s == null) {
                         Text(stringResource(R.string.hub_parked_none), style = Hub.type.title, color = c.textStrong)

@@ -47,6 +47,24 @@ data class HubColors(
     val poolTopLeft: Color = Color(0xFF0F1B27),
     /** Strength of the accent light pools, 1 = PLAN §9; lower at night so the screen glows less. */
     val poolStrength: Float = 1f,
+    /** True for the daylight look: dark ink on a light screen. */
+    val isLight: Boolean = false,
+    /**
+     * The ink of hairlines, tracks, grid dots and faint fills, always used with an alpha
+     * (`c.ink.copy(alpha = 0.07f)`): white on the dark looks, deep slate on the daylight look.
+     */
+    val ink: Color = Color.White,
+    /** Body of knobs and handles (equalizer); its pointer is [textStrong]. */
+    val control: Color = Color(0xFF121B24),
+    /** Glass panels, pills and the frosted bar over Android Auto. */
+    val glass: HubGlassStyle = HubGlassStyle.Dark,
+    /** Fill of every big number (PLAN §9), and the over-limit fill. */
+    val numeral: Brush = NumeralDark,
+    val numeralHot: Brush = NumeralHotDark,
+    /** The drawn maps (trip route, travel). */
+    val map: HubMapColors = HubMapColors.Dark,
+    /** This theme's dark look, for instrument dials and anything drawn over a photo or video; null = this. */
+    val darkTwin: HubColors? = null,
 ) {
     /** The prototype's radial wash: lighter top-right, near black bottom-left. */
     val backgroundBrush: Brush
@@ -54,6 +72,71 @@ data class HubColors(
             0f to backgroundTop, 0.55f to background, 1f to backgroundBottom,
             center = androidx.compose.ui.geometry.Offset(960f, -72f), radius = 1300f,
         )
+
+    /** The dark look of this theme (itself when it already is one). */
+    val dark: HubColors get() = darkTwin ?: this
+}
+
+/** White to #A9BCCB, top to bottom (PLAN §9). */
+private val NumeralDark: Brush = Brush.verticalGradient(listOf(Color.White, Color(0xFFA9BCCB)))
+
+/** Over the speed limit: #FFB3B5 to #FF5A5F. */
+private val NumeralHotDark: Brush = Brush.verticalGradient(listOf(Color(0xFFFFB3B5), Color(0xFFFF5A5F)))
+
+/**
+ * How glass is built (see [glass], [Pill] and the bar over Android Auto). The dark values are PLAN §9's
+ * night-cockpit glass; [Daylight] is frosted white with soft slate shadows, so panels lift off a light screen.
+ */
+@Immutable
+data class HubGlassStyle(
+    /** The deep drop shadow and the tight contact shadow under a panel. */
+    val shadowDeep: Color,
+    val shadowContact: Color,
+    /** The solid base under the fill; keeps panels readable over photos. */
+    val base: Color,
+    /** Fill gradient, top / 55 % / bottom. */
+    val fillTop: Color,
+    val fillMid: Color,
+    val fillBottom: Color,
+    /** The 1 px rim, a diagonal gradient from top start to bottom end (0, 35, 70, 100 %). */
+    val rim: List<Color>,
+    /** The inner highlight along the top edge. */
+    val highlight: Color,
+    /** Pill and capsule base, under the accent tint. */
+    val pill: Color,
+    /** The frosted bar over Android Auto: base, shadow, ring, and the sheen at its top. */
+    val bar: Color,
+    val barShadow: Color,
+    val barRing: Color,
+    val sheen: Color,
+) {
+    companion object {
+        val Dark = HubGlassStyle(
+            shadowDeep = Color.Black.copy(alpha = 0.85f),
+            shadowContact = Color.Black.copy(alpha = 0.40f),
+            base = Color(0xFF0A1016).copy(alpha = 0.55f),
+            fillTop = Color.White.copy(alpha = 0.07f),
+            fillMid = Color.White.copy(alpha = 0.018f),
+            fillBottom = Color.White.copy(alpha = 0.03f),
+            rim = listOf(Color.White.copy(alpha = 0.26f), Color.White.copy(alpha = 0.05f), Color.White.copy(alpha = 0.02f), Color.White.copy(alpha = 0.10f)),
+            highlight = Color.White.copy(alpha = 0.10f),
+            pill = Color(0xFF071017).copy(alpha = 0.8f),
+            bar = Color(0xFF080C12).copy(alpha = 0.78f),
+            barShadow = Color.Black.copy(alpha = 0.7f),
+            barRing = Color.White.copy(alpha = 0.08f),
+            sheen = Color.White,
+        )
+    }
+}
+
+/** Colours of the maps the Hub draws itself (trip route, travel); Android Auto's map is its own. */
+@Immutable
+data class HubMapColors(val base: Color, val road: Color, val park: Color, /** Edge vignette over the map. */ val vignette: Color) {
+    companion object {
+        val Dark = HubMapColors(
+            base = Color(0xFF0C131B), road = Color(0xFF18232E), park = Color(0xFF0F1F17), vignette = Color.Black.copy(alpha = 0.55f),
+        )
+    }
 }
 
 object HubThemes {
@@ -123,6 +206,15 @@ fun HubTheme(themeIndex: Int = 0, colors: HubColors? = null, content: @Composabl
         LocalHubType provides HubTypography(),
         content = content,
     )
+}
+
+/**
+ * Draws [content] in the theme's dark look whatever the time of day: instrument dials (they are dark wells
+ * on the light screen too, like the styled gauge faces) and text over photos or video.
+ */
+@Composable
+fun OnDarkSurface(content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalHubColors provides LocalHubColors.current.dark, content = content)
 }
 
 object Hub {

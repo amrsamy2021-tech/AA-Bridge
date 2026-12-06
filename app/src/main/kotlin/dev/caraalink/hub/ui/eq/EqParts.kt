@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -50,6 +51,7 @@ import androidx.compose.ui.unit.sp
 import dev.caraalink.hub.audio.eq.EqBands
 import dev.caraalink.hub.audio.eq.EqMath
 import dev.caraalink.hub.ui.theme.Hub
+import dev.caraalink.hub.ui.theme.HubColors
 import dev.caraalink.hub.ui.theme.hubClickable
 import dev.caraalink.hub.ui.theme.localDigits
 import kotlin.math.abs
@@ -83,8 +85,8 @@ fun EqCurve(bands: List<Int>, enabled: Boolean, onBand: (index: Int, db: Int) ->
     val c = Hub.colors
     val measurer = rememberTextMeasurer()
     val onBandNow by rememberUpdatedState(onBand)
-    val labelStyle = TextStyle(color = Color(0xFF7D93A6), fontSize = 13.sp)
-    val hzStyle = TextStyle(color = Color(0xFFA9BCCB), fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+    val labelStyle = TextStyle(color = c.label, fontSize = 13.sp)
+    val hzStyle = TextStyle(color = c.subtle, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Canvas(
             modifier.testTag("eq_curve").pointerInput(Unit) {
@@ -113,7 +115,7 @@ fun EqCurve(bands: List<Int>, enabled: Boolean, onBand: (index: Int, db: Int) ->
             listOf(12, 6, 0, -6, -12).forEach { v ->
                 val yy = y(v.toFloat())
                 drawLine(
-                    Color.White.copy(alpha = if (v == 0) 0.18f else 0.06f), Offset(l, yy), Offset(r, yy), 1.dp.toPx(),
+                    c.ink.copy(alpha = if (v == 0) 0.18f else 0.06f), Offset(l, yy), Offset(r, yy), 1.dp.toPx(),
                     pathEffect = if (v == 0) null else PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 6.dp.toPx())),
                 )
                 val text = measurer.measure(if (v > 0) "+$v" else "$v", labelStyle)
@@ -136,11 +138,11 @@ fun EqCurve(bands: List<Int>, enabled: Boolean, onBand: (index: Int, db: Int) ->
             drawPath(line, lineBrush, alpha = dim, style = Stroke(3.5.dp.toPx(), cap = StrokeCap.Round))
 
             pts.forEachIndexed { i, p ->
-                drawLine(Color.White.copy(alpha = 0.07f), Offset(p.x, top), Offset(p.x, bottom), 6.dp.toPx(), cap = StrokeCap.Round)
+                drawLine(c.ink.copy(alpha = 0.07f), Offset(p.x, top), Offset(p.x, bottom), 6.dp.toPx(), cap = StrokeCap.Round)
                 drawCircle(c.accent2.copy(alpha = 0.25f * dim), 22.dp.toPx(), p)
-                drawCircle(Color(0xFF0D151D), 15.dp.toPx(), p)
+                drawCircle(c.control, 15.dp.toPx(), p)
                 drawCircle(c.accent2.copy(alpha = dim), 15.dp.toPx(), p, style = Stroke(3.dp.toPx()))
-                drawCircle(Color.White, 5.dp.toPx(), p)
+                drawCircle(c.textStrong, 5.dp.toPx(), p)
                 val hz = measurer.measure(EqBands.label(i), hzStyle)
                 drawText(hz, topLeft = Offset(p.x - hz.size.width / 2f, size.height - hz.size.height - 4.dp.toPx()))
             }
@@ -153,6 +155,7 @@ fun EqCurve(bands: List<Int>, enabled: Boolean, onBand: (index: Int, db: Int) ->
  */
 @Composable
 fun EqKnob(label: String, value: Int, color: Color, tag: String, onChange: (Int) -> Unit, size: Dp = 118.dp) {
+    val c = Hub.colors
     val valueNow by rememberUpdatedState(value)
     val onChangeNow by rememberUpdatedState(onChange)
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -170,31 +173,31 @@ fun EqKnob(label: String, value: Int, color: Color, tag: String, onChange: (Int)
                 },
             contentAlignment = Alignment.Center,
         ) {
-            Canvas(Modifier.matchParentSize()) { drawKnob(value, color) }
+            Canvas(Modifier.matchParentSize()) { drawKnob(value, color, c) }
             Text(
-                localDigits(value.toString()), color = Color.White,
+                localDigits(value.toString()), color = c.textStrong,
                 style = Hub.type.heading.copy(fontWeight = FontWeight.Light, fontSize = (size.value * 0.2f).sp),
             )
         }
-        Text(label, style = Hub.type.label.copy(fontWeight = FontWeight.Bold), color = Hub.colors.textStrong)
+        Text(label, style = Hub.type.label.copy(fontWeight = FontWeight.Bold), color = c.textStrong)
     }
 }
 
-private fun DrawScope.drawKnob(value: Int, color: Color) {
+private fun DrawScope.drawKnob(value: Int, color: Color, c: HubColors) {
     val stroke = size.minDimension * 0.09f
     val radius = size.minDimension * 0.4f
     val topLeft = Offset(center.x - radius, center.y - radius)
     val arc = Size(radius * 2, radius * 2)
-    drawArc(Color.White.copy(alpha = 0.08f), 135f, 270f, false, topLeft, arc, style = Stroke(stroke, cap = StrokeCap.Round))
+    drawArc(c.ink.copy(alpha = 0.08f), 135f, 270f, false, topLeft, arc, style = Stroke(stroke, cap = StrokeCap.Round))
     val sweep = 270f * value / 100f
     if (value > 0) {
         drawArc(color.copy(alpha = 0.3f), 135f, sweep, false, topLeft, arc, style = Stroke(stroke * 2f, cap = StrokeCap.Round))
         drawArc(color, 135f, sweep, false, topLeft, arc, style = Stroke(stroke, cap = StrokeCap.Round))
     }
-    drawCircle(Color(0xFF121B24), size.minDimension * 0.27f, center)
-    drawCircle(Color.White.copy(alpha = 0.1f), size.minDimension * 0.27f, center, style = Stroke(1.dp.toPx()))
+    drawCircle(c.control, size.minDimension * 0.27f, center)
+    drawCircle(c.ink.copy(alpha = 0.1f), size.minDimension * 0.27f, center, style = Stroke(1.dp.toPx()))
     val a = Math.toRadians((135f + sweep).toDouble())
-    drawCircle(Color.White, size.minDimension * 0.06f, Offset(center.x + radius * cos(a).toFloat(), center.y + radius * sin(a).toFloat()))
+    drawCircle(c.textStrong, size.minDimension * 0.06f, Offset(center.x + radius * cos(a).toFloat(), center.y + radius * sin(a).toFloat()))
 }
 
 /** The prototype's on/off pill. */
@@ -204,12 +207,12 @@ fun EqSwitch(on: Boolean, tag: String, onChange: (Boolean) -> Unit) {
     Box(
         Modifier.size(64.dp, 36.dp).shadow(if (on) 10.dp else 0.dp, RoundedCornerShape(20.dp), spotColor = c.accent2)
             .clip(RoundedCornerShape(20.dp))
-            .background(if (on) Brush.horizontalGradient(listOf(c.accent1, c.accent2)) else Brush.linearGradient(listOf(Color.White.copy(0.1f), Color.White.copy(0.1f))))
+            .background(if (on) Brush.horizontalGradient(listOf(c.accent1, c.accent2)) else SolidColor(c.ink.copy(alpha = 0.1f)))
             .hubClickable(Role.Switch) { onChange(!on) }.testTag(tag),
         contentAlignment = if (on) Alignment.CenterStart else Alignment.CenterEnd,
     ) {
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-            Box(Modifier.padding(4.dp).size(28.dp).clip(CircleShape).background(Color.White))
+            Box(Modifier.padding(4.dp).size(28.dp).clip(CircleShape).background(if (on) Color.White else c.textStrong))
         }
     }
 }
@@ -218,6 +221,7 @@ fun EqSwitch(on: Boolean, tag: String, onChange: (Boolean) -> Unit) {
 @Composable
 fun SpeedVolumeBars(enabled: Boolean, speedKmh: Float?, modifier: Modifier = Modifier, barUnit: Dp = 13.dp) {
     val green = Hub.colors.go
+    val label = Hub.colors.label
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Row(
             modifier.alpha(if (enabled) 1f else 0.35f).testTag("eq_speed_bars"),
@@ -227,14 +231,14 @@ fun SpeedVolumeBars(enabled: Boolean, speedKmh: Float?, modifier: Modifier = Mod
                 val boost = EqMath.speedBoostDb(kmh.toFloat()).toInt()
                 val current = speedKmh != null && speedKmh >= kmh && (speedKmh < kmh + 20 || kmh == 140)
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Text("+$boost", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = if (current) green else Color(0xFF7D93A6))
+                    Text("+$boost", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = if (current) green else label)
                     Box(
                         Modifier.fillMaxWidth().height(12.dp + barUnit * boost)
                             .then(if (current) Modifier.shadow(12.dp, RoundedCornerShape(8.dp), spotColor = green, ambientColor = green) else Modifier.alpha(0.55f))
                             .clip(RoundedCornerShape(8.dp))
                             .background(Brush.verticalGradient(listOf(green, green.copy(alpha = 0.2f)))),
                     )
-                    Text("$kmh", fontSize = 13.sp, color = Color(0xFF7D93A6))
+                    Text("$kmh", fontSize = 13.sp, color = label)
                 }
             }
         }
@@ -267,12 +271,12 @@ fun BalanceSlider(balance: Int, leftLabel: String, rightLabel: String, onChange:
                 },
                 contentAlignment = Alignment.CenterStart,
             ) {
-                Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(6.dp)).background(Color.White.copy(alpha = 0.1f)))
+                Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(6.dp)).background(c.ink.copy(alpha = 0.1f)))
                 Canvas(Modifier.fillMaxWidth().height(36.dp)) {
-                    drawLine(Color.White.copy(alpha = 0.25f), Offset(size.width / 2, 8.dp.toPx()), Offset(size.width / 2, size.height - 8.dp.toPx()), 2.dp.toPx())
+                    drawLine(c.ink.copy(alpha = 0.25f), Offset(size.width / 2, 8.dp.toPx()), Offset(size.width / 2, size.height - 8.dp.toPx()), 2.dp.toPx())
                     val kx = size.width * (balance + 100) / 200f
                     drawCircle(c.accent2.copy(alpha = 0.35f), 19.dp.toPx(), Offset(kx, size.height / 2))
-                    drawCircle(Color.White, 14.dp.toPx(), Offset(kx, size.height / 2))
+                    drawCircle(c.textStrong, 14.dp.toPx(), Offset(kx, size.height / 2))
                 }
             }
             Text(rightLabel, style = Hub.type.label.copy(fontWeight = FontWeight.Bold), color = c.textStrong)
@@ -287,10 +291,10 @@ fun PresetChip(text: String, selected: Boolean, tag: String, onClick: () -> Unit
     val shape = RoundedCornerShape(16.dp)
     Box(
         Modifier.clip(shape)
-            .background(if (selected) Brush.horizontalGradient(listOf(c.accent1, c.accent2)) else Brush.linearGradient(listOf(Color.White.copy(0.05f), Color.White.copy(0.05f))))
+            .background(if (selected) Brush.horizontalGradient(listOf(c.accent1, c.accent2)) else SolidColor(c.ink.copy(alpha = 0.05f)))
             .hubClickable(onClick = onClick).padding(horizontal = 18.dp, vertical = 9.dp).testTag(tag),
     ) {
-        Text(text, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = if (selected) Color.White else Color(0xFFC7D6E2))
+        Text(text, fontSize = 17.sp, fontWeight = FontWeight.Bold, color = if (selected) Color.White else c.subtle)
     }
 }
 

@@ -4,10 +4,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.Modifier
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.text.ExperimentalTextApi
@@ -45,16 +45,13 @@ private fun style(size: Int, weight: FontWeight, lineHeight: Float = 1.35f) = Te
     lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.Both),
 )
 
-/** White to #A9BCCB, top to bottom: the fill of every big number (PLAN §9). */
-val NumeralBrush: Brush = Brush.verticalGradient(listOf(Color.White, Color(0xFFA9BCCB)))
-
-/** Over the speed limit: #FFB3B5 to #FF5A5F. */
-val NumeralHotBrush: Brush = Brush.verticalGradient(listOf(Color(0xFFFFB3B5), Color(0xFFFF5A5F)))
-
-/** Gradient-filled, tabular numerals. [hot] = the red over-limit fill. */
+/** Gradient-filled, tabular numerals in the look's [HubColors.numeral] fill. [hot] = the red over-limit fill. */
 @OptIn(ExperimentalTextApi::class)
-fun TextStyle.numerals(hot: Boolean = false): TextStyle =
-    copy(brush = if (hot) NumeralHotBrush else NumeralBrush, fontFeatureSettings = "tnum")
+@Composable
+fun TextStyle.numerals(hot: Boolean = false): TextStyle {
+    val c = Hub.colors
+    return copy(brush = if (hot) c.numeralHot else c.numeral, fontFeatureSettings = "tnum")
+}
 
 /** A soft coloured glow behind text (the clock uses accent two at 30%, blur 24). */
 fun TextStyle.glow(color: Color, blur: Float = 24f): TextStyle = copy(shadow = Shadow(color, Offset.Zero, blur))

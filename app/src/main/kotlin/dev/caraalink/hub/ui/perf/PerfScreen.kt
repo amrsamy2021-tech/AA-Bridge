@@ -160,7 +160,8 @@ private fun ChartCard(kind: PerfKind, latest: PerfRun?, best: PerfRun?, modifier
 @Composable
 private fun SpeedChart(kind: PerfKind, latest: List<SpeedSample>, best: List<SpeedSample>, modifier: Modifier) {
     val measurer = rememberTextMeasurer()
-    val labelStyle = TextStyle(color = Hub.colors.label, fontSize = 15.sp, fontFamily = Hub.type.caption.fontFamily, textAlign = TextAlign.Center)
+    val c = Hub.colors
+    val labelStyle = TextStyle(color = c.label, fontSize = 15.sp, fontFamily = Hub.type.caption.fontFamily, textAlign = TextAlign.Center)
     val all = latest + best
     val maxT = ((all.maxOfOrNull { it.tMs } ?: 12_000L) / 1000.0).let { ceil(it / 2) * 2 }.coerceAtLeast(2.0).toFloat()
     val maxV = ((all.maxOfOrNull { it.kmh } ?: 100f) / 20f).let { ceil(it) * 20f }.coerceAtLeast(20f)
@@ -174,7 +175,7 @@ private fun SpeedChart(kind: PerfKind, latest: List<SpeedSample>, best: List<Spe
         // Grid and axis labels.
         var v = 20f
         while (v <= maxV) {
-            drawLine(Color.White.copy(alpha = 0.06f), Offset(left, y(v)), Offset(right, y(v)), 1.dp.toPx())
+            drawLine(c.ink.copy(alpha = 0.06f), Offset(left, y(v)), Offset(right, y(v)), 1.dp.toPx())
             label(measurer, labelStyle, v.toInt().toString(), Offset(left - 28.dp.toPx(), y(v)))
             v += 20f
         }
@@ -199,7 +200,7 @@ private fun SpeedChart(kind: PerfKind, latest: List<SpeedSample>, best: List<Spe
             }
             drawPath(p, PerfAmber, style = Stroke(4.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
             val end = latest.last()
-            drawCircle(Color.White, 9.dp.toPx(), Offset(x(end.tMs), y(end.kmh)))
+            drawCircle(c.textStrong, 9.dp.toPx(), Offset(x(end.tMs), y(end.kmh)))
             drawCircle(PerfAmber, 9.dp.toPx(), Offset(x(end.tMs), y(end.kmh)), style = Stroke(3.dp.toPx()))
         }
     }
