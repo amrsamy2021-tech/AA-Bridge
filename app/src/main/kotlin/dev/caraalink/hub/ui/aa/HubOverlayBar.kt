@@ -35,6 +35,8 @@ import dev.caraalink.hub.ui.LocalHubSettings
 import dev.caraalink.hub.ui.rememberHubNow
 import dev.caraalink.hub.ui.theme.Hub
 import dev.caraalink.hub.ui.theme.HubGlass
+import dev.caraalink.hub.ui.theme.HubGlyph
+import dev.caraalink.hub.ui.theme.HubGlyphIcon
 import dev.caraalink.hub.ui.theme.HubIcon
 import dev.caraalink.hub.ui.theme.HubIcons
 import dev.caraalink.hub.ui.theme.HubPrimaryButton
@@ -104,7 +106,7 @@ fun HubOverlayBarContent(
             // Prayer chip: name + time in one run, e.g. "المغرب ٤:٥٧".
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.testTag("aa_bar_prayer")) {
-                HubIcon(HubIcons.Mosque, tint = c.accent2, size = 22.dp)
+                HubGlyphIcon(HubGlyph.PRAYER, size = 28.dp, tint = c.accent2) // clay icon (PLAN §8 rows 15-16)
                 Text(prayerLabel(next.name) + " " + localDigits(next.at.format(DateTimeFormatter.ofPattern("h:mm", Locale.US))),
                     style = Hub.type.label.copy(fontSize = 17.sp, fontWeight = FontWeight.SemiBold), color = c.text, maxLines = 1)
             }
