@@ -40,6 +40,7 @@ import dev.caraalink.hub.core.HubSettings
 import dev.caraalink.hub.core.HubSettings.AaLayout
 import dev.caraalink.hub.ui.LocalHubClock
 import dev.caraalink.hub.ui.LocalHubSettings
+import dev.caraalink.hub.ui.speedo.OverSpeedWarning
 import dev.caraalink.hub.ui.LocalHubTicks
 import dev.caraalink.hub.ui.theme.HubTheme
 import dev.caraalink.hub.ui.theme.hubCanvasScale
@@ -230,5 +231,5 @@ fun AaChromePreview(
 private fun androidx.compose.foundation.layout.BoxScope.OverSpeedHost() {
     val drive by HubServices.drive.state.collectAsState()
     val s = LocalHubSettings.current
-    dev.caraalink.hub.ui.speedo.OverSpeedWarning(drive.speedKmh, s.speedLimitKmh, drive.hasFix, s.speedAlertSound)
+    OverSpeedWarning(drive.speedKmh, s.speedLimitKmh, drive.hasFix, s.speedAlertSound)
 }
