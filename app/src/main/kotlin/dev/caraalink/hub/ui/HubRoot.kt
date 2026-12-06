@@ -33,7 +33,10 @@ import dev.caraalink.hub.ui.prayer.PrayerScreen
 import dev.caraalink.hub.ui.speedo.SpeedoScreen
 import dev.caraalink.hub.ui.theme.HubBackground
 import dev.caraalink.hub.ui.theme.HubTheme
-import dev.caraalink.hub.ui.theme.OverLimitEdge
+import dev.caraalink.hub.ui.speedo.OverSpeedWarning
+import dev.caraalink.hub.ui.speedo.warmGaugeFaces
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.LaunchedEffect
 import dev.caraalink.hub.ui.theme.hubCanvasScale
 import dev.caraalink.hub.ui.trips.TripsScreen
 import dev.caraalink.hub.ui.video.VideoScreen
@@ -93,11 +96,14 @@ fun HubRoot(
                     HubBackground(Modifier.fillMaxSize())
                     AnimatedContent(
                         targetState = screen,
-                        transitionSpec = { fadeIn() togetherWith fadeOut() },
+                        // Quick swap (PLAN §8 row 23): Amr taps the Home gauge a lot; the default fade felt slow.
+                        transitionSpec = { fadeIn(tween(90)) togetherWith fadeOut(tween(60)) },
                         label = "hub-screen",
                     ) { s -> HubScreenContent(s, nav) }
-                    val showEdge = screen != HubScreen.WELCOME && screen != HubScreen.PARKED
-                    OverLimitEdge(showEdge && drive.speedKmh > settings.speedLimitKmh, settings.speedLimitKmh)
+                    // Over-speed warning over every screen (PLAN §8 row 22): glow + banner + tone until "تمام".
+                    val ctx = androidx.compose.ui.platform.LocalContext.current
+                    LaunchedEffect(Unit) { warmGaugeFaces(ctx) }
+                    OverSpeedWarning(drive.speedKmh, settings.speedLimitKmh, drive.hasFix, settings.speedAlertSound)
                 }
             }
         }

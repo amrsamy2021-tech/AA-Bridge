@@ -53,9 +53,11 @@ object DuaPlayer {
     fun playOncePerDrive(
         context: Context, file: String?, trimStartMs: Long = 0, trimEndMs: Long = 0, bundled: Boolean = false,
         lineStartsMs: List<Long>? = null,
+        /** The user pressed the dua button (PLAN §8 row 21): play even if it was said this drive. */
+        force: Boolean = false,
     ): Boolean {
         val now = SystemClock.elapsedRealtime()
-        if (_playing.value || (lastStartMs != 0L && now - lastStartMs < SAME_DRIVE_MS)) return false
+        if (_playing.value || (!force && lastStartMs != 0L && now - lastStartMs < SAME_DRIVE_MS)) return false
         lastStartMs = now
         val ctx = context.applicationContext
         audio = ctx.getSystemService(AudioManager::class.java)
@@ -132,6 +134,10 @@ object DuaPlayer {
         }.apply { isDaemon = true }.start()
         true
     }.getOrElse { Log.w(TAG, "Dua file failed", it); finish(); false }
+
+    /** Stops the dua now (button tapped again, or Welcome left). */
+    @Synchronized
+    fun stop() { if (_playing.value) finish() }
 
     @Synchronized
     private fun finish() {
