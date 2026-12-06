@@ -21,7 +21,11 @@ data class NowPlaying(val title: String, val artist: String?, val art: Bitmap?, 
 enum class MediaCmd { PLAY_PAUSE, NEXT, PREVIOUS }
 interface MediaSource { val nowPlaying: StateFlow<NowPlaying?>; fun send(cmd: MediaCmd) }
 
-data class NavStep(val instruction: String, val distance: String?, val street: String?, val eta: String?, val icon: Bitmap?)
+/** [remainingKm] = distance left to the destination when Maps shows it (travel auto-start), else null. */
+data class NavStep(
+    val instruction: String, val distance: String?, val street: String?, val eta: String?, val icon: Bitmap?,
+    val remainingKm: Float? = null,
+)
 interface NavSource { val step: StateFlow<NavStep?> }
 
 data class PrayerTime(val name: PrayerName, val at: ZonedDateTime)
@@ -42,5 +46,9 @@ interface FuelRepo { val fills: Flow<List<FuelFill>>; suspend fun add(f: FuelFil
 interface MaintRepo { val items: Flow<List<MaintItem>>; suspend fun upsert(i: MaintItem); suspend fun markDone(id: Long, km: Float?) }
 interface ParkingRepo { val last: Flow<ParkingSpot?>; suspend fun save(p: ParkingSpot) }
 
-enum class HubScreen { WELCOME, HOME, SPEEDO, PRAYER, TRIPS, FUEL, MAINT, VIDEO, PARKED, WAITING, ADHKAR }
+enum class HubScreen {
+    WELCOME, HOME, SPEEDO, PRAYER, TRIPS, FUEL, MAINT, VIDEO, PARKED, WAITING,
+    // FEATURES-v3 (WS0b): WS5 adhkar, WS6 wallet/report/perf, WS7 road, WS8 voice/messages, WS9 travel, WS10 dashcam.
+    ADHKAR, WALLET, REPORT, PERF, ROAD, VOICE, MESSAGES, TRAVEL, DASHCAM,
+}
 interface HubNavigator { fun go(s: HubScreen); fun back(): Boolean; fun openAndroidAuto() }

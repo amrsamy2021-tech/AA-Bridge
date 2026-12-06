@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- FEATURES-v3 screen titles (WS0b). Each workstream adds its other strings in its own file. -->
+<resources>
+    <string name="hub_v3_soon">Coming soon</string>
+    <string name="hub_title_adhkar">Adhkar</string>
+    <string name="hub_title_wallet">Car wallet</string>
+    <string name="hub_title_report">Monthly report</string>
+    <string name="hub_title_perf">Performance</string>
+    <string name="hub_title_road">Cameras and road</string>
+    <string name="hub_title_voice">Voice assistant</string>
+    <string name="hub_title_messages">Driving mode</string>
+    <string name="hub_title_travel">Road trip</string>
+    <string name="hub_title_dashcam">Dashcam</string>
+</resources>

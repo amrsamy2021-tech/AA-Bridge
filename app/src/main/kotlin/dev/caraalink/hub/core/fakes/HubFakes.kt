@@ -18,6 +18,16 @@ class HubFakes(val clock: Clock = Clock.system(CAIRO)) {
     val fuel = FakeFuelRepo(clock)
     val maint = FakeMaintRepo(clock)
     val parking = FakeParkingRepo(clock)
+    // FEATURES-v3 (WS0b)
+    val road = FakeRoadSource()
+    val motion = FakeMotionEvents()
+    val hazards = FakeHazardRepo()
+    val expenses = FakeExpenseRepo()
+    val documents = FakeDocumentRepo()
+    val driveEvents = FakeDriveEventRepo()
+    val perfRuns = FakePerfRepo()
+    val voice = FakeVoiceSource()
+    val messages = FakeMessageSource()
 
     companion object {
         val CAIRO: ZoneId = ZoneId.of("Africa/Cairo")
