@@ -2,6 +2,8 @@ package dev.caraalink.hub.ui.welcome
 
 import android.graphics.Bitmap
 import android.media.MediaMetadataRetriever
+import dev.caraalink.R
+import android.content.Context
 import android.os.Build
 import android.util.Log
 import androidx.compose.foundation.Image
@@ -33,6 +35,7 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 
@@ -46,24 +49,34 @@ private const val SPIN_FPS = 8
 private const val DRAG_PX_PER_FRAME = 18f
 
 /**
- * Frames of the user's car clip ([path], an MP4 picked on the phone), sent as they decode so the car can
- * appear before all of them are ready. Each emission is the list so far. Nothing is emitted for a missing
- * or unreadable file. Muted by nature: only pictures are read.
+ * Frames of a car clip, sent as they decode so the car can appear before all of them are ready. Each emission
+ * is the list so far. Nothing is emitted for a missing or unreadable clip. Muted by nature: only pictures
+ * are read. [path] is the MP4 the user picked on the phone; blank = the brown X35 turntable shipped in the
+ * app (res/raw/hub_welcome_car, PLAN §8 row 20).
  */
-fun carFrames(path: String): Flow<List<ImageBitmap>> = flow {
-    val f = File(path).takeIf { path.isNotBlank() && it.canRead() } ?: return@flow
+fun carFrames(context: Context, path: String): Flow<List<ImageBitmap>> {
+    val f = path.takeIf { it.isNotBlank() }?.let(::File)
+    if (f != null) return if (f.canRead()) carFrames { it.setDataSource(f.absolutePath) } else emptyFlow()
+    val res = context.applicationContext.resources
+    return carFrames { mmr -> res.openRawResourceFd(R.raw.hub_welcome_car).use { mmr.setDataSource(it.fileDescriptor, it.startOffset, it.length) } }
+}
+
+private fun carFrames(open: (MediaMetadataRetriever) -> Unit): Flow<List<ImageBitmap>> = flow {
     val mmr = MediaMetadataRetriever()
     try {
-        mmr.setDataSource(f.absolutePath)
+        open(mmr)
         val durMs = mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: return@flow
         val w = mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull() ?: CAR_FRAME_PX
         val h = mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull() ?: (CAR_FRAME_PX * 9 / 16)
         val outW = minOf(w, CAR_FRAME_PX)
         val outH = (h.toLong() * outW / w.coerceAtLeast(1)).toInt().coerceAtLeast(1)
-        // The whole clip: Amr's turntable loops seamlessly (PLAN §8 row 5), so frame 0 follows the last one.
-        val got = ArrayList<ImageBitmap>(CAR_FRAMES)
-        for (i in 0 until CAR_FRAMES) {
-            val us = durMs * 1000L * i / CAR_FRAMES
+        // Each real frame once when the clip says how many it has (the shipped one: 32), else CAR_FRAMES samples.
+        val n = mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_FRAME_COUNT)?.toIntOrNull()
+            ?.takeIf { it in 2..CAR_FRAMES } ?: CAR_FRAMES
+        // The whole clip: the turntable loops seamlessly (PLAN §8 row 5), so frame 0 follows the last one.
+        val got = ArrayList<ImageBitmap>(n)
+        for (i in 0 until n) {
+            val us = durMs * 1000L * i / n
             val bmp = runCatching { frameAt(mmr, us, outW, outH) }.getOrNull() ?: continue
             got += bmp.asImageBitmap()
             // First frame alone so the car shows at once; then in small batches.
