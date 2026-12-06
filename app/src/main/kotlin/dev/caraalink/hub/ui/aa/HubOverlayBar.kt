@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,6 +26,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -51,13 +54,49 @@ import kotlin.math.roundToInt
 
 /** The floating bar over Android Auto (full_bar layout), fed from [HubServices]. */
 @Composable
-fun HubOverlayBar(onHome: () -> Unit, modifier: Modifier = Modifier, onSwitchLayout: (() -> Unit)? = null) {
+fun HubOverlayBar(
+    onHome: () -> Unit,
+    modifier: Modifier = Modifier,
+    onSwitchLayout: (() -> Unit)? = null,
+    onFlip: (() -> Unit)? = null,
+    onCollapse: (() -> Unit)? = null,
+    side: AaBarSide = AaBarSide.LEFT,
+) {
     val drive by HubServices.drive.state.collectAsState()
     val next by HubServices.prayer.next.collectAsState()
     HubOverlayBarContent(
         speedKmh = drive.speedKmh, limitKmh = LocalHubSettings.current.speedLimitKmh, now = rememberHubNow(),
         next = next, onHome = onHome, modifier = modifier, onSwitchLayout = onSwitchLayout,
+        onFlip = onFlip, onCollapse = onCollapse, side = side,
     )
+}
+
+/**
+ * The bar as the car shows it: the full bar, or (collapsed) one round clay Hub chip in the same corner.
+ * The chip expands the bar again. Both sit inside the corner inset with room for their shadow.
+ */
+@Composable
+fun HubBarChrome(
+    onHome: () -> Unit,
+    side: AaBarSide,
+    collapsed: Boolean,
+    onSwitchLayout: (() -> Unit)? = null,
+    onFlip: (() -> Unit)? = null,
+    onCollapse: ((Boolean) -> Unit)? = null,
+) {
+    val pad = AaChrome.barPadding(side)
+    if (collapsed && onCollapse != null) {
+        HubGlass(
+            pad.size(72.dp).testTag("aa_bar_chip")
+                .pointerInput(Unit) { detectTapGestures { onCollapse(false) } },
+            radius = 36.dp, contentAlignment = Alignment.Center,
+        ) { HubIcon(HubIcons.Home, tint = Hub.colors.textStrong, size = 44.dp) }
+    } else {
+        HubOverlayBar(
+            onHome, pad, onSwitchLayout = onSwitchLayout, onFlip = onFlip,
+            onCollapse = onCollapse?.let { c -> { c(true) } }, side = side,
+        )
+    }
 }
 
 /**
@@ -74,6 +113,9 @@ fun HubOverlayBarContent(
     onHome: () -> Unit,
     modifier: Modifier = Modifier,
     onSwitchLayout: (() -> Unit)? = null,
+    onFlip: (() -> Unit)? = null,
+    onCollapse: (() -> Unit)? = null,
+    side: AaBarSide = AaBarSide.LEFT,
 ) {
     val c = Hub.colors
     val over = speedKmh > limitKmh
@@ -115,6 +157,9 @@ fun HubOverlayBarContent(
         // Neutral glass, no accent glow: speed stays the loudest thing on the bar.
         HomeButton(onHome, Modifier.heightIn(min = 58.dp).height(60.dp), radius = 30.dp, neutral = true)
         onSwitchLayout?.let { LayoutSwitchButton(toSplit = true, onClick = it, size = 60.dp) }
+        onFlip?.let { BarIconButton("⇄", R.string.hub_aa_bar_flip, "aa_bar_flip", it) }
+        // The fold handle points to the corner the chip will sit in.
+        onCollapse?.let { BarIconButton(if (side == AaBarSide.RIGHT) "›" else "‹", R.string.hub_aa_bar_collapse, "aa_bar_collapse", it) }
     }
 }
 
@@ -165,3 +210,16 @@ fun HomeButton(
             color = Color.White)
     }
 }
+
+/** A small round glass button on the bar with a text glyph (flip ⇄, fold ‹ ›); 52 dp, inside the 60 dp bar row. */
+@Composable
+private fun BarIconButton(glyph: String, label: Int, tag: String, onClick: () -> Unit) {
+    val description = stringResource(label)
+    HubGlass(
+        Modifier.size(52.dp).testTag(tag).semantics { contentDescription = description },
+        onClick = onClick, radius = 26.dp, contentAlignment = Alignment.Center,
+    ) {
+        Text(glyph, style = Hub.type.body.copy(fontSize = 24.sp, fontWeight = FontWeight.Bold), color = Hub.colors.textStrong)
+    }
+}
+
