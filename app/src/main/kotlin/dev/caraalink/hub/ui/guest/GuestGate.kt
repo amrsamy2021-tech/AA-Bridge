@@ -141,7 +141,7 @@ private fun Keys(enabled: Boolean, onDigit: (Char) -> Unit, onDelete: () -> Unit
     androidx.compose.runtime.CompositionLocalProvider(
         androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr,
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             for (row in listOf("12345", "67890")) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     row.forEach { d -> Key(d.toString(), "guest_key_$d", enabled) { onDigit(d) } }
