@@ -4,7 +4,9 @@ import android.app.Application
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.performClick
 import androidx.preference.PreferenceManager
 import androidx.test.core.app.ApplicationProvider
@@ -122,6 +124,11 @@ class AaScreenshotTest {
     @Test
     fun switchButtonInTheSidebar() {
         render(AaLayout.SPLIT, 0, 1280)
+        // Bigger gauge, smaller clock: everything still fits in 720 dp, Home included.
+        val home = compose.onNodeWithTag("aa_home").getBoundsInRoot()
+        val prayer = compose.onNodeWithTag("aa_sidebar_prayer").getBoundsInRoot()
+        org.junit.Assert.assertTrue("Home bottom ${home.bottom}", home.bottom <= 720.dp)
+        org.junit.Assert.assertTrue("prayer card above Home", prayer.bottom <= home.top)
         compose.onNodeWithTag("aa_switch_layout").performClick()
         assertEquals(1, switches)
     }

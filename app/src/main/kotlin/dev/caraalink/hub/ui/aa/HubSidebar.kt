@@ -109,14 +109,14 @@ fun HubSidebarContent(
         ))
         Column(
             Modifier.fillMaxSize().padding(18.dp).testTag("aa_sidebar"),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             HubGlass(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Column(Modifier.padding(top = 10.dp, bottom = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(Modifier.padding(top = 8.dp, bottom = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
                         now.format(DateTimeFormatter.ofPattern("h:mm", Locale.US)),
-                        style = Hub.type.clock.copy(fontSize = 84.sp, lineHeight = 90.sp).numerals().glow(c.accent2.copy(alpha = 0.30f)),
-                        modifier = Modifier.tightLine(76.dp).testTag("aa_sidebar_clock"),
+                        style = Hub.type.clock.copy(fontSize = 48.sp, lineHeight = 52.sp).numerals().glow(c.accent2.copy(alpha = 0.30f)),
+                        modifier = Modifier.tightLine(46.dp).testTag("aa_sidebar_clock"),
                     )
                     val date = now.format(DateTimeFormatter.ofPattern("EEEE", locale)) + (today?.let { " " + hijriNoYear(it.hijri) } ?: "")
                     Text(localDigits(date), style = Hub.type.label.copy(fontSize = 16.sp), color = c.label,
@@ -124,7 +124,7 @@ fun HubSidebarContent(
                 }
             }
             HubGlass(Modifier.fillMaxWidth().testTag("aa_sidebar_speed"), contentAlignment = Alignment.Center) {
-                StyledSpeedGauge(gaugeStyle, drive.speedKmh, limitKmh, 196.dp, Modifier.padding(vertical = 12.dp),
+                StyledSpeedGauge(gaugeStyle, drive.speedKmh, limitKmh, 240.dp, Modifier.padding(vertical = 8.dp),
                     intro = true, faceBrightness = gaugeBrightness)
             }
             nowPlaying?.let { NowPlayingCard(it, onMedia, Modifier.fillMaxWidth(), compact = true) }
