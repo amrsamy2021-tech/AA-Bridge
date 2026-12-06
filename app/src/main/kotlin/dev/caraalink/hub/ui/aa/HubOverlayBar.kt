@@ -1,7 +1,10 @@
 package dev.caraalink.hub.ui.aa
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitTouchSlopOrCancellation
+import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -100,22 +103,29 @@ fun HubBarChrome(
         HubOverlayBar(
             onHome, pad, onSwitchLayout = onSwitchLayout, onFlip = onFlip,
             onCollapse = onCollapse?.let { c -> { c(true) } }, side = side,
-            grip = onDrag?.let { { DragGrip(Modifier.barDrag(drag)) } },
+            grip = drag?.let { d -> { DragGrip(Modifier.barDrag(d)) } },
         )
     }
 }
 
-/** Tells [drag] when a drag on this element starts, moves and ends; consumes it so Android Auto never sees it. */
-private fun Modifier.barDrag(drag: BarDrag?): Modifier {
-    if (drag == null) return this
-    return pointerInput(drag) {
-        detectDragGestures(
-            onDragStart = { drag.start() },
-            onDragEnd = { drag.end() },
-            onDragCancel = { drag.end() },
-        ) { change, _ ->
-            change.consume()
-            drag.move()
+/**
+ * Feeds a drag on this element to [mover] with the finger's place in the element's own coordinates, from the
+ * first touch (so the touch slop isn't lost); consumes it so Android Auto never sees it. A touch that never
+ * passes the slop is left alone, so a tap still works.
+ */
+private fun Modifier.barDrag(mover: BarDrag?): Modifier {
+    if (mover == null) return this
+    return pointerInput(mover) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false)
+            val past = awaitTouchSlopOrCancellation(down.id) { change, _ -> change.consume() } ?: return@awaitEachGesture
+            mover.start(down.position)
+            mover.move(past.position)
+            val finished = drag(past.id) { change ->
+                change.consume()
+                mover.move(change.position)
+            }
+            mover.end(finished)
         }
     }
 }

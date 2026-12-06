@@ -2,6 +2,7 @@ package dev.caraalink.hub.ui.aa
 
 import android.app.Application
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.getBoundsInRoot
@@ -262,8 +263,8 @@ class AaScreenshotTest {
 
     /** Shows the grip; the screenshots don't drag. */
     private object NoDrag : BarDrag {
-        override fun start() = Unit
-        override fun move() = Unit
-        override fun end() = Unit
+        override fun start(at: Offset) = Unit
+        override fun move(at: Offset) = Unit
+        override fun end(completed: Boolean) = Unit
     }
 }
