@@ -143,7 +143,8 @@ fun SpeedGauge(
             sweeping = false
         }
     }
-    val shown = if (sweeping) sweep.value else speedKmh
+    val glided = dev.caraalink.hub.ui.speedo.rememberGlidingSpeed(speedKmh) // PLAN §8 row 24
+    val shown = if (sweeping) sweep.value else glided
     val fraction = (shown / maxKmh).coerceIn(0f, 1f)
     val measurer = rememberTextMeasurer()
     val labelStyle = Hub.type.caption.copy(fontSize = (size.value * 0.042f).sp, color = c.label, fontFeatureSettings = "tnum")

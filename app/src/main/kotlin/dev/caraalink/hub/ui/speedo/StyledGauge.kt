@@ -160,7 +160,8 @@ private fun rememberSweep(speedKmh: Float, intro: Boolean): Float {
             sweeping = false
         }
     }
-    return if (sweeping) sweep.value else speedKmh
+    val glided = rememberGlidingSpeed(speedKmh) // PLAN §8 row 24
+    return if (sweeping) sweep.value else glided
 }
 
 @Composable
