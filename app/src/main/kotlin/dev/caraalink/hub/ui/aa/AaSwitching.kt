@@ -43,7 +43,7 @@ import kotlinx.coroutines.delay
 @Composable
 fun AaSwitchingOverlay() {
     val since by AaSwitch.busySince.collectAsState()
-    if (since == 0L) return
+    if (since == AaSwitch.IDLE) return
     // Never stuck: hide after the longest a switch may take, even if no frame ever came.
     if (LocalHubTicks.current) {
         LaunchedEffect(since) {

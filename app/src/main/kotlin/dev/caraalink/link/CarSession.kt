@@ -4,6 +4,8 @@ import android.content.Context
 
 import android.hardware.usb.UsbAccessory
 import android.util.Log
+import dev.caraalink.aa.AaSessionProbe
+import dev.caraalink.aa.AaVideoDecoder
 import dev.caraalink.aa.AndroidAutoServer
 import dev.caraalink.connection.ConnectionPhase
 import dev.caraalink.connection.ConnectionStateHolder
@@ -17,6 +19,7 @@ import dev.caraalink.hub.core.HubServices
 import dev.caraalink.hub.core.HubSettings
 import dev.caraalink.hub.ui.aa.AaHubHooks
 import dev.caraalink.hub.ui.aa.AaLayouts
+import dev.caraalink.hub.ui.aa.AaSwitch
 import dev.caraalink.usb.UsbAccessoryConnection
 import dev.caraalink.video.CarDisplay
 import dev.caraalink.video.CarScreen
@@ -97,7 +100,7 @@ class CarSession(
                     logger.log("AA layout ${aaOpenedLayout?.key} -> ${now.key}: reconnecting")
                     aaOpenedLayout = null
                     if (display.mode == CarDisplay.Mode.AA) {
-                        dev.caraalink.hub.ui.aa.AaSwitch.markBusy(System.currentTimeMillis())
+                        AaSwitch.markBusy(System.currentTimeMillis())
                     }
                     dev.caraalink.aa.AaReconnectBus.onVideoSettingsChanged?.invoke()
                 }
@@ -118,6 +121,7 @@ class CarSession(
 
     /** The driver left Android Auto on purpose; stay on Closed until they tap to reopen. */
     private fun closeAa() {
+        aaRestart.cancel()
         aaWatchdog.removeCallbacksAndMessages(null)
         dev.caraalink.aa.AaSessionProbe.active?.stop()
         display.showStatus(CarScreen.CLOSED)
@@ -189,6 +193,7 @@ class CarSession(
 
     private fun release() {
         released = true
+        aaRestart.cancel()
         aaWatchdog.removeCallbacksAndMessages(null)
         pollThread?.interrupt()
         pollThread = null
@@ -223,7 +228,7 @@ class CarSession(
 
     // --- car home screen actions ---
 
-    private var aaDecoder: dev.caraalink.aa.AaVideoDecoder? = null
+    private var aaDecoder: AaVideoDecoder? = null
 
     /**
      * Starts the real AA receiver (dev.caraalink.aa.AaSessionProbe -- the
@@ -253,7 +258,7 @@ class CarSession(
             openingAa = true
         }
         // During a bar <-> split switch the old picture stays up under the "switching" overlay.
-        if (!(display.mode == CarDisplay.Mode.AA && dev.caraalink.hub.ui.aa.AaSwitch.busy(System.currentTimeMillis()))) {
+        if (!(display.mode == CarDisplay.Mode.AA && AaSwitch.busy(System.currentTimeMillis()))) {
             display.showStatus(CarScreen.STARTING)
         }
         logger.log("openAndroidAuto: checking 127.0.0.1:5277 before starting")
@@ -261,7 +266,7 @@ class CarSession(
             if (!AndroidAutoServer.isRunning()) {
                 logger.log("openAndroidAuto: server not listening -- waiting for the driver to start it")
                 openingAa = false
-                dev.caraalink.hub.ui.aa.AaSwitch.done()
+                AaSwitch.done()
                 main.post {
                     if (released) return@post
                     display.showStatus(CarScreen.WAITING)
@@ -431,56 +436,26 @@ class CarSession(
         }
     }
 
-    /** Bumped by each [restartAa]; a pending step of an older restart sees the change and does nothing. */
-    private var restartGen = 0
-
-    /**
-     * Restarts Android Auto to apply new margins or video settings (a bar <-> split switch, PLAN §8 row 26), in
-     * order: stop the old session, wait until its teardown has finished (and gearhead has had its moment), then
-     * open the new one. If the new session shows no video within [SWITCH_STREAM_MS], restart once more.
-     * Runs on the main thread.
-     */
-    private fun restartAa(retriesLeft: Int) {
-        // A tick before the reopen would take the stopped session for an exit and stay on Closed.
-        aaWatchdog.removeCallbacks(aaWatchdogTick)
-        val gen = ++restartGen
-        val old = dev.caraalink.aa.AaSessionProbe.active
-        old?.stop()
-        val stoppedAt = android.os.SystemClock.uptimeMillis()
-        val waitForOld = object : Runnable {
-            override fun run() {
-                if (gen != restartGen || released) return
-                val waited = android.os.SystemClock.uptimeMillis() - stoppedAt
-                val oldGone = old == null || old.isTornDown
-                if (!(oldGone && waited >= RESTART_MIN_GAP_MS) && waited < RESTART_MAX_WAIT_MS) {
-                    aaWatchdog.postDelayed(this, 200)
-                    return
-                }
-                logger.log("AA restart: old session ${if (oldGone) "released" else "still closing"} after ${waited}ms -- opening")
-                if (!mayAutoOpenAa(released, display.screen)) {
-                    dev.caraalink.hub.ui.aa.AaSwitch.done()
-                    return
-                }
-                openAndroidAuto()
-                // openAndroidAuto waits ~2 s for gearhead before the new probe starts.
-                aaWatchdog.postDelayed({ checkRestarted(gen, retriesLeft) }, 2_000 + SWITCH_STREAM_MS)
+    /** Ordered restarts for new margins / video settings; its steps run on [aaWatchdog], so closeAa() drops them. */
+    private val aaRestart = AaRestart(
+        session = object : AaRestart.Session {
+            override fun stopCurrent(): (() -> Boolean)? {
+                // A tick before the reopen would take the stopped session for an exit and stay on Closed.
+                aaWatchdog.removeCallbacks(aaWatchdogTick)
+                val old = AaSessionProbe.active ?: return null
+                old.stop()
+                return { old.isTornDown }
             }
-        }
-        aaWatchdog.postDelayed(waitForOld, 200)
-    }
-
-    private fun checkRestarted(gen: Int, retriesLeft: Int) {
-        if (gen != restartGen || released || display.mode != CarDisplay.Mode.AA) return
-        val probe = dev.caraalink.aa.AaSessionProbe.active
-        if (probe?.hasReceivedVideo == true) return
-        if (retriesLeft > 0 && mayAutoOpenAa(released, display.screen)) {
-            logger.log("AA restart: no video ${SWITCH_STREAM_MS}ms after reopening -- retrying once")
-            restartAa(retriesLeft - 1)
-        } else {
-            logger.log("AA restart: still no video after the retry -- leaving it to the watchdog")
-            dev.caraalink.hub.ui.aa.AaSwitch.done()
-        }
-    }
+            override fun mayOpen() = mayAutoOpenAa(released, display.screen)
+            override fun open() = openAndroidAuto()
+            override fun showsAa() = !released && display.mode == CarDisplay.Mode.AA
+            override fun hasVideo() = AaSessionProbe.active?.hasReceivedVideo == true
+            override fun gaveUp() = AaSwitch.done()
+        },
+        scheduler = { delayMs, block -> aaWatchdog.postDelayed(block, delayMs) },
+        now = android.os.SystemClock::uptimeMillis,
+        log = { logger.log(it) },
+    )
 
     private fun showAaSurface() {
         aaWatchdog.removeCallbacks(aaWatchdogTick)
@@ -490,7 +465,7 @@ class CarSession(
         // a full reconnect, so arm the bus SettingsActivity signals through.
         dev.caraalink.aa.AaReconnectBus.onVideoSettingsChanged = {
             logger.log("AA video settings changed -- reconnecting session")
-            restartAa(retriesLeft = 1)
+            aaRestart.restart()
         }
         val layout = AaLayouts.active(hubSettings())
         // The bar and sidebar read speed and prayer: start the Hub's sources even if the Hub was never shown.
@@ -508,7 +483,7 @@ class CarSession(
         // A restart dismisses the old presentation while staying in AA; only a real exit
         // (showStatus sets mode away from AA first) should stop the probe in onSurface(null).
         val myProbe = dev.caraalink.aa.AaSessionProbe.active
-        var mine: dev.caraalink.aa.AaVideoDecoder? = null
+        var mine: AaVideoDecoder? = null
         display.showAa(
             videoWidth = config.resolution.width,
             videoHeight = config.resolution.height,
@@ -519,7 +494,7 @@ class CarSession(
                     // A surface from an earlier presentation that never reported its loss must not keep a codec.
                     aaDecoder?.stop()
                     aaDecoder = null
-                    val dec = dev.caraalink.aa.AaVideoDecoder(config.resolution.width, config.resolution.height)
+                    val dec = AaVideoDecoder(config.resolution.width, config.resolution.height)
                     // A codec that can't start (no free decoder right after a restart, a surface already gone)
                     // used to throw on the main thread and take the whole app down; log it and let the
                     // watchdog / switch retry bring the picture back instead.
@@ -536,7 +511,7 @@ class CarSession(
                             dec.feed(ts, nal)
                             if (firstFrame) {
                                 firstFrame = false
-                                main.post { dev.caraalink.hub.ui.aa.AaSwitch.done() }
+                                main.post { AaSwitch.done() }
                             }
                         }
                     }
@@ -781,12 +756,6 @@ class CarSession(
 
         private const val LOST_SERVER_MS = 30_000L
 
-        /** A restart waits at least this long after stopping the old session (gearhead's own teardown). */
-        private const val RESTART_MIN_GAP_MS = 1_500L
-        /** ...and at most this long for the old session's teardown to finish. */
-        private const val RESTART_MAX_WAIT_MS = 4_000L
-        /** A restarted session that shows no video this long after it starts is restarted once more. */
-        private const val SWITCH_STREAM_MS = 8_000L
 
         /** Automatic reopens (restarts, retries, polls) must not undo an unplug or a deliberate exit. */
         internal fun mayAutoOpenAa(released: Boolean, screen: CarScreen): Boolean =

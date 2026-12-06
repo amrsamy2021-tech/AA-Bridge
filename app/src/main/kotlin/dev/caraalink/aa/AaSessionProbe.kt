@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Process
 import android.util.Log
 import dev.caraalink.diagnostics.DiagnosticLogger
+import dev.caraalink.hub.core.HubServices
 import java.io.DataInputStream
 import java.net.InetSocketAddress
 import java.net.Socket
@@ -533,9 +534,7 @@ class AaSessionProbe(
             var drivingSensorStarted = false
             val drivingStatus = DrivingStatus()
             fun sendDrivingIfChanged() {
-                val drive = if (dev.caraalink.hub.core.HubServices.installed) {
-                    dev.caraalink.hub.core.HubServices.drive.state.value
-                } else null
+                val drive = if (HubServices.installed) HubServices.drive.state.value else null
                 val status = drivingStatus.update(drive?.speedKmh ?: 0f, drive?.hasFix ?: false, System.currentTimeMillis())
                     ?: return
                 logger.log("TX SENSOR_EVENT driving_status=$status speed=${drive?.speedKmh} fix=${drive?.hasFix}")
