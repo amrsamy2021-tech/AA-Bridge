@@ -28,7 +28,6 @@ import dev.caraalink.hub.core.HubSettings
 import dev.caraalink.hub.core.fakes.HubFakes
 import dev.caraalink.hub.ui.HubRoot
 import dev.caraalink.hub.ui.welcome.WelcomeTestHooks
-import dev.caraalink.hub.ui.welcome.wrapFrame
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.After
@@ -129,12 +128,11 @@ class Ws2ScreensTest {
         }
     }
 
-    // Row 5: the turntable is a seamless loop, so the spin and the drag wrap around.
-    @Test fun carFramesWrapAround() {
-        assertEquals(1, wrapFrame(0, 1, 5))
-        assertEquals(0, wrapFrame(4, 1, 5))
-        assertEquals(3, wrapFrame(1, -3, 5))
-        assertEquals(0, wrapFrame(0, 1, 1))
+    // Row 27: the shipped car shows its still poster at once, before (or without) the clip decoding.
+    @Test fun bundledCarShowsPosterAtOnce() {
+        WelcomeTestHooks.bundledCar = true
+        render(HubBackStack(HubScreen.WELCOME))
+        compose.onNodeWithTag("welcome_car", useUnmergedTree = true).assertExists()
     }
 
     @Test fun welcomeTapGoesHome() {

@@ -70,6 +70,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -97,8 +98,10 @@ private const val INTRO_MS = 2_400L
 /** Logo shrink to the top (row 4b). */
 private const val SHRINK_MS = 1_100
 private const val CAR_FADE_MS = 700
-/** A car clip that gave no frame by then is skipped. */
-private const val CAR_WAIT_MS = 2_000L
+/** A picked car clip not decoded by then is skipped. */
+private const val CAR_WAIT_MS = 4_000L
+/** Loop length given to test-hook frames. */
+private const val TEST_LOOP_MS = 4_000L
 /** Safety: above this speed Welcome gives way to Home on its own (row 4c). */
 const val WELCOME_AUTO_HOME_KMH = 10f
 private const val LOGO_SIZE = 250
@@ -114,7 +117,7 @@ internal object WelcomeTestHooks {
 
 /**
  * Welcome (PLAN §8 rows 1-6, 20, 21). The logo circle plays its intro; then the logo shrinks to the top and
- * the car turns on a turntable under it (the brown X35 shipped in the app, or the clip picked on the phone,
+ * the car turns a full 360 on a turntable under it (the brown X35 shipped in the app, or the clip picked on the phone,
  * `hub_welcome_car`), with the greeting and the travel-dua button below. The dua plays only when the button
  * is tapped (tap again to stop; leaving Welcome stops it), its seven lines shown one at a time.
  * Welcome stays until a tap (a drag on the car only turns it), except that it goes Home on its own once the
@@ -135,11 +138,14 @@ fun WelcomeScreen(nav: HubNavigator) {
     val fast = drive.speedKmh > WELCOME_AUTO_HOME_KMH
     LaunchedEffect(fast) { if (fast) goHome() }
 
-    // Car stage: frames from the user's clip, else the shipped turntable (or the test hook), arriving while the logo plays.
+    // Car stage (rows 20, 27): the clip picked on the phone, else the shipped X35 360 (or the test hook).
+    // The shipped clip has a still poster, so its stage shows at once; the clip decodes while the logo plays.
     val override = WelcomeTestHooks.carFrames
-    val wantsCar = override != null || prefs.welcomeCar.isNotBlank() || WelcomeTestHooks.bundledCar
-    val frames by produceState(override.orEmpty(), prefs.welcomeCar) {
-        if (override == null && wantsCar) carFrames(ctx, prefs.welcomeCar).collect { value = it }
+    val bundledCar = override == null && prefs.welcomeCar.isBlank() && WelcomeTestHooks.bundledCar
+    val wantsCar = override != null || prefs.welcomeCar.isNotBlank() || bundledCar
+    val poster = if (bundledCar) ImageBitmap.imageResource(R.drawable.hub_welcome_car_poster) else null
+    val clip by produceState(override?.let { CarClip(it, TEST_LOOP_MS) }, prefs.welcomeCar) {
+        if (override == null && wantsCar) value = CarClipDecoder.load(ctx, prefs.welcomeCar)
     }
     var carFailed by remember { mutableStateOf(false) }
     val carMode = wantsCar && !carFailed
@@ -173,10 +179,10 @@ fun WelcomeScreen(nav: HubNavigator) {
         LaunchedEffect(Unit) {
             if (!wantsCar) return@LaunchedEffect
             delay(INTRO_MS)
-            if (frames.isEmpty()) {
-                // The clip is still decoding (or cannot be read): wait a little, then do without it.
-                withTimeoutOrNull(CAR_WAIT_MS) { snapshotFlow { frames.isNotEmpty() }.first { it } }
-                if (frames.isEmpty()) { carFailed = true; return@LaunchedEffect }
+            if (poster == null && clip == null) {
+                // A picked clip with no poster, still decoding (or unreadable): wait a little, then do without it.
+                withTimeoutOrNull(CAR_WAIT_MS) { snapshotFlow { clip != null }.first { it } }
+                if (clip == null) { carFailed = true; return@LaunchedEffect }
             }
             shrink.animateTo(1f, tween(SHRINK_MS))
             carAlpha.animateTo(1f, tween(CAR_FADE_MS))
@@ -224,7 +230,7 @@ fun WelcomeScreen(nav: HubNavigator) {
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Spacer(Modifier.height(topSpace))
-                CarTurntable(frames, animate = ticks, modifier = Modifier.fillMaxWidth(0.72f).weight(1f))
+                CarTurntable(clip, poster, animate = ticks, modifier = Modifier.fillMaxWidth(0.72f).weight(1f))
                 Text(greeting, style = Hub.type.headline.numerals(), modifier = Modifier.testTag("welcome_greeting"))
                 Spacer(Modifier.height(8.dp))
                 if (duaOn) {
