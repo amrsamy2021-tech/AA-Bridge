@@ -252,6 +252,10 @@ fun WelcomeScreen(nav: HubNavigator) {
                 LogoCircle(prefs.welcomeLogo, LOGO_SIZE.dp, animate = ticks)
             }
         }
+        // Smart Welcome cards in the top corners (FEATURES-v3 F3), fading in with the car stage.
+        if (settings.welcomeSmart) {
+            WelcomeInfo(nav, Modifier.graphicsLayer { alpha = if (carMode) carAlpha.value else 1f })
+        }
     }
 }
 

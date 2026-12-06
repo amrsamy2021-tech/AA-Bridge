@@ -83,6 +83,16 @@ fun PrayerScreen(nav: HubNavigator) {
                     style = Hub.type.label.copy(fontWeight = FontWeight.Normal), color = c.label,
                 )
             }
+            // Adhkar (FEATURES-v3 F2), one tap away from the prayer times.
+            if (LocalHubSettings.current.adhkarOn) {
+                dev.caraalink.hub.ui.theme.Pill(
+                    onClick = { nav.go(dev.caraalink.hub.core.HubScreen.ADHKAR) },
+                    modifier = Modifier.padding(end = 16.dp).testTag("prayer_adhkar"),
+                ) {
+                    HubIcon(HubIcons.Sun, tint = c.accent2, size = 24.dp)
+                    Text(stringResource(R.string.hub_adhkar_button), style = Hub.type.body, color = c.textStrong)
+                }
+            }
             BackButton({ nav.back() })
         }
         val five = today?.times.orEmpty().filter { it.name in PrayerCalc.FIVE }

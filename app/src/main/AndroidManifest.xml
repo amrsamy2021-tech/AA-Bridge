@@ -116,6 +116,11 @@
             </intent-filter>
         </service>
 
+        <!-- Parking meter buttons and alarms (FEATURES-v3 F4); only this app's pending intents reach it. -->
+        <receiver
+            android:name=".hub.ui.parked.ParkMeterReceiver"
+            android:exported="false" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -78,6 +79,10 @@ fun ParkedScreen(@Suppress("UNUSED_PARAMETER") nav: HubNavigator) {
                 )
             }
         }
+        // Paid-parking meter (FEATURES-v3 F4), beside the pin.
+        ParkMeterCard(
+            Modifier.align(Alignment.TopEnd).padding(HubDimens.ScreenPadding).width(420.dp).height(390.dp),
+        )
         HubGlass(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(HubDimens.ScreenPadding).height(176.dp),
         ) {

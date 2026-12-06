@@ -2,6 +2,14 @@
 
 ## 2.0.0-alpha1 (unreleased)
 
+### WS5 — Smart day (FEATURES-v3 wave 1)
+- Day / night look: after Maghrib the cockpit goes darker with softer light pools, plus an optional whole-screen dim at night (`hub_night_dim_percent`, default 15 %). `hub_theme_mode` = auto (sunrise to Maghrib from the prayer times) / day / night. The day look is exactly the approved theme.
+- Ramadan theme: gold lantern colours all month by themselves (`hub_ramadan_theme`), from the Hijri calendar with your day offset (Ramadan starts at the Maghrib before day 1); Welcome shows «الفطار بعد …» before Maghrib and «السحور لحد الفجر …» after it.
+- Adhkar: new car screen with the morning adhkar (Fajr to Dhuhr) and evening adhkar (Asr to Isha) from Hisn al-Muslim, one at a time on a big card; tap to count, it moves on by itself, progress saved for the day. Quran parts are named, not quoted. Friday reminder for Surat al-Kahf. Opened from the Prayer screen and from Welcome (`hub_adhkar_on`).
+- Smart Welcome (`hub_welcome_smart`): small cards in the top corners: weather, next prayer (or iftar / suhoor), your usual trip at this hour learned from your saved trips (home / work / usual, typical minutes; no live traffic), and the adhkar of the hour.
+- Parking meter: on the Parked screen (+30 / +60 / +120 min, stop) and on the phone's «عربيتك هنا» notification; a countdown notification on the phone warns before the end (`hub_park_meter_warn_min`, default 10) and again when time is up.
+- Phone settings: new «الثيم والأذكار والركنة» group for all of the above.
+
 ### WS2 — Home, Welcome, Waiting, Prayer
 - Fixes from the on-device test: the Hijri date keeps its order in an English line (Unicode isolate, `bidiIsolate()`), and the Video tile has no lock badge.
 - All numbers on the car screens use Western digits (0-9), Arabic UI included: `localDigits` now returns 0-9 and turns any system-localised digits back; `hubLocale()` / `Digits.latnLocale` give formatters Latin numbering.

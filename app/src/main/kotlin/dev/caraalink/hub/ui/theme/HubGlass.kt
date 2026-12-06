@@ -93,15 +93,15 @@ fun HubBackground(modifier: Modifier = Modifier) {
 fun DrawScope.drawHubBackground(c: HubColors) {
     val w = size.width
     val h = size.height
-    drawRect(Brush.verticalGradient(listOf(Color(0xFF060A0F), Color(0xFF020407))))
+    drawRect(Brush.verticalGradient(listOf(c.baseTop, c.baseBottom)))
     // Accent two from below: an ellipse ~1000 x 380 centred at (50%, 112%).
     scale(scaleX = 1f, scaleY = 0.38f, pivot = Offset(w / 2, h * 1.12f)) {
-        drawCircle(Brush.radialGradient(listOf(c.accent2.copy(alpha = 0.20f), Color.Transparent), Offset(w / 2, h * 1.12f), 1000f),
+        drawCircle(Brush.radialGradient(listOf(c.accent2.copy(alpha = 0.20f * c.poolStrength), Color.Transparent), Offset(w / 2, h * 1.12f), 1000f),
             1000f, Offset(w / 2, h * 1.12f))
     }
-    drawCircle(Brush.radialGradient(listOf(c.accent1.copy(alpha = 0.13f), Color.Transparent), Offset(w * 0.92f, -h * 0.05f), w * 0.42f),
+    drawCircle(Brush.radialGradient(listOf(c.accent1.copy(alpha = 0.13f * c.poolStrength), Color.Transparent), Offset(w * 0.92f, -h * 0.05f), w * 0.42f),
         w * 0.42f, Offset(w * 0.92f, -h * 0.05f))
-    drawCircle(Brush.radialGradient(listOf(Color(0xFF0F1B27), Color.Transparent), Offset(w * 0.05f, 0f), w * 0.45f),
+    drawCircle(Brush.radialGradient(listOf(c.poolTopLeft, Color.Transparent), Offset(w * 0.05f, 0f), w * 0.45f),
         w * 0.45f, Offset(w * 0.05f, 0f))
     // Dot grid, 1 px white 5.5 % every 24 px, fading out toward the edges.
     val cx = w / 2

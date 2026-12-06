@@ -41,6 +41,12 @@ data class HubColors(
     val hot: Color = Color(0xFFE5484D),
     val warn: Color = Color(0xFFF5C451),
     val go: Color = Color(0xFF3DDC97),
+    /** Night cockpit base gradient (PLAN §9) and the dark pool top-left; night and Ramadan change them. */
+    val baseTop: Color = Color(0xFF060A0F),
+    val baseBottom: Color = Color(0xFF020407),
+    val poolTopLeft: Color = Color(0xFF0F1B27),
+    /** Strength of the accent light pools, 1 = PLAN §9; lower at night so the screen glows less. */
+    val poolStrength: Float = 1f,
 ) {
     /** The prototype's radial wash: lighter top-right, near black bottom-left. */
     val backgroundBrush: Brush
@@ -54,6 +60,15 @@ object HubThemes {
     val Blue = HubColors("blue", accent1 = Color(0xFF3DDC97), accent2 = Color(0xFF5CC8FF), aaTile = Color(0xFF1C8C5A))
     val Green = HubColors("green", accent1 = Color(0xFFB8F34A), accent2 = Color(0xFF3DDC97), aaTile = Color(0xFFC2610C))
     val Purple = HubColors("purple", accent1 = Color(0xFFFF6BD6), accent2 = Color(0xFF9B7CFF), aaTile = Color(0xFF9B2C8C))
+
+    /**
+     * Ramadan (FEATURES-v3 F1): warm gold lantern light on a deep night base. Picked by the day cycle,
+     * not by the `hub_theme` index, and only while `hub_ramadan_theme` is on.
+     */
+    val Ramadan = HubColors(
+        "ramadan", accent1 = Color(0xFFF5C451), accent2 = Color(0xFFFFB547), aaTile = Color(0xFFB45309),
+        baseTop = Color(0xFF0D0906), baseBottom = Color(0xFF030204), poolTopLeft = Color(0xFF2A1C0A),
+    )
 
     /** Index as stored in the `hub_theme` setting: 0 blue, 1 green, 2 purple. */
     val all = listOf(Blue, Green, Purple)
@@ -90,12 +105,21 @@ object HubDimens {
     val CanvasHeight: Dp = 720.dp
 }
 
+/**
+ * The night version of a theme (FEATURES-v3 F1): an even darker base and softer light pools, so the
+ * screen glares less after Maghrib. Day is the theme itself, exactly as approved.
+ */
+fun HubColors.atNight(): HubColors = copy(
+    baseTop = Color(0xFF030507), baseBottom = Color(0xFF000000),
+    poolTopLeft = Color(0xFF09111A), poolStrength = 0.6f,
+)
+
 val LocalHubColors = staticCompositionLocalOf { HubThemes.Blue }
 
 @Composable
-fun HubTheme(themeIndex: Int = 0, content: @Composable () -> Unit) {
+fun HubTheme(themeIndex: Int = 0, colors: HubColors? = null, content: @Composable () -> Unit) {
     CompositionLocalProvider(
-        LocalHubColors provides HubThemes.byIndex(themeIndex),
+        LocalHubColors provides (colors ?: HubThemes.byIndex(themeIndex)),
         LocalHubType provides HubTypography(),
         content = content,
     )
