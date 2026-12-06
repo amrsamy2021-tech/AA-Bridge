@@ -55,6 +55,9 @@ import dev.caraalink.hub.ui.theme.hubCanvasScale
 import dev.caraalink.hub.ui.travel.TravelAutoStartBanner
 import dev.caraalink.hub.ui.travel.TravelScreen
 import dev.caraalink.hub.ui.trips.TripsScreen
+import dev.caraalink.hub.ui.perf.PerfScreen
+import dev.caraalink.hub.ui.report.ReportScreen
+import dev.caraalink.hub.ui.wallet.WalletScreen
 import dev.caraalink.hub.ui.video.VideoScreen
 import dev.caraalink.hub.ui.waiting.WaitingScreen
 import dev.caraalink.hub.ui.welcome.WelcomeScreen
@@ -155,9 +158,9 @@ fun HubScreenContent(screen: HubScreen, nav: HubNavigator) {
         HubScreen.WAITING -> WaitingScreen(nav)
         // FEATURES-v3 (WS0b): each workstream swaps its placeholder line for its screen's entry point.
         HubScreen.ADHKAR -> AdhkarScreen(nav)
-        HubScreen.WALLET -> dev.caraalink.hub.ui.wallet.WalletScreen(nav)
-        HubScreen.REPORT -> dev.caraalink.hub.ui.report.ReportScreen(nav)
-        HubScreen.PERF -> dev.caraalink.hub.ui.perf.PerfScreen(nav)
+        HubScreen.WALLET -> WalletScreen(nav)
+        HubScreen.REPORT -> ReportScreen(nav)
+        HubScreen.PERF -> PerfScreen(nav)
         HubScreen.ROAD -> V3Placeholder(R.string.hub_title_road, nav)
         HubScreen.VOICE -> VoiceScreen(nav)
         HubScreen.MESSAGES -> MessagesScreen(nav)
