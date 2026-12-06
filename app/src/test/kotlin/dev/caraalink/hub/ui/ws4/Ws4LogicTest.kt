@@ -18,6 +18,7 @@ import dev.caraalink.hub.ui.speedo.ZeroToHundred
 import dev.caraalink.hub.ui.trips.LatLon
 import dev.caraalink.hub.ui.trips.MonthStats
 import dev.caraalink.hub.ui.maint.maintArtName
+import dev.caraalink.hub.ui.maint.MaintDefaults
 import dev.caraalink.hub.ui.trips.Polyline
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -252,5 +253,12 @@ class Ws4LogicTest {
         assertEquals("oil", maintArtName(item("Oil change", 5000)))
         assertEquals("maint", maintArtName(item("فرامل", 20000)))
         assertEquals("cal", maintArtName(item("فحص", null)))
+    }
+
+    @Test fun maintDefaultsAreUnsetAndMapToClayArt() {
+        val d = MaintDefaults.items("تغيير الزيت", "فلتر الهوا", "تجديد الرخصة", "التأمين")
+        assertEquals(listOf("oil", "settings", "car", "cal"), d.map { maintArtName(it) })
+        assertTrue(d.all { it.lastKm == null && it.lastAtMs == null })
+        assertTrue(d.all { MaintStatus.of(it, 1000f, 0L).level == MaintStatus.Level.UNKNOWN })
     }
 }

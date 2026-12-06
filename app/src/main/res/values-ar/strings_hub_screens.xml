@@ -155,4 +155,9 @@
     <string name="hub_trips_sum_hours_value">%1$s س</string>
     <string name="hub_trips_sum_fuel">بنزين</string>
     <string name="hub_trips_sum_avg">متوسط كم/س</string>
+    <string name="hub_maint_def_oil">تغيير الزيت</string>
+    <string name="hub_maint_def_filter">فلتر الهوا</string>
+    <string name="hub_maint_def_licence">تجديد الرخصة</string>
+    <string name="hub_maint_def_insurance">التأمين</string>
+    <string name="hub_maint_setup_hint">دوس «اتعمل» أول ما تعمل الحاجة والعدّ يبدأ لوحده</string>
 </resources>
