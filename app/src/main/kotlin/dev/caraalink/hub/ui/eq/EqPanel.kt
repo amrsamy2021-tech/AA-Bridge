@@ -25,6 +25,7 @@ import dev.caraalink.R
 import dev.caraalink.hub.audio.eq.EqPreset
 import dev.caraalink.hub.audio.eq.EqSettings
 import dev.caraalink.hub.audio.eq.HubEq
+import dev.caraalink.hub.ui.theme.BackButton
 import dev.caraalink.hub.ui.theme.Hub
 import dev.caraalink.hub.ui.theme.HubChip
 import dev.caraalink.hub.ui.theme.HubGlass
@@ -51,11 +52,9 @@ fun EqPanel(
 ) {
     val c = Hub.colors
     Column(modifier.testTag("eq_panel"), verticalArrangement = Arrangement.spacedBy(if (wide) 18.dp else 12.dp)) {
-        ScreenHeader(
-            stringResource(R.string.hub_eq_title), onBack,
-            subtitle = if (status.running && settings.on && status.target == HubEq.Target.NONE) stringResource(R.string.hub_eq_waiting)
-            else stringResource(R.string.hub_eq_sub),
-        ) {
+        val subtitle = if (status.running && settings.on && status.target == HubEq.Target.NONE) stringResource(R.string.hub_eq_waiting)
+        else stringResource(R.string.hub_eq_sub)
+        val onOff: @Composable () -> Unit = {
             Text(
                 stringResource(if (settings.on) R.string.hub_eq_on else R.string.hub_eq_off),
                 style = Hub.type.label.copy(fontWeight = FontWeight.Bold), color = c.textStrong,
@@ -63,6 +62,8 @@ fun EqPanel(
             Spacer(Modifier.width(14.dp))
             EqSwitch(settings.on, "eq_on") { on -> onChange { it.copy(on = on) } }
         }
+        if (wide) ScreenHeader(stringResource(R.string.hub_eq_title), onBack, subtitle = subtitle, trailing = onOff)
+        else CompactHeader(subtitle, onBack, onOff)
         val showSurround = !status.running || status.surround
         if (wide) {
             Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
@@ -74,10 +75,24 @@ fun EqPanel(
                 }
             }
         } else {
-            CurveCard(settings, onChange, Modifier.fillMaxWidth().height(330.dp))
+            CurveCard(settings, onChange, Modifier.fillMaxWidth().height(520.dp))
             KnobsCard(settings, onChange, showSurround, knob = 92.dp)
-            SpeedCard(settings, onChange, speedKmh, Modifier.height(190.dp))
+            SpeedCard(settings, onChange, speedKmh, Modifier.height(300.dp))
             BalanceCard(settings, onChange)
+        }
+    }
+}
+
+/** Phone header: smaller title on one line, switch and close below it. */
+@Composable
+private fun CompactHeader(subtitle: String, onBack: (() -> Unit)?, onOff: @Composable () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(R.string.hub_eq_title), style = Hub.type.heading, color = Hub.colors.textStrong, maxLines = 1)
+        Text(subtitle, style = Hub.type.caption, color = Hub.colors.label)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            onOff()
+            Spacer(Modifier.weight(1f))
+            if (onBack != null) BackButton(onBack)
         }
     }
 }
