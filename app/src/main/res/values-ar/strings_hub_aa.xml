@@ -24,4 +24,12 @@
     <string name="hub_aa_bar_flip">انقل الشريط للناحية التانية</string>
     <string name="hub_aa_bar_collapse">صغّر الشريط</string>
     <string name="hub_aa_switching">جاري التبديل…</string>
+    <string name="hub_aa_bar_move">حرّك الشريط</string>
+    <string name="hub_aa_split_swap">بدّل الجنب مع أندرويد أوتو</string>
+    <string name="hub_set_aa_split_side">مكان أندرويد أوتو</string>
+    <string name="hub_set_aa_split_aa_left">أندرويد أوتو شمال</string>
+    <string name="hub_set_aa_split_aa_right">أندرويد أوتو يمين</string>
+    <string name="hub_set_aa_keyboard">كيبورد أندرويد أوتو</string>
+    <string name="hub_set_aa_keyboard_always">أي وقت</string>
+    <string name="hub_set_aa_keyboard_parked">وانا واقف بس</string>
 </resources>

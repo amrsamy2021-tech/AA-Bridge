@@ -3,6 +3,7 @@ package dev.caraalink.aa
 import android.content.Context
 import android.os.Process
 import android.util.Log
+import androidx.preference.PreferenceManager
 import dev.caraalink.diagnostics.DiagnosticLogger
 import dev.caraalink.hub.core.HubServices
 import java.io.DataInputStream
@@ -530,25 +531,26 @@ class AaSessionProbe(
                 runCatching { channel.sendChannelSpecific(AaServiceDiscovery.CHANNEL_SENSOR, AaFraming.MSG_SENSOR_EVENT, batch) }
                     .onFailure { logger.log("SENSOR_EVENT send failed: $it") }
             }
-            // Driving status (PLAN §8 row 26): without it AA treats the car as moving and Maps offers voice only.
-            var drivingSensorStarted = false
-            val drivingStatus = DrivingStatus()
-            fun sendDrivingIfChanged() {
-                val drive = if (HubServices.installed) HubServices.drive.state.value else null
-                val status = drivingStatus.update(drive?.speedKmh ?: 0f, drive?.hasFix ?: false, System.currentTimeMillis())
-                    ?: return
-                logger.log("TX SENSOR_EVENT driving_status=$status speed=${drive?.speedKmh} fix=${drive?.hasFix}")
-                val batch = AaProtobuf.Writer().message(13, AaProtobuf.Writer().int(1, status).build()).build() // driving_status
-                runCatching { channel.sendChannelSpecific(AaServiceDiscovery.CHANNEL_SENSOR, AaFraming.MSG_SENSOR_EVENT, batch) }
-                    .onFailure { logger.log("SENSOR_EVENT driving send failed: $it") }
-            }
+            // Driving status (PLAN §8 rows 26, 29): without it AA treats the car as moving and blocks the keyboard.
+            val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+            val drivingStatus = DrivingStatusReporter(
+                keyboard = { AaKeyboard.read(prefs) },
+                drive = { if (HubServices.installed) HubServices.drive.state.value.let { it.speedKmh to it.hasFix } else null },
+                now = System::currentTimeMillis,
+                send = { status ->
+                    val batch = AaProtobuf.Writer().message(13, AaProtobuf.Writer().int(1, status).build()).build() // driving_status
+                    runCatching { channel.sendChannelSpecific(AaServiceDiscovery.CHANNEL_SENSOR, AaFraming.MSG_SENSOR_EVENT, batch) }
+                        .onFailure { logger.log("SENSOR_EVENT driving send failed: $it") }
+                },
+                log = { logger.log(it) },
+            )
             while ((running.get() || draining) && (everEstablished || index < config.maxMessages)) {
                 index++
                 if (System.currentTimeMillis() - lastPingSentAt > 5_000) {
                     lastPingSentAt = System.currentTimeMillis()
                     sendPing(channel)
                     if (nightSensorStarted) sendNightIfChanged()
-                    if (drivingSensorStarted) sendDrivingIfChanged()
+                    drivingStatus.tick()
                 }
                 val message = channel.receiveMessage()
                 lastMessageAt = System.currentTimeMillis()
@@ -584,6 +586,7 @@ class AaSessionProbe(
                         )
                         val response = AaProtobuf.Writer().int(1, 0).build() // status = STATUS_SUCCESS
                         channel.sendChannelControl(message.channelId, AaFraming.MSG_CHANNEL_OPEN_RESPONSE, response)
+                        if (message.channelId == AaServiceDiscovery.CHANNEL_SENSOR) drivingStatus.onSensorChannelOpen()
                     } else if (chId == AaFraming.MSG_MEDIA_SETUP) {
                         // Setup{type=1}. Video/audio sinks answer with
                         // Config{status=READY(2), max_unacked,
@@ -759,10 +762,7 @@ class AaSessionProbe(
                             nightSensorStarted = true
                             sendNightIfChanged()
                         }
-                        if (sensorType == SENSOR_DRIVING_STATUS) {
-                            drivingSensorStarted = true
-                            sendDrivingIfChanged()
-                        }
+                        if (sensorType == SENSOR_DRIVING_STATUS) drivingStatus.onRequested()
                     }
                     continue
                 }

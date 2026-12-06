@@ -82,4 +82,14 @@ class AaLayoutsTest {
         assertEquals(AaBarSide.LEFT, AaBarSide.of("nonsense"))
         assertEquals(AaBarSide.RIGHT, AaBarSide.of("right"))
     }
+
+    @Test
+    fun splitSidesSwapWithoutChangingAndroidAutosWidth() {
+        val left = AaLayouts.splitFrames(1280, AaSplitSide.AA_LEFT, safeRightPx = 28)
+        assertEquals(SplitFrames(aaLeft = 0, aaWidth = 880, hubLeft = 880, hubWidth = 400), left)
+        val right = AaLayouts.splitFrames(1280, AaSplitSide.AA_RIGHT, safeRightPx = 28)
+        assertEquals(SplitFrames(aaLeft = 372, aaWidth = 880, hubLeft = 0, hubWidth = 372), right)
+        assertEquals(AaSplitSide.AA_LEFT, AaSplitSide.of(null))
+        assertEquals(AaSplitSide.AA_RIGHT, AaSplitSide.AA_LEFT.other())
+    }
 }

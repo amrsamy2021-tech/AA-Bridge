@@ -2,6 +2,7 @@ package dev.caraalink.hub.ui.aa
 
 import android.app.Application
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.getBoundsInRoot
@@ -57,11 +58,13 @@ class AaScreenshotTest {
 
     private var switches = 0
     private var flips = 0
+    private var swaps = 0
     private val folds = mutableListOf<Boolean>()
 
     private fun render(
         layout: AaLayout, theme: Int, carWidthPx: Int, onHome: () -> Unit = {}, side: AaBarSide = AaBarSide.LEFT,
         collapsed: Boolean = false,
+        splitSide: AaSplitSide = AaSplitSide.AA_LEFT,
     ) {
         val settings = HubSettings.Values(theme = theme, aaLayout = layout)
         compose.setContent {
@@ -71,6 +74,7 @@ class AaScreenshotTest {
                 HubTheme(theme) { HubCanvas { AaChromePreview(
                     layout, carWidthPx, onHome, side, onSwitchLayout = { switches++ }, barCollapsed = collapsed,
                     onFlip = { flips++ }, onCollapse = { folds += it },
+                    splitSide = splitSide, onSwapSides = { swaps++ }, onDrag = { Offset.Zero },
                 ) } }
             }
         }
@@ -227,6 +231,20 @@ class AaScreenshotTest {
         compose.onNodeWithTag("eq_open").performClick()
         compose.waitForIdle()
         compose.onNodeWithTag("eq_sheet").assertExists()
+    }
+
+    @Test
+    fun splitWithAndroidAutoOnTheRight() {
+        render(AaLayout.SPLIT, 0, 1280, splitSide = AaSplitSide.AA_RIGHT)
+        compose.onRoot().captureRoboImage()
+        compose.onNodeWithTag("aa_split_swap").performClick()
+        assertEquals(1, swaps)
+    }
+
+    @Test
+    fun barHasAGripToMoveIt() {
+        render(AaLayout.FULL_BAR, 0, 1280)
+        compose.onNodeWithTag("aa_bar_grip").assertExists()
     }
 
     @Test

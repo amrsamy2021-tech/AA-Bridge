@@ -2,8 +2,10 @@ package dev.caraalink.hub.ui.aa
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -12,11 +14,15 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.caraalink.R
 import dev.caraalink.hub.core.PrayerName
+import dev.caraalink.hub.ui.theme.Hub
+import dev.caraalink.hub.ui.theme.HubGlass
 import dev.caraalink.hub.ui.theme.HubIcon
 import dev.caraalink.hub.ui.theme.HubIcons
 import dev.caraalink.hub.ui.theme.localDigits
@@ -123,3 +129,18 @@ internal fun LayoutSwitchButton(toSplit: Boolean, onClick: () -> Unit, size: and
     }
 }
 
+/** A small round glass button with a text glyph (bar flip ⇄, fold ‹ ›, split swap ⇄). */
+@Composable
+internal fun GlyphButton(glyph: String, label: Int, tag: String, size: Dp = 52.dp, onClick: () -> Unit) {
+    val description = stringResource(label)
+    HubGlass(
+        Modifier.size(size).testTag(tag).semantics { contentDescription = description },
+        onClick = onClick, radius = size / 2, contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            glyph,
+            style = Hub.type.body.copy(fontSize = (size.value * 0.46f).sp, fontWeight = FontWeight.Bold),
+            color = Hub.colors.textStrong,
+        )
+    }
+}

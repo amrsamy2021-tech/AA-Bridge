@@ -1,21 +1,29 @@
 package dev.caraalink.hub.ui.aa
 
 import android.content.Context
+import android.content.SharedPreferences
+import android.content.SharedPreferences.OnSharedPreferenceChangeListener
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.absolutePadding
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -30,6 +38,7 @@ import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.lifecycle.setViewTreeViewModelStoreOwner
+import androidx.preference.PreferenceManager
 import androidx.savedstate.SavedStateRegistry
 import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
@@ -46,6 +55,7 @@ import dev.caraalink.hub.ui.speedo.OverSpeedWarning
 import dev.caraalink.hub.ui.theme.HubTheme
 import dev.caraalink.hub.ui.theme.hubCanvasScale
 import java.time.Clock
+import kotlin.math.roundToInt
 
 /** What the Hub's Home button around Android Auto does. CarSession sets it; null leaves the button inert. */
 object AaHubHooks {
@@ -89,51 +99,16 @@ object AaChrome {
             layoutDirection = View.LAYOUT_DIRECTION_LOCALE
             tag = TAG_HUB_VIEW
         }
-        val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(root.context)
+        val prefs = PreferenceManager.getDefaultSharedPreferences(root.context)
         // A switch restarts Android Auto: ignore taps while one is going (PLAN §8 row 26).
         val onSwitch = { if (AaSwitch.tryBegin(System.currentTimeMillis())) AaLayouts.save(prefs, AaLayouts.other(layout)) }
-        if (layout == AaLayout.SPLIT) {
-            val aaWidth = AaLayouts.splitAaWidth(carWidth)
-            root.addView(aaArea, FrameLayout.LayoutParams(aaWidth, match, Gravity.START or Gravity.TOP))
-            hub.setContent { Themed(settings, density, clock, ticking) { HubSidebar(onHome, onSwitchLayout = onSwitch) } }
-            root.addView(hub, FrameLayout.LayoutParams(carWidth - aaWidth, match, Gravity.END or Gravity.TOP))
-        } else {
-            root.addView(aaArea, FrameLayout.LayoutParams(match, match))
-            // Side and collapsed state live here so the car-side buttons (and the phone) move the bar at once,
-            // without restarting Android Auto (PLAN §8 rows 25-26).
-            val side = androidx.compose.runtime.mutableStateOf(AaBarSide.read(prefs))
-            val collapsed = androidx.compose.runtime.mutableStateOf(prefs.getBoolean(AaBarSide.PREF_COLLAPSED, false))
-            hub.setContent {
-                Themed(settings, density, clock, ticking) {
-                    HubBarChrome(
-                        onHome = onHome, side = side.value, collapsed = collapsed.value, onSwitchLayout = onSwitch,
-                        onFlip = { prefs.edit().putString(AaBarSide.PREF, side.value.other().key).apply() },
-                        onCollapse = { c -> prefs.edit().putBoolean(AaBarSide.PREF_COLLAPSED, c).apply() },
-                    )
-                }
-            }
-            // Only as big as the bar (plus room for its shadow): a touch anywhere else goes straight to AA,
-            // and a touch on the shadow margin finds nothing to hit in Compose and falls through to AA too.
-            val wrap = ViewGroup.LayoutParams.WRAP_CONTENT
-            fun gravity(s: AaBarSide) = (if (s == AaBarSide.RIGHT) Gravity.RIGHT else Gravity.LEFT) or Gravity.TOP
-            root.addView(hub, FrameLayout.LayoutParams(wrap, wrap, gravity(side.value)))
-            val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { p, key ->
-                hub.post {
-                    when (key) {
-                        AaBarSide.PREF -> {
-                            side.value = AaBarSide.read(p)
-                            (hub.layoutParams as? FrameLayout.LayoutParams)?.let { lp ->
-                                lp.gravity = gravity(side.value)
-                                hub.layoutParams = lp
-                            }
-                        }
-                        AaBarSide.PREF_COLLAPSED -> collapsed.value = p.getBoolean(AaBarSide.PREF_COLLAPSED, false)
-                    }
-                }
-            }
-            prefs.registerOnSharedPreferenceChangeListener(listener) // the host keeps the listener alive
-            host.onDestroy = { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+        val safeRightPx = (AaLayouts.SAFE_RIGHT_DP * density.density).roundToInt()
+        val chrome = HubChromeParts(root, aaArea, hub, prefs, onHome, onSwitch) { content ->
+            hub.setContent { Themed(settings, density, clock, ticking, content) }
         }
+        val listener = if (layout == AaLayout.SPLIT) installSplit(chrome, carWidth, safeRightPx) else installBar(chrome, safeRightPx)
+        prefs.registerOnSharedPreferenceChangeListener(listener) // the host keeps the listener alive
+        host.onDestroy = { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
         // Over-speed warning (WS4, PLAN §8 row 22), the equalizer sheet (row 28) and the "switching" overlay over the whole car screen, on top of
         // AA and the bar/sidebar. Full size, but Compose only claims touches on the warning card (and the overlay
         // while a switch runs), so everything else still reaches AA.
@@ -156,21 +131,93 @@ object AaChrome {
         return host
     }
 
+    /** What both layouts put on the car screen: the root, AA's view, the Hub's view and their wiring. */
+    private class HubChromeParts(
+        val root: FrameLayout,
+        val aaArea: View,
+        val hub: ComposeView,
+        val prefs: SharedPreferences,
+        val onHome: () -> Unit,
+        val onSwitch: () -> Unit,
+        val setContent: (@Composable () -> Unit) -> Unit,
+    )
+
+    /**
+     * Split: Android Auto on one side, the sidebar on the other. The ⇄ in the sidebar (and the phone) swaps the
+     * sides at once: AA keeps its width, so its session and margins stay as they are (PLAN §8 row 29).
+     */
+    private fun installSplit(parts: HubChromeParts, carWidth: Int, safeRightPx: Int): OnSharedPreferenceChangeListener {
+        val match = ViewGroup.LayoutParams.MATCH_PARENT
+        val aaSide = mutableStateOf(AaSplitSide.read(parts.prefs))
+        fun frames() = AaLayouts.splitFrames(carWidth, aaSide.value, safeRightPx)
+        val f = frames()
+        parts.root.addView(parts.aaArea, FrameLayout.LayoutParams(f.aaWidth, match, Gravity.LEFT or Gravity.TOP).apply { leftMargin = f.aaLeft })
+        parts.setContent {
+            HubSidebar(
+                parts.onHome, onSwitchLayout = parts.onSwitch, aaSide = aaSide.value,
+                onSwapSides = { parts.prefs.edit().putString(AaSplitSide.PREF, aaSide.value.other().key).apply() },
+            )
+        }
+        parts.root.addView(parts.hub, FrameLayout.LayoutParams(f.hubWidth, match, Gravity.LEFT or Gravity.TOP).apply { leftMargin = f.hubLeft })
+        return OnSharedPreferenceChangeListener { p, key ->
+            if (key != AaSplitSide.PREF) return@OnSharedPreferenceChangeListener
+            parts.hub.post {
+                aaSide.value = AaSplitSide.read(p)
+                val n = frames()
+                parts.aaArea.updateFrame(n.aaLeft, n.aaWidth)
+                parts.hub.updateFrame(n.hubLeft, n.hubWidth)
+            }
+        }
+    }
+
+    /**
+     * Full: Android Auto fills the screen and the bar floats over it. The bar's view is only as big as the bar
+     * (plus room for its shadow), so a touch anywhere else goes straight to AA; it is dragged by its grip,
+     * flipped by ⇄ and folded by ‹/›, all without restarting Android Auto (PLAN §8 rows 25, 26, 29).
+     */
+    private fun installBar(parts: HubChromeParts, safeRightPx: Int): OnSharedPreferenceChangeListener {
+        val match = ViewGroup.LayoutParams.MATCH_PARENT
+        val wrap = ViewGroup.LayoutParams.WRAP_CONTENT
+        parts.root.addView(parts.aaArea, FrameLayout.LayoutParams(match, match))
+        val side = mutableStateOf(AaBarSide.LEFT)
+        val collapsed = mutableStateOf(parts.prefs.getBoolean(AaBarSide.PREF_COLLAPSED, false))
+        val mover = AaBarMover(parts.hub, parts.root, safeRightPx, parts.prefs) { side.value = it }
+        parts.setContent {
+            HubBarChrome(
+                onHome = parts.onHome, side = side.value, collapsed = collapsed.value, onSwitchLayout = parts.onSwitch,
+                onFlip = { AaBarPosition.save(parts.prefs, mover.position.flipped()) },
+                onCollapse = { c -> parts.prefs.edit().putBoolean(AaBarSide.PREF_COLLAPSED, c).apply() },
+                onDrag = { d -> mover.drag(d.x, d.y).let { (x, y) -> Offset(x, y) } },
+                onDragEnd = mover::save,
+            )
+        }
+        parts.root.addView(parts.hub, FrameLayout.LayoutParams(wrap, wrap, Gravity.LEFT or Gravity.TOP))
+        return OnSharedPreferenceChangeListener { p, key ->
+            parts.hub.post {
+                when (key) {
+                    AaBarPosition.PREF -> mover.place(AaBarPosition.read(p))
+                    // The phone's left/right setting: that side's edge, same height.
+                    AaBarSide.PREF -> AaBarPosition.save(p, mover.position.onSide(AaBarSide.read(p)))
+                    AaBarSide.PREF_COLLAPSED -> collapsed.value = p.getBoolean(AaBarSide.PREF_COLLAPSED, false)
+                }
+            }
+        }
+    }
+
+    private fun View.updateFrame(left: Int, width: Int) {
+        val lp = layoutParams as FrameLayout.LayoutParams
+        lp.leftMargin = left
+        lp.width = width
+        layoutParams = lp
+    }
+
     const val TAG_HUB_VIEW = "aa_hub_chrome"
     const val TAG_WARNING_VIEW = "aa_overspeed"
 
-    /**
-     * The bar's inset from its corner plus room for its shadow. Top-left by default (Android Auto keeps its
-     * own turn card top-right); the phone can move it top-right (`hub_aa_bar_side`).
-     */
-    internal fun barPadding(side: AaBarSide): Modifier = if (side == AaBarSide.RIGHT) {
-        Modifier.absolutePadding(
-            left = 24.dp, top = AaLayouts.BAR_INSET_DP.dp, right = (AaLayouts.BAR_INSET_DP + AaLayouts.SAFE_RIGHT_DP).dp, bottom = 30.dp,
-        )
-    } else {
-        Modifier.absolutePadding(left = AaLayouts.BAR_INSET_DP.dp, top = AaLayouts.BAR_INSET_DP.dp, right = 24.dp, bottom = 30.dp)
-    }
-
+    /** The bar's inset from the screen edges plus room for its shadow (the overscanned right strip is kept free separately). */
+    internal fun barPadding(): Modifier = Modifier.absolutePadding(
+        left = AaLayouts.BAR_INSET_DP.dp, top = AaLayouts.BAR_INSET_DP.dp, right = 24.dp, bottom = 30.dp,
+    )
 
     @Composable
     private fun Themed(
@@ -244,19 +291,26 @@ fun AaChromePreview(
     barCollapsed: Boolean = false,
     onFlip: (() -> Unit)? = null,
     onCollapse: ((Boolean) -> Unit)? = null,
+    splitSide: AaSplitSide = AaSplitSide.AA_LEFT,
+    onSwapSides: (() -> Unit)? = null,
+    onDrag: ((Offset) -> Offset)? = null,
     aa: @Composable () -> Unit = { FakeAaSurface() },
 ) {
     Box(Modifier.fillMaxSize()) {
         when (layout) {
             AaLayout.SPLIT -> {
-                val fraction = AaLayouts.splitAaWidth(carWidthPx).toFloat() / carWidthPx
                 val direction = LocalLayoutDirection.current
-                // Android Auto stays on the left in Arabic too; only the sidebar's own content is right-to-left.
+                // The car screen is laid out left to right in Arabic too; only the sidebar's own content is right-to-left.
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                    androidx.compose.foundation.layout.Row(Modifier.fillMaxSize()) {
-                        Box(Modifier.weight(fraction).fillMaxSize()) { aa() }
-                        Box(Modifier.weight(1f - fraction).fillMaxSize()) {
-                            CompositionLocalProvider(LocalLayoutDirection provides direction) { HubSidebar(onHome, onSwitchLayout = onSwitchLayout) }
+                    BoxWithConstraints(Modifier.fillMaxSize()) {
+                        // Same frames as the car, scaled from car px to this canvas.
+                        val px = maxWidth / carWidthPx
+                        val f = AaLayouts.splitFrames(carWidthPx, splitSide, (AaLayouts.SAFE_RIGHT_DP * carWidthPx / maxWidth.value).toInt())
+                        Box(Modifier.offset(x = px * f.aaLeft).width(px * f.aaWidth).fillMaxHeight()) { aa() }
+                        Box(Modifier.offset(x = px * f.hubLeft).width(px * f.hubWidth).fillMaxHeight()) {
+                            CompositionLocalProvider(LocalLayoutDirection provides direction) {
+                                HubSidebar(onHome, onSwitchLayout = onSwitchLayout, aaSide = splitSide, onSwapSides = onSwapSides)
+                            }
                         }
                     }
                 }
@@ -264,8 +318,12 @@ fun AaChromePreview(
             AaLayout.FULL_BAR -> {
                 aa()
                 val corner = if (barSide == AaBarSide.RIGHT) AbsoluteAlignment.TopRight else AbsoluteAlignment.TopLeft
-                Box(Modifier.align(corner)) {
-                    HubBarChrome(onHome, barSide, barCollapsed, onSwitchLayout, onFlip = onFlip, onCollapse = onCollapse)
+                val safe = if (barSide == AaBarSide.RIGHT) AaLayouts.SAFE_RIGHT_DP.dp else 0.dp
+                Box(Modifier.align(corner).absolutePadding(right = safe)) {
+                    HubBarChrome(
+                        onHome, barSide, barCollapsed, onSwitchLayout, onFlip = onFlip, onCollapse = onCollapse,
+                        onDrag = onDrag, onDragEnd = {},
+                    )
                 }
             }
             AaLayout.PLAIN -> aa()
