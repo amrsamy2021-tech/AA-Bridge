@@ -3,6 +3,9 @@ package dev.caraalink.hub.store
 import dev.caraalink.hub.core.CarDocument
 import dev.caraalink.hub.core.DocumentKind
 import dev.caraalink.hub.core.DocumentRepo
+import dev.caraalink.hub.core.DriveEvent
+import dev.caraalink.hub.core.DriveEventKind
+import dev.caraalink.hub.core.DriveEventRepo
 import dev.caraalink.hub.core.Expense
 import dev.caraalink.hub.core.ExpenseCategory
 import dev.caraalink.hub.core.ExpenseRepo
@@ -10,6 +13,10 @@ import dev.caraalink.hub.core.Hazard
 import dev.caraalink.hub.core.HazardKind
 import dev.caraalink.hub.core.HazardRepo
 import dev.caraalink.hub.core.HazardSource
+import dev.caraalink.hub.core.PerfKind
+import dev.caraalink.hub.core.PerfRepo
+import dev.caraalink.hub.core.PerfRun
+import dev.caraalink.hub.core.SpeedSample
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -54,4 +61,32 @@ class RoomHazardRepo(private val dao: HazardDao) : HazardRepo {
     private fun Hazard.toEntity() = HazardEntity(
         id, kind.name, source.name, lat, lon, bearingDeg, limitKmh, confirmations, createdMs, note,
     )
+}
+
+class RoomDriveEventRepo(private val dao: DriveEventDao) : DriveEventRepo {
+    override fun since(fromMs: Long): Flow<List<DriveEvent>> = dao.since(fromMs).map { list ->
+        list.map { DriveEvent(it.id, it.atMs, enumOr(it.kind, DriveEventKind.OVER_LIMIT), it.value, it.lat, it.lon) }
+    }
+    override suspend fun add(e: DriveEvent): Long =
+        dao.insert(DriveEventEntity(0, e.atMs, e.kind.name, e.value, e.lat, e.lon))
+}
+
+class RoomPerfRepo(private val dao: PerfRunDao) : PerfRepo {
+    override val runs: Flow<List<PerfRun>> = dao.all().map { list ->
+        list.map { PerfRun(it.id, it.atMs, enumOr(it.kind, PerfKind.ZERO_100), it.result, it.accuracy, decodeCurve(it.curve)) }
+    }
+    override suspend fun add(r: PerfRun): Long =
+        dao.insert(PerfRunEntity(0, r.atMs, r.kind.name, r.result, r.accuracy, encodeCurve(r.curve)))
+
+    companion object {
+        /** "tMs:kmh;tMs:kmh"; malformed parts are skipped. */
+        fun encodeCurve(curve: List<SpeedSample>): String = curve.joinToString(";") { "${it.tMs}:${it.kmh}" }
+
+        fun decodeCurve(text: String): List<SpeedSample> = text.split(';').mapNotNull { part ->
+            val (t, v) = part.split(':').takeIf { it.size == 2 } ?: return@mapNotNull null
+            val tMs = t.toLongOrNull() ?: return@mapNotNull null
+            val kmh = v.toFloatOrNull() ?: return@mapNotNull null
+            SpeedSample(tMs, kmh)
+        }
+    }
 }

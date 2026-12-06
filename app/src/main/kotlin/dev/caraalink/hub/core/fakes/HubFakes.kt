@@ -24,6 +24,8 @@ class HubFakes(val clock: Clock = Clock.system(CAIRO)) {
     val hazards = FakeHazardRepo()
     val expenses = FakeExpenseRepo()
     val documents = FakeDocumentRepo()
+    val driveEvents = FakeDriveEventRepo()
+    val perfRuns = FakePerfRepo()
     val voice = FakeVoiceSource()
     val messages = FakeMessageSource()
 

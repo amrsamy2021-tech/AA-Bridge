@@ -7,11 +7,16 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import dev.caraalink.hub.core.CarDocument
 import dev.caraalink.hub.core.DocumentKind
+import dev.caraalink.hub.core.DriveEvent
+import dev.caraalink.hub.core.DriveEventKind
 import dev.caraalink.hub.core.Expense
 import dev.caraalink.hub.core.ExpenseCategory
 import dev.caraalink.hub.core.Hazard
 import dev.caraalink.hub.core.HazardKind
 import dev.caraalink.hub.core.HazardSource
+import dev.caraalink.hub.core.PerfKind
+import dev.caraalink.hub.core.PerfRun
+import dev.caraalink.hub.core.SpeedSample
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -52,6 +57,8 @@ class RoomV3Test {
             assertEquals(12.5f, db.trips().all().first().single().km, 0f)
             val id = RoomExpenseRepo(db.expenses()).upsert(Expense(0, 5, ExpenseCategory.WASH, 150f, null, null))
             assertEquals(ExpenseCategory.WASH, RoomExpenseRepo(db.expenses()).expenses.first().single { it.id == id }.category)
+            RoomDriveEventRepo(db.driveEvents()).add(DriveEvent(0, 3, DriveEventKind.HARD_ACCEL, 9f, null, null))
+            assertEquals(1, db.driveEvents().since(0).first().size)
         } finally {
             db.close()
             ctx.deleteDatabase(name)
@@ -79,8 +86,24 @@ class RoomV3Test {
             val e = expenses.upsert(Expense(0, 10, ExpenseCategory.FINES, 200f, "سرعة", 12_000f))
             expenses.delete(e)
             assertEquals(emptyList<Expense>(), expenses.expenses.first())
+
+            val events = RoomDriveEventRepo(db.driveEvents())
+            events.add(DriveEvent(0, 1_000, DriveEventKind.HARD_BRAKE, 14f, 31.2, 29.9))
+            events.add(DriveEvent(0, 5_000, DriveEventKind.OVER_LIMIT, 12f, null, null))
+            assertEquals(listOf(DriveEventKind.OVER_LIMIT), events.since(2_000).first().map { it.kind })
+
+            val perf = RoomPerfRepo(db.perfRuns())
+            val curve = listOf(SpeedSample(0, 0f), SpeedSample(4_200, 61.5f), SpeedSample(11_300, 100f))
+            perf.add(PerfRun(0, 9_000, PerfKind.ZERO_100, 11.3f, 3f, curve))
+            assertEquals(curve, perf.runs.first().single().curve)
         } finally {
             db.close()
         }
+    }
+
+    @Test fun curveCodecSkipsBrokenParts() {
+        assertEquals(listOf(SpeedSample(10, 5.5f)), RoomPerfRepo.decodeCurve("10:5.5;x:1;7;"))
+        assertEquals("", RoomPerfRepo.encodeCurve(emptyList()))
+        assertEquals(emptyList<SpeedSample>(), RoomPerfRepo.decodeCurve(""))
     }
 }

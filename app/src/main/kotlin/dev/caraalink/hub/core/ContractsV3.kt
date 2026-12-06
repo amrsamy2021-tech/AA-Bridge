@@ -29,12 +29,32 @@ data class HazardAhead(val hazard: Hazard, val distanceM: Int)
 
 enum class LimitSource { OSM, DEFAULT, USER }
 
+enum class FatigueReason { LONG_DRIVE, NIGHT_DRIVE }
+
+enum class RestStopKind { REST_AREA, CAFE, FUEL }
+
+data class RestStop(val name: String?, val kind: RestStopKind, val lat: Double, val lon: Double, val distanceM: Int)
+
+/** Rule-based (time and hour), not detection. [restStop] is the nearest one ahead when known. */
+data class FatigueAlert(val reason: FatigueReason, val drivingMinutes: Int, val restStop: RestStop?)
+
+/** [justAddedCameraId] is set for a few seconds after a camera is added, for the undo toast. */
 data class RoadState(
     val limitKmh: Int? = null, val limitSource: LimitSource = LimitSource.DEFAULT,
     val nextCamera: HazardAhead? = null, val nextBump: HazardAhead? = null,
+    val fatigue: FatigueAlert? = null, val justAddedCameraId: Long? = null,
 )
 
-interface RoadSource { val road: StateFlow<RoadState> }
+interface RoadSource {
+    val road: StateFlow<RoadState>
+    /** Adds a USER camera at the current fix and heading (bar pin, voice). Null when there is no fix. */
+    suspend fun addCameraHere(): Long?
+    suspend fun undoAddCamera(id: Long)
+    /** The driver says a learned bump is not real. */
+    suspend fun notABump(id: Long)
+    fun snoozeFatigue()
+    fun dismissFatigue()
+}
 
 interface HazardRepo {
     val all: Flow<List<Hazard>>
@@ -61,6 +81,32 @@ sealed interface MotionEvent {
 interface MotionEvents {
     val events: SharedFlow<MotionEvent>
     val mounted: StateFlow<Boolean>
+}
+
+// ── Driving report and performance (WS6) ─────────────────────────────────────────────────────────────
+
+enum class DriveEventKind { HARD_BRAKE, HARD_ACCEL, OVER_LIMIT }
+
+/** [value] = km/h per s for brake/accel, seconds over the limit for OVER_LIMIT. */
+data class DriveEvent(val id: Long, val atMs: Long, val kind: DriveEventKind, val value: Float, val lat: Double?, val lon: Double?)
+
+interface DriveEventRepo {
+    fun since(fromMs: Long): Flow<List<DriveEvent>>
+    suspend fun add(e: DriveEvent): Long
+}
+
+enum class PerfKind { ZERO_100, MID_80_120, QUARTER_MILE_400M, BRAKE_100_0 }
+
+data class SpeedSample(val tMs: Long, val kmh: Float)
+
+/** [result] is seconds, or metres for BRAKE_100_0. [accuracy] is the GPS accuracy in metres during the run. */
+data class PerfRun(
+    val id: Long, val atMs: Long, val kind: PerfKind, val result: Float, val accuracy: Float, val curve: List<SpeedSample>,
+)
+
+interface PerfRepo {
+    val runs: Flow<List<PerfRun>>
+    suspend fun add(r: PerfRun): Long
 }
 
 // ── Wallet: expenses and papers (WS6) ───────────────────────────────────────────────────────────────
@@ -99,13 +145,19 @@ sealed interface VoiceState {
     data class Heard(val text: String, val final: Boolean) : VoiceState
     /** What was understood and done, in the user's language, for the result card. */
     data class Done(val heard: String, val reply: String) : VoiceState
+    /** A risky action (sending a reply) waits for yes or no, by voice on the next turn or by [VoiceSource.answer]. */
+    data class Confirm(val heard: String, val question: String) : VoiceState
     data class Failed(val reason: String) : VoiceState
 }
 
 interface VoiceSource {
     val state: StateFlow<VoiceState>
+    /** Mic level 0..1 for the orb animation. */
+    val level: StateFlow<Float>
     /** Push-to-talk: starts one listening turn. */
     fun listen()
+    /** Answers a [VoiceState.Confirm] from the screen. */
+    fun answer(yes: Boolean)
     fun cancel()
 }
 

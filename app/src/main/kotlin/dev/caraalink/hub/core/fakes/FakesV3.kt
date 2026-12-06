@@ -2,6 +2,8 @@ package dev.caraalink.hub.core.fakes
 
 import dev.caraalink.hub.core.CarDocument
 import dev.caraalink.hub.core.DocumentRepo
+import dev.caraalink.hub.core.DriveEvent
+import dev.caraalink.hub.core.DriveEventRepo
 import dev.caraalink.hub.core.Expense
 import dev.caraalink.hub.core.ExpenseRepo
 import dev.caraalink.hub.core.Hazard
@@ -11,6 +13,8 @@ import dev.caraalink.hub.core.MessageSource
 import dev.caraalink.hub.core.MotionEvent
 import dev.caraalink.hub.core.MotionEvents
 import dev.caraalink.hub.core.Msg
+import dev.caraalink.hub.core.PerfRepo
+import dev.caraalink.hub.core.PerfRun
 import dev.caraalink.hub.core.RoadSource
 import dev.caraalink.hub.core.RoadState
 import dev.caraalink.hub.core.VoiceSource
@@ -21,6 +25,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 
 // v3 fakes (WS0b): quiet defaults so every screen renders before its workstream lands. Owners may give
@@ -29,6 +34,11 @@ import kotlinx.coroutines.flow.update
 class FakeRoadSource : RoadSource {
     val state = MutableStateFlow(RoadState())
     override val road: StateFlow<RoadState> = state.asStateFlow()
+    override suspend fun addCameraHere(): Long? = null
+    override suspend fun undoAddCamera(id: Long) = Unit
+    override suspend fun notABump(id: Long) = Unit
+    override fun snoozeFatigue() = Unit
+    override fun dismissFatigue() = Unit
 }
 
 class FakeMotionEvents : MotionEvents {
@@ -80,7 +90,10 @@ class FakeDocumentRepo : DocumentRepo {
 class FakeVoiceSource : VoiceSource {
     val stateFlow = MutableStateFlow<VoiceState>(VoiceState.Idle)
     override val state: StateFlow<VoiceState> = stateFlow.asStateFlow()
+    val levelFlow = MutableStateFlow(0f)
+    override val level: StateFlow<Float> = levelFlow.asStateFlow()
     override fun listen() { stateFlow.value = VoiceState.Listening }
+    override fun answer(yes: Boolean) { stateFlow.value = VoiceState.Idle }
     override fun cancel() { stateFlow.value = VoiceState.Idle }
 }
 
@@ -89,4 +102,26 @@ class FakeMessageSource : MessageSource {
     override val inbox: StateFlow<List<Msg>> = list.asStateFlow()
     override suspend fun reply(key: String, text: String): Boolean = list.value.any { it.key == key && it.canReply }
     override fun clear() { list.value = emptyList() }
+}
+
+class FakeDriveEventRepo : DriveEventRepo {
+    private val list = MutableStateFlow<List<DriveEvent>>(emptyList())
+    private var nextId = 1L
+    override fun since(fromMs: Long): Flow<List<DriveEvent>> = list.map { all -> all.filter { it.atMs >= fromMs } }
+    override suspend fun add(e: DriveEvent): Long {
+        val id = nextId++
+        list.update { old -> (old + e.copy(id = id)).sortedBy { it.atMs } }
+        return id
+    }
+}
+
+class FakePerfRepo : PerfRepo {
+    private val list = MutableStateFlow<List<PerfRun>>(emptyList())
+    private var nextId = 1L
+    override val runs: Flow<List<PerfRun>> = list
+    override suspend fun add(r: PerfRun): Long {
+        val id = nextId++
+        list.update { old -> (old + r.copy(id = id)).sortedByDescending { it.atMs } }
+        return id
+    }
 }

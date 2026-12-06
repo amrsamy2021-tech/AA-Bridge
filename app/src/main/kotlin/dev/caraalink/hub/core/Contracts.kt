@@ -21,7 +21,11 @@ data class NowPlaying(val title: String, val artist: String?, val art: Bitmap?, 
 enum class MediaCmd { PLAY_PAUSE, NEXT, PREVIOUS }
 interface MediaSource { val nowPlaying: StateFlow<NowPlaying?>; fun send(cmd: MediaCmd) }
 
-data class NavStep(val instruction: String, val distance: String?, val street: String?, val eta: String?, val icon: Bitmap?)
+/** [remainingKm] = distance left to the destination when Maps shows it (travel auto-start), else null. */
+data class NavStep(
+    val instruction: String, val distance: String?, val street: String?, val eta: String?, val icon: Bitmap?,
+    val remainingKm: Float? = null,
+)
 interface NavSource { val step: StateFlow<NavStep?> }
 
 data class PrayerTime(val name: PrayerName, val at: ZonedDateTime)

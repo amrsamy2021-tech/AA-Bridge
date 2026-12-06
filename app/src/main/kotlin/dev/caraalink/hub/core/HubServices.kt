@@ -13,6 +13,7 @@ object HubServices {  // filled by HubGraph.install(context); tests call install
     // FEATURES-v3 (WS0b, ContractsV3.kt)
     lateinit var road: RoadSource; lateinit var motion: MotionEvents; lateinit var hazards: HazardRepo
     lateinit var expenses: ExpenseRepo; lateinit var documents: DocumentRepo
+    lateinit var driveEvents: DriveEventRepo; lateinit var perfRuns: PerfRepo
     lateinit var voice: VoiceSource; lateinit var messages: MessageSource
 
     /** True once something (real modules or fakes) has filled every slot. */
@@ -25,6 +26,7 @@ object HubServices {  // filled by HubGraph.install(context); tests call install
         trips = fakes.trips; fuel = fakes.fuel; maint = fakes.maint; parking = fakes.parking
         road = fakes.road; motion = fakes.motion; hazards = fakes.hazards
         expenses = fakes.expenses; documents = fakes.documents
+        driveEvents = fakes.driveEvents; perfRuns = fakes.perfRuns
         voice = fakes.voice; messages = fakes.messages
     }
 }

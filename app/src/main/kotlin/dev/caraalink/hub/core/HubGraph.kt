@@ -23,6 +23,7 @@ object HubGraph {
         val trips: TripRepo, val fuel: FuelRepo, val maint: MaintRepo, val parking: ParkingRepo,
         // FEATURES-v3 (WS0b)
         val expenses: ExpenseRepo, val documents: DocumentRepo, val hazards: HazardRepo,
+        val driveEvents: DriveEventRepo, val perfRuns: PerfRepo,
     )
 
     @Volatile private var liveInstalled = false
@@ -46,6 +47,8 @@ object HubGraph {
         HubServices.expenses = stores.expenses
         HubServices.documents = stores.documents
         HubServices.hazards = stores.hazards
+        HubServices.driveEvents = stores.driveEvents
+        HubServices.perfRuns = stores.perfRuns
         HubServices.road = RoadModule.create(ctx)
         HubServices.motion = MotionModule.create(ctx)
         HubServices.voice = VoiceModule.create(ctx)
