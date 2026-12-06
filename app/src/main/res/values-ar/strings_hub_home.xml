@@ -48,6 +48,7 @@
     <string name="hub_good_evening">مساء الخير</string>
     <string name="hub_greeting_name">%1$s يا %2$s</string>
     <string name="hub_dua_title">دعاء الركوب</string>
+    <string name="hub_dua_button">دعاء السفر</string>
     <string name="hub_welcome_tap">المس الشاشة عشان تبدأ</string>
     <string name="hub_welcome_tap_car">المس الشاشة عشان تبدأ · اسحب عشان تلف العربية</string>
 

@@ -64,6 +64,7 @@ class Ws2ScreenshotTest(private val screen: String, private val size: String, pr
         val (w, h) = SIZES.getValue(size)
         val hubScreen = if (screen == "welcome_car") HubScreen.WELCOME else HubScreen.valueOf(screen.uppercase())
         WelcomeTestHooks.carFrames = if (screen == "welcome_car") testCarFrames() else null
+        WelcomeTestHooks.bundledCar = false // no MP4 decoding under Robolectric
         compose.setContent {
             // A frame of the car screen's size: HubCanvas scales from its constraints, as on the real display.
             Box(Modifier.size(w.dp, h.dp).testTag("ws2_frame")) {
@@ -76,5 +77,6 @@ class Ws2ScreenshotTest(private val screen: String, private val size: String, pr
             "src/test/screenshots/ws2/${screen}_${size}_${THEMES[theme]}.png",
         )
         WelcomeTestHooks.carFrames = null
+        WelcomeTestHooks.bundledCar = true
     }
 }

@@ -49,6 +49,7 @@
     <string name="hub_good_evening">Good evening</string>
     <string name="hub_greeting_name">%1$s, %2$s</string>
     <string name="hub_dua_title">Travel dua</string>
+    <string name="hub_dua_button">Travel dua</string>
     <string name="hub_welcome_tap">Touch the screen to start</string>
     <string name="hub_welcome_tap_car">Touch the screen to start · drag to turn the car</string>
 

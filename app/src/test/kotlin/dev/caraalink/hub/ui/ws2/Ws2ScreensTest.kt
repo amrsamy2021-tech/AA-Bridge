@@ -12,6 +12,8 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.click
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
@@ -29,6 +31,7 @@ import dev.caraalink.hub.ui.welcome.WelcomeTestHooks
 import dev.caraalink.hub.ui.welcome.wrapFrame
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -50,7 +53,15 @@ class Ws2ScreensTest {
         // No text-to-speech in unit tests: Welcome paces the dua with its own timer.
         PreferenceManager.getDefaultSharedPreferences(ApplicationProvider.getApplicationContext())
             .edit().putBoolean(Ws2Prefs.DUA_VOICE, false).commit()
+        // The shipped MP4 cannot be decoded under Robolectric: Welcome without the car unless a test gives frames.
+        WelcomeTestHooks.bundledCar = false
     }
+
+    @After fun tearDown() { WelcomeTestHooks.bundledCar = true }
+
+    /** A tap on empty background (the top-left corner), away from the dua button. */
+    private fun tapBackground() =
+        compose.onNodeWithTag("hub_welcome").performTouchInput { click(Offset(12f, 12f)) }
 
     private fun render(nav: HubBackStack, ticking: Boolean = false) {
         compose.setContent { HubRoot(nav, settings = settings, clock = fakes.clock, ticking = ticking) }
@@ -66,9 +77,26 @@ class Ws2ScreensTest {
         compose.onNodeWithTag("welcome_greeting", useUnmergedTree = true).assertTextContains("مساء الخير يا عمرو")
         compose.mainClock.advanceTimeBy(30_000)
         assertEquals(HubScreen.WELCOME, nav.current.value)
-        compose.onNodeWithTag("hub_welcome").performClick()
+        tapBackground()
         compose.mainClock.advanceTimeBy(100)
         assertEquals(HubScreen.HOME, nav.current.value)
+    }
+
+    // Row 21: no dua until the button is tapped; a second tap stops it; the button never leaves Welcome.
+    @Test fun duaPlaysOnlyOnButton() {
+        compose.mainClock.autoAdvance = false
+        val nav = HubBackStack(HubScreen.WELCOME)
+        render(nav, ticking = true)
+        compose.mainClock.advanceTimeBy(30_000)
+        compose.onNodeWithTag("welcome_dua_line", useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithTag("welcome_dua_button").performClick()
+        compose.mainClock.advanceTimeBy(500)
+        compose.onNodeWithTag("welcome_dua_line", useUnmergedTree = true).assertExists()
+        assertEquals(HubScreen.WELCOME, nav.current.value)
+        compose.onNodeWithTag("welcome_dua_button").performClick()
+        compose.mainClock.advanceTimeBy(500)
+        compose.onNodeWithTag("welcome_dua_line", useUnmergedTree = true).assertDoesNotExist()
+        assertEquals(HubScreen.WELCOME, nav.current.value)
     }
 
     // Row 4c safety exception: once the car is moving faster than 10 km/h, Home on its own.
@@ -93,7 +121,7 @@ class Ws2ScreensTest {
             compose.onNodeWithTag("welcome_car", useUnmergedTree = true).performTouchInput { swipeLeft(); swipeRight() }
             compose.waitForIdle()
             assertEquals(HubScreen.WELCOME, nav.current.value)
-            compose.onNodeWithTag("hub_welcome").performClick()
+            tapBackground()
             compose.waitForIdle()
             assertEquals(HubScreen.HOME, nav.current.value)
         } finally {
@@ -112,7 +140,7 @@ class Ws2ScreensTest {
     @Test fun welcomeTapGoesHome() {
         val nav = HubBackStack(HubScreen.WELCOME)
         render(nav)
-        compose.onNodeWithTag("hub_welcome").performClick()
+        tapBackground()
         compose.waitForIdle()
         assertEquals(HubScreen.HOME, nav.current.value)
         assertEquals(listOf(HubScreen.HOME), nav.screens)
