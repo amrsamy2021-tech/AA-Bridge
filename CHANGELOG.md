@@ -53,6 +53,7 @@
 - Video (#16): YouTube's mobile site, any time: no parked-only lock and no pause when the car moves. YouTube plays freely on the car screen while driving (Amr's choice, for the kids in the back).
 
 ### WS3 — Android Auto integration
+- Equalizer over Android Auto (PLAN §8 row 28): an EQ button in the sidebar's bottom row and on the floating bar opens the equalizer sheet over the car screen.
 - Fixes from the car test (PLAN §8 row 26):
   - Bar: a ⇄ button on the car moves it between the top-left and top-right corners (`hub_aa_bar_side`), and ‹/› folds it into one round Hub chip in its corner (`hub_aa_bar_collapsed`); both apply at once, without restarting Android Auto. Everything outside the bar still goes to Android Auto.
   - Keyboard search: the app now answers Android Auto's driving-status sensor request and sends DrivingStatus (0 = unrestricted while parked or with no GPS fix, 2 = no keyboard while moving at 5 km/h or more, held 3 s before a change is sent), so Maps' search keyboard works when parked.

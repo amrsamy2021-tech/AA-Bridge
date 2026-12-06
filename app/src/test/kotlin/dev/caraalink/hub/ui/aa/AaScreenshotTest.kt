@@ -21,6 +21,7 @@ import dev.caraalink.hub.ui.HubCanvas
 import dev.caraalink.hub.ui.LocalHubClock
 import dev.caraalink.hub.ui.LocalHubSettings
 import dev.caraalink.hub.ui.LocalHubTicks
+import dev.caraalink.hub.ui.eq.EqSheet
 import dev.caraalink.hub.ui.speedo.SpeedoStyle
 import dev.caraalink.hub.ui.theme.HubTheme
 import org.junit.Assert.assertEquals
@@ -49,7 +50,10 @@ class AaScreenshotTest {
         AaSwitch.reset()
     }
 
-    @After fun idleSwitch() = AaSwitch.reset()
+    @After fun cleanUp() {
+        AaSwitch.reset()
+        EqSheet.close()
+    }
 
     private var switches = 0
     private var flips = 0
@@ -206,6 +210,23 @@ class AaScreenshotTest {
         AaSwitch.done()
         compose.waitForIdle()
         compose.onNodeWithTag(TAG_SWITCHING).assertDoesNotExist()
+    }
+
+    @Test
+    fun equalizerOpensOverAndroidAutoFromTheSidebar() {
+        render(AaLayout.SPLIT, 0, 1280)
+        compose.onNodeWithTag("eq_open").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("eq_sheet").assertExists()
+        compose.onRoot().captureRoboImage()
+    }
+
+    @Test
+    fun equalizerOpensFromTheBar() {
+        render(AaLayout.FULL_BAR, 0, 1280)
+        compose.onNodeWithTag("eq_open").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("eq_sheet").assertExists()
     }
 
     @Test

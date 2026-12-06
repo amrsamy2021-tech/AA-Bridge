@@ -40,8 +40,9 @@ import dev.caraalink.hub.core.HubSettings
 import dev.caraalink.hub.core.HubSettings.AaLayout
 import dev.caraalink.hub.ui.LocalHubClock
 import dev.caraalink.hub.ui.LocalHubSettings
-import dev.caraalink.hub.ui.speedo.OverSpeedWarning
 import dev.caraalink.hub.ui.LocalHubTicks
+import dev.caraalink.hub.ui.eq.EqSheetHost
+import dev.caraalink.hub.ui.speedo.OverSpeedWarning
 import dev.caraalink.hub.ui.theme.HubTheme
 import dev.caraalink.hub.ui.theme.hubCanvasScale
 import java.time.Clock
@@ -133,7 +134,7 @@ object AaChrome {
             prefs.registerOnSharedPreferenceChangeListener(listener) // the host keeps the listener alive
             host.onDestroy = { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
         }
-        // Over-speed warning (WS4, PLAN §8 row 22) and the "switching" overlay over the whole car screen, on top of
+        // Over-speed warning (WS4, PLAN §8 row 22), the equalizer sheet (row 28) and the "switching" overlay over the whole car screen, on top of
         // AA and the bar/sidebar. Full size, but Compose only claims touches on the warning card (and the overlay
         // while a switch runs), so everything else still reaches AA.
         val warning = ComposeView(root.context).apply {
@@ -144,6 +145,7 @@ object AaChrome {
                 Themed(settings, density, clock, ticking) {
                     Box(Modifier.fillMaxSize()) {
                         OverSpeedHost()
+                        EqSheetHost()
                         AaSwitchingOverlay()
                     }
                 }
@@ -270,6 +272,7 @@ fun AaChromePreview(
         }
         if (layout != AaLayout.PLAIN) {
             OverSpeedHost()
+            EqSheetHost()
             AaSwitchingOverlay()
         }
     }

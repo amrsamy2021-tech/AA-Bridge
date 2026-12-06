@@ -35,6 +35,7 @@ import dev.caraalink.R
 import dev.caraalink.hub.core.HubServices
 import dev.caraalink.hub.core.PrayerTime
 import dev.caraalink.hub.ui.LocalHubSettings
+import dev.caraalink.hub.ui.eq.EqButton
 import dev.caraalink.hub.ui.rememberHubNow
 import dev.caraalink.hub.ui.theme.Hub
 import dev.caraalink.hub.ui.theme.HubGlass
@@ -157,6 +158,7 @@ fun HubOverlayBarContent(
         // Neutral glass, no accent glow: speed stays the loudest thing on the bar.
         HomeButton(onHome, Modifier.heightIn(min = 58.dp).height(60.dp), radius = 30.dp, neutral = true)
         onSwitchLayout?.let { LayoutSwitchButton(toSplit = true, onClick = it, size = 60.dp) }
+        EqButton(height = 52.dp, showLabel = false)
         onFlip?.let { BarIconButton("⇄", R.string.hub_aa_bar_flip, "aa_bar_flip", it) }
         // The fold handle points to the corner the chip will sit in.
         onCollapse?.let { BarIconButton(if (side == AaBarSide.RIGHT) "›" else "‹", R.string.hub_aa_bar_collapse, "aa_bar_collapse", it) }
