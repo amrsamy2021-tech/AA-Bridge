@@ -85,9 +85,15 @@ class CarSession(
     @Volatile private var aaOpenedLayout: HubSettings.AaLayout? = null
 
     private val aaLayoutWatcher = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-        if (key != HubSettings.AA_LAYOUT && key != HubSettings.HUB_ENABLED) return@OnSharedPreferenceChangeListener
+        val barSide = key == dev.caraalink.hub.ui.aa.AaBarSide.PREF
+        if (key != HubSettings.AA_LAYOUT && key != HubSettings.HUB_ENABLED && !barSide) return@OnSharedPreferenceChangeListener
         mainHandler.post {
             if (released) return@post
+            if (barSide) {
+                // Moving the bar to the other corner is only a redraw; Android Auto keeps running.
+                if (display.mode == CarDisplay.Mode.AA && aaOpenedLayout == HubSettings.AaLayout.FULL_BAR) showAaSurface()
+                return@post
+            }
             val now = AaLayouts.active(hubSettings())
             when (AaLayouts.change(aaOpenedLayout, now)) {
                 AaLayouts.Change.NONE -> Unit

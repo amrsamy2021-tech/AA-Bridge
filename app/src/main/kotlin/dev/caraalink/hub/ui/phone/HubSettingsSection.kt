@@ -65,6 +65,7 @@ import androidx.preference.PreferenceManager
 import dev.caraalink.R
 import dev.caraalink.hub.core.HubSettings
 import dev.caraalink.hub.media.NotificationAccess
+import dev.caraalink.hub.ui.aa.AaBarSide
 import dev.caraalink.hub.ui.theme.Hub
 import dev.caraalink.hub.ui.theme.HubTheme
 import dev.caraalink.hub.ui.theme.SpeedGauge
@@ -143,6 +144,7 @@ fun HubSettingsSection(store: HubSettingsStore? = null, liveData: Boolean = stor
                 Chip(stringResource(res), v.aaLayout == layout, "hubset_aa_${layout.key}", Modifier.weight(1f)) { update { s.setAaLayout(layout) } }
             }
         }
+        if (v.aaLayout == HubSettings.AaLayout.FULL_BAR) BarSidePicker()
         Divider()
         FuelGrade.entries.forEach { g ->
             Divider()
@@ -756,3 +758,20 @@ private fun ListenerRow() {
 
 private fun listenerAllowed(context: Context): Boolean =
     NotificationAccess.isGranted(context)
+
+/** Which top corner the bar over Android Auto sits in (WS3, PLAN §8 row 25). Applies at once on the car. */
+@Composable
+private fun BarSidePicker() {
+    val context = LocalContext.current
+    val prefs = remember(context) { androidx.preference.PreferenceManager.getDefaultSharedPreferences(context) }
+    var side by remember { mutableStateOf(AaBarSide.read(prefs)) }
+    Label(stringResource(R.string.hub_set_aa_bar_side))
+    Row(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf(AaBarSide.RIGHT to R.string.hub_set_aa_bar_right, AaBarSide.LEFT to R.string.hub_set_aa_bar_left).forEach { (option, res) ->
+            Chip(stringResource(res), side == option, "hubset_bar_${option.key}", Modifier.weight(1f)) {
+                prefs.edit().putString(AaBarSide.PREF, option.key).apply()
+                side = option
+            }
+        }
+    }
+}

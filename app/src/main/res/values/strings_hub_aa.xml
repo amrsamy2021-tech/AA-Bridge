@@ -17,4 +17,9 @@
     <string name="hub_aa_limit_label">Limit</string>
     <string name="hub_aa_next_prayer">Next prayer</string>
     <string name="hub_aa_min_word">min</string>
+    <string name="hub_aa_to_split">Switch to split screen</string>
+    <string name="hub_aa_to_bar">Switch to the bar</string>
+    <string name="hub_set_aa_bar_side">Bar position</string>
+    <string name="hub_set_aa_bar_left">Left</string>
+    <string name="hub_set_aa_bar_right">Right</string>
 </resources>

@@ -4,7 +4,9 @@ import android.app.Application
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.performClick
 import androidx.preference.PreferenceManager
 import androidx.test.core.app.ApplicationProvider
@@ -44,13 +46,17 @@ class AaScreenshotTest {
         fakes.drive.setSpeed(72f)
     }
 
-    private fun render(layout: AaLayout, theme: Int, carWidthPx: Int, onHome: () -> Unit = {}) {
+    private var switches = 0
+
+    private fun render(
+        layout: AaLayout, theme: Int, carWidthPx: Int, onHome: () -> Unit = {}, side: AaBarSide = AaBarSide.LEFT,
+    ) {
         val settings = HubSettings.Values(theme = theme, aaLayout = layout)
         compose.setContent {
             CompositionLocalProvider(
                 LocalHubClock provides fakes.clock, LocalHubSettings provides settings, LocalHubTicks provides false,
             ) {
-                HubTheme(theme) { HubCanvas { AaChromePreview(layout, carWidthPx, onHome) } }
+                HubTheme(theme) { HubCanvas { AaChromePreview(layout, carWidthPx, onHome, side, onSwitchLayout = { switches++ }) } }
             }
         }
         compose.waitForIdle()
@@ -87,7 +93,7 @@ class AaScreenshotTest {
     @Test
     fun homeButtonOnTheBarGoesHome() {
         var home = 0
-        render(AaLayout.FULL_BAR, 0, 1280) { home++ }
+        render(AaLayout.FULL_BAR, 0, 1280, onHome = { home++ })
         compose.onNodeWithTag("aa_home").performClick()
         assertEquals(1, home)
     }
@@ -95,11 +101,62 @@ class AaScreenshotTest {
     @Test
     fun sidebarHomeAndPlayPause() {
         var home = 0
-        render(AaLayout.SPLIT, 0, 1280) { home++ }
+        render(AaLayout.SPLIT, 0, 1280, onHome = { home++ })
         compose.onNodeWithTag("aa_home").performClick()
         compose.onNodeWithTag("media_play_pause").performClick()
         assertEquals(1, home)
         assertEquals(listOf(MediaCmd.PLAY_PAUSE), fakes.media.sent)
+    }
+
+    @Test
+    fun overSpeedWarningShowsOverAndroidAuto() {
+        val beeps = intArrayOf(0)
+        val sound = object : dev.caraalink.hub.ui.speedo.OverSpeedSound {
+            override fun begin() {}
+            override fun beep() { beeps[0]++ }
+            override fun end() {}
+        }
+        fakes.drive.setSpeed(130f)
+        val settings = HubSettings.Values(theme = 0, aaLayout = AaLayout.FULL_BAR, speedLimitKmh = 90)
+        compose.setContent {
+            CompositionLocalProvider(
+                LocalHubClock provides fakes.clock, LocalHubSettings provides settings, LocalHubTicks provides false,
+                dev.caraalink.hub.ui.speedo.LocalOverSpeedSound provides sound,
+            ) {
+                HubTheme(0) { HubCanvas { AaChromePreview(AaLayout.FULL_BAR, 1280, onSwitchLayout = {}) } }
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithTag("overspeed_banner").assertExists()
+        compose.onRoot().captureRoboImage()
+        compose.onNodeWithTag("overspeed_ok").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("overspeed_banner").assertDoesNotExist()
+    }
+
+    @Test
+    fun barOnTheRight1280() {
+        render(AaLayout.FULL_BAR, 0, 1280, side = AaBarSide.RIGHT)
+        compose.onRoot().captureRoboImage()
+    }
+
+    @Test
+    fun switchButtonOnTheBar() {
+        render(AaLayout.FULL_BAR, 0, 1280)
+        compose.onNodeWithTag("aa_switch_layout").performClick()
+        assertEquals(1, switches)
+    }
+
+    @Test
+    fun switchButtonInTheSidebar() {
+        render(AaLayout.SPLIT, 0, 1280)
+        // Bigger gauge, smaller clock: everything still fits in 720 dp, Home included.
+        val home = compose.onNodeWithTag("aa_home").getBoundsInRoot()
+        val prayer = compose.onNodeWithTag("aa_sidebar_prayer").getBoundsInRoot()
+        org.junit.Assert.assertTrue("Home bottom ${home.bottom}", home.bottom <= 720.dp)
+        org.junit.Assert.assertTrue("prayer card above Home", prayer.bottom <= home.top)
+        compose.onNodeWithTag("aa_switch_layout").performClick()
+        assertEquals(1, switches)
     }
 
     @Test

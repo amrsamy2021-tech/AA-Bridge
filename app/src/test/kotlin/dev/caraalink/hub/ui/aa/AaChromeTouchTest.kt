@@ -81,6 +81,22 @@ class AaChromeTouchTest {
         tap(bar.left + bar.width / 2f, bar.top + 20f + 40f) // on the pill
         assertEquals("a tap on the bar must not reach Android Auto", 3, aaTouches)
         assertEquals(1280, aa.width)
+        assertEquals("the over-speed layer covers the screen but lets touches through", 1280,
+            root.findViewWithTag<View>(AaChrome.TAG_WARNING_VIEW).width)
+    }
+
+    @Test
+    fun barMovesToTheTopRightWhenPicked() {
+        androidx.preference.PreferenceManager.getDefaultSharedPreferences(
+            androidx.test.core.app.ApplicationProvider.getApplicationContext<Application>(),
+        ).edit().putString(AaBarSide.PREF, AaBarSide.RIGHT.key).commit()
+        build(AaLayout.FULL_BAR)
+        val bar = hubView()
+        assertEquals("bar sits in the top-right corner", 1280, bar.right)
+        tap(40f, 40f) // top-left corner, now free for Android Auto
+        assertEquals(1, aaTouches)
+        tap(bar.left + bar.width / 2f, bar.top + 20f + 40f) // on the pill
+        assertEquals(1, aaTouches)
     }
 
     @Test

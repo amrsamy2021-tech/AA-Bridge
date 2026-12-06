@@ -59,4 +59,23 @@ object AaLayouts {
     /** Height of the floating bar, in Hub dp (1 dp = 1 prototype px on a 1280x720 screen). */
     const val BAR_HEIGHT_DP = 80
     const val BAR_INSET_DP = 20
+
+    /** The other one of bar and split, for the switch button on the car (PLAN §8 row 25). */
+    fun other(layout: AaLayout): AaLayout = if (layout == AaLayout.SPLIT) AaLayout.FULL_BAR else AaLayout.SPLIT
+
+    /** Saves [layout]; CarSession's watcher reconnects Android Auto with the new margins. */
+    fun save(prefs: android.content.SharedPreferences, layout: AaLayout) {
+        prefs.edit().putString(HubSettings.AA_LAYOUT, layout.key).apply()
+    }
+}
+
+/** Which top corner the floating bar sits in (`hub_aa_bar_side`), on the screen as seen, in both languages. */
+enum class AaBarSide(val key: String) {
+    LEFT("left"), RIGHT("right");
+
+    companion object {
+        const val PREF = "hub_aa_bar_side"
+        fun of(key: String?): AaBarSide = entries.firstOrNull { it.key == key } ?: LEFT
+        fun read(prefs: android.content.SharedPreferences): AaBarSide = of(prefs.getString(PREF, null))
+    }
 }

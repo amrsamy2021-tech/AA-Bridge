@@ -6,20 +6,22 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.absolutePadding
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
@@ -38,6 +40,7 @@ import dev.caraalink.hub.core.HubSettings
 import dev.caraalink.hub.core.HubSettings.AaLayout
 import dev.caraalink.hub.ui.LocalHubClock
 import dev.caraalink.hub.ui.LocalHubSettings
+import dev.caraalink.hub.ui.speedo.OverSpeedWarning
 import dev.caraalink.hub.ui.LocalHubTicks
 import dev.caraalink.hub.ui.theme.HubTheme
 import dev.caraalink.hub.ui.theme.hubCanvasScale
@@ -85,29 +88,51 @@ object AaChrome {
             layoutDirection = View.LAYOUT_DIRECTION_LOCALE
             tag = TAG_HUB_VIEW
         }
+        val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(root.context)
+        val onSwitch = { AaLayouts.save(prefs, AaLayouts.other(layout)) }
         if (layout == AaLayout.SPLIT) {
             val aaWidth = AaLayouts.splitAaWidth(carWidth)
             root.addView(aaArea, FrameLayout.LayoutParams(aaWidth, match, Gravity.START or Gravity.TOP))
-            hub.setContent { Themed(settings, density, clock, ticking) { HubSidebar(onHome) } }
+            hub.setContent { Themed(settings, density, clock, ticking) { HubSidebar(onHome, onSwitchLayout = onSwitch) } }
             root.addView(hub, FrameLayout.LayoutParams(carWidth - aaWidth, match, Gravity.END or Gravity.TOP))
         } else {
             root.addView(aaArea, FrameLayout.LayoutParams(match, match))
-            hub.setContent { Themed(settings, density, clock, ticking) { HubOverlayBar(onHome, BarPadding) } }
+            val side = AaBarSide.read(prefs)
+            hub.setContent {
+                Themed(settings, density, clock, ticking) { HubOverlayBar(onHome, barPadding(side), onSwitchLayout = onSwitch) }
+            }
             // Only as big as the bar (plus room for its shadow): a touch anywhere else goes straight to AA,
             // and a touch on the shadow margin finds nothing to hit in Compose and falls through to AA too.
             val wrap = ViewGroup.LayoutParams.WRAP_CONTENT
-            root.addView(hub, FrameLayout.LayoutParams(wrap, wrap, Gravity.LEFT or Gravity.TOP))
+            val corner = if (side == AaBarSide.RIGHT) Gravity.RIGHT else Gravity.LEFT
+            root.addView(hub, FrameLayout.LayoutParams(wrap, wrap, corner or Gravity.TOP))
         }
+        // Over-speed warning (WS4, PLAN §8 row 22) over the whole car screen, on top of AA and the bar/sidebar.
+        // Full size, but Compose only claims touches on the warning card itself, so everything else still reaches AA.
+        val warning = ComposeView(root.context).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
+            layoutDirection = View.LAYOUT_DIRECTION_LOCALE
+            tag = TAG_WARNING_VIEW
+            setContent { Themed(settings, density, clock, ticking) { Box(Modifier.fillMaxSize()) { OverSpeedHost() } } }
+        }
+        root.addView(warning, FrameLayout.LayoutParams(match, match))
         host.attach(root)
         return host
     }
 
     const val TAG_HUB_VIEW = "aa_hub_chrome"
+    const val TAG_WARNING_VIEW = "aa_overspeed"
 
-    /** The bar sits in the top-left corner (Android Auto keeps its own turn card top-right), with room for its shadow. */
-    internal val BarPadding: Modifier = Modifier.absolutePadding(
-        left = AaLayouts.BAR_INSET_DP.dp, top = AaLayouts.BAR_INSET_DP.dp, right = 24.dp, bottom = 30.dp,
-    )
+    /**
+     * The bar's inset from its corner plus room for its shadow. Top-left by default (Android Auto keeps its
+     * own turn card top-right); the phone can move it top-right (`hub_aa_bar_side`).
+     */
+    internal fun barPadding(side: AaBarSide): Modifier = if (side == AaBarSide.RIGHT) {
+        Modifier.absolutePadding(left = 24.dp, top = AaLayouts.BAR_INSET_DP.dp, right = AaLayouts.BAR_INSET_DP.dp, bottom = 30.dp)
+    } else {
+        Modifier.absolutePadding(left = AaLayouts.BAR_INSET_DP.dp, top = AaLayouts.BAR_INSET_DP.dp, right = 24.dp, bottom = 30.dp)
+    }
+
 
     @Composable
     private fun Themed(
@@ -171,6 +196,8 @@ fun AaChromePreview(
     layout: AaLayout,
     carWidthPx: Int,
     onHome: () -> Unit = {},
+    barSide: AaBarSide = AaBarSide.LEFT,
+    onSwitchLayout: (() -> Unit)? = null,
     aa: @Composable () -> Unit = { FakeAaSurface() },
 ) {
     Box(Modifier.fillMaxSize()) {
@@ -183,16 +210,26 @@ fun AaChromePreview(
                     androidx.compose.foundation.layout.Row(Modifier.fillMaxSize()) {
                         Box(Modifier.weight(fraction).fillMaxSize()) { aa() }
                         Box(Modifier.weight(1f - fraction).fillMaxSize()) {
-                            CompositionLocalProvider(LocalLayoutDirection provides direction) { HubSidebar(onHome) }
+                            CompositionLocalProvider(LocalLayoutDirection provides direction) { HubSidebar(onHome, onSwitchLayout = onSwitchLayout) }
                         }
                     }
                 }
             }
             AaLayout.FULL_BAR -> {
                 aa()
-                HubOverlayBar(onHome, Modifier.align(AbsoluteAlignment.TopLeft).then(AaChrome.BarPadding))
+                val corner = if (barSide == AaBarSide.RIGHT) AbsoluteAlignment.TopRight else AbsoluteAlignment.TopLeft
+                HubOverlayBar(onHome, Modifier.align(corner).then(AaChrome.barPadding(barSide)), onSwitchLayout = onSwitchLayout)
             }
             AaLayout.PLAIN -> aa()
         }
+        if (layout != AaLayout.PLAIN) OverSpeedHost()
     }
+}
+
+/** WS4's over-speed warning fed like HubRoot feeds it. The car shows one Presentation at a time, so one tone. */
+@Composable
+private fun androidx.compose.foundation.layout.BoxScope.OverSpeedHost() {
+    val drive by HubServices.drive.state.collectAsState()
+    val s = LocalHubSettings.current
+    OverSpeedWarning(drive.speedKmh, s.speedLimitKmh, drive.hasFix, s.speedAlertSound)
 }

@@ -68,4 +68,18 @@ class AaLayoutsTest {
             HubCarRouting.onCarKey(hubEnabled = false, surface = HubCarRouting.Surface.AA, isHome = true, isBack = false),
         )
     }
+
+    @Test
+    fun switchGoesBetweenBarAndSplit() {
+        assertEquals(AaLayout.SPLIT, AaLayouts.other(AaLayout.FULL_BAR))
+        assertEquals(AaLayout.FULL_BAR, AaLayouts.other(AaLayout.SPLIT))
+        assertEquals(AaLayouts.Change.RECONNECT, AaLayouts.change(AaLayout.FULL_BAR, AaLayouts.other(AaLayout.FULL_BAR)))
+    }
+
+    @Test
+    fun barSideDefaultsToLeft() {
+        assertEquals(AaBarSide.LEFT, AaBarSide.of(null))
+        assertEquals(AaBarSide.LEFT, AaBarSide.of("nonsense"))
+        assertEquals(AaBarSide.RIGHT, AaBarSide.of("right"))
+    }
 }

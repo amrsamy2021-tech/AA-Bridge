@@ -62,7 +62,7 @@ import java.util.Locale
 
 /** The split layout's right-hand column, fed from [HubServices]. */
 @Composable
-fun HubSidebar(onHome: () -> Unit, modifier: Modifier = Modifier) {
+fun HubSidebar(onHome: () -> Unit, modifier: Modifier = Modifier, onSwitchLayout: (() -> Unit)? = null) {
     val drive by HubServices.drive.state.collectAsState()
     val today by HubServices.prayer.today.collectAsState()
     val np by HubServices.media.nowPlaying.collectAsState()
@@ -75,7 +75,7 @@ fun HubSidebar(onHome: () -> Unit, modifier: Modifier = Modifier) {
     HubSidebarContent(
         drive = drive, limitKmh = LocalHubSettings.current.speedLimitKmh, now = now, today = today,
         nowPlaying = np, onMedia = HubServices.media::send, onHome = onHome, modifier = modifier,
-        next = next, gaugeStyle = style,
+        next = next, gaugeStyle = style, onSwitchLayout = onSwitchLayout,
         gaugeBrightness = GaugeNight.brightness(today, now, prefs.getFloat(GaugeNight.PREF, GaugeNight.DEFAULT)),
     )
 }
@@ -97,6 +97,7 @@ fun HubSidebarContent(
     next: PrayerTime? = null,
     gaugeStyle: SpeedoStyle = SpeedoStyle.COCKPIT,
     gaugeBrightness: Float = 1f,
+    onSwitchLayout: (() -> Unit)? = null,
 ) {
     val c = Hub.colors
     val locale = LocalConfiguration.current.locales[0] ?: Locale.getDefault()
@@ -108,14 +109,14 @@ fun HubSidebarContent(
         ))
         Column(
             Modifier.fillMaxSize().padding(18.dp).testTag("aa_sidebar"),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             HubGlass(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Column(Modifier.padding(top = 10.dp, bottom = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(Modifier.padding(top = 8.dp, bottom = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
                         now.format(DateTimeFormatter.ofPattern("h:mm", Locale.US)),
-                        style = Hub.type.clock.copy(fontSize = 84.sp, lineHeight = 90.sp).numerals().glow(c.accent2.copy(alpha = 0.30f)),
-                        modifier = Modifier.tightLine(76.dp).testTag("aa_sidebar_clock"),
+                        style = Hub.type.clock.copy(fontSize = 48.sp, lineHeight = 52.sp).numerals().glow(c.accent2.copy(alpha = 0.30f)),
+                        modifier = Modifier.tightLine(46.dp).testTag("aa_sidebar_clock"),
                     )
                     val date = now.format(DateTimeFormatter.ofPattern("EEEE", locale)) + (today?.let { " " + hijriNoYear(it.hijri) } ?: "")
                     Text(localDigits(date), style = Hub.type.label.copy(fontSize = 16.sp), color = c.label,
@@ -123,13 +124,16 @@ fun HubSidebarContent(
                 }
             }
             HubGlass(Modifier.fillMaxWidth().testTag("aa_sidebar_speed"), contentAlignment = Alignment.Center) {
-                StyledSpeedGauge(gaugeStyle, drive.speedKmh, limitKmh, 196.dp, Modifier.padding(vertical = 12.dp),
+                StyledSpeedGauge(gaugeStyle, drive.speedKmh, limitKmh, 240.dp, Modifier.padding(vertical = 8.dp),
                     intro = true, faceBrightness = gaugeBrightness)
             }
             nowPlaying?.let { NowPlayingCard(it, onMedia, Modifier.fillMaxWidth(), compact = true) }
             next?.let { NextPrayerCard(it, now, Modifier.fillMaxWidth()) }
             Spacer(Modifier.weight(1f))
-            HomeButton(onHome, Modifier.fillMaxWidth().heightIn(min = 58.dp).height(58.dp), radius = 22.dp, neutral = true)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                HomeButton(onHome, Modifier.weight(1f).heightIn(min = 58.dp).height(58.dp), radius = 22.dp, neutral = true)
+                onSwitchLayout?.let { LayoutSwitchButton(toSplit = false, onClick = it, size = 58.dp) }
+            }
         }
     }
 }
