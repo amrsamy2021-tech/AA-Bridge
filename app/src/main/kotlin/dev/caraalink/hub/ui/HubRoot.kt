@@ -25,6 +25,7 @@ import dev.caraalink.hub.core.HubNavigator
 import dev.caraalink.hub.core.HubScreen
 import dev.caraalink.hub.core.HubServices
 import dev.caraalink.hub.core.HubSettings
+import dev.caraalink.hub.ui.eq.EqSheetHost
 import dev.caraalink.hub.ui.fuel.FuelScreen
 import dev.caraalink.hub.ui.home.HomeScreen
 import dev.caraalink.hub.ui.maint.MaintScreen
@@ -103,6 +104,8 @@ fun HubRoot(
                     // Over-speed warning over every screen (PLAN §8 row 22): glow + banner + tone until "تمام".
                     val ctx = androidx.compose.ui.platform.LocalContext.current
                     LaunchedEffect(Unit) { warmGaugeFaces(ctx) }
+                    // Equalizer sheet (PLAN §8 row 28), opened from any screen's EqButton.
+                    EqSheetHost()
                     OverSpeedWarning(drive.speedKmh, settings.speedLimitKmh, drive.hasFix, settings.speedAlertSound)
                 }
             }

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Car equalizer (PLAN §8 row 28). -->
+<resources>
+    <string name="hub_eq_title">Equalizer</string>
+    <string name="hub_eq_sub">Android Auto sound on the car speakers</string>
+    <string name="hub_eq_on">On</string>
+    <string name="hub_eq_off">Off</string>
+    <string name="hub_eq_bands_hint">10 bands · drag any point</string>
+    <string name="hub_eq_custom">Custom</string>
+    <string name="hub_eq_preset_flat">Flat</string>
+    <string name="hub_eq_preset_bass">Strong bass</string>
+    <string name="hub_eq_preset_tarab">Tarab</string>
+    <string name="hub_eq_preset_quran">Quran &amp; talk</string>
+    <string name="hub_eq_preset_rock">Rock</string>
+    <string name="hub_eq_preset_pop">Pop</string>
+    <string name="hub_eq_preset_night">Quiet night</string>
+    <string name="hub_eq_preset_car">Tuned for the car</string>
+    <string name="hub_eq_bass">Bass boost</string>
+    <string name="hub_eq_loud">Loudness</string>
+    <string name="hub_eq_surr">Surround</string>
+    <string name="hub_eq_speed">Louder with speed</string>
+    <string name="hub_eq_speed_sub">Covers road noise</string>
+    <string name="hub_eq_speed_axis">km/h → extra volume steps</string>
+    <string name="hub_eq_left">Left</string>
+    <string name="hub_eq_right">Right</string>
+    <string name="hub_eq_waiting">Play something and the equalizer picks it up</string>
+    <string name="hub_eq_open">Equalizer</string>
+    <string name="hub_set_eq">Equalizer</string>
+    <string name="hub_set_eq_open">Open the equalizer</string>
+</resources>

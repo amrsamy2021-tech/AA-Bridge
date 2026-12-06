@@ -134,6 +134,20 @@ class HubSettingsSectionTest {
         assertEquals(FuelGrade.G95, Refuel.gradeOf(prefs, added.id))
     }
 
+    // PLAN §8 row 28: the phone's equalizer group, its switch, and the same panel as the car in a dialog.
+    @Test fun phoneEqualizer() {
+        show()
+        compose.onNodeWithTag("hubset_eq_on").performScrollTo().performClick()
+        compose.waitForIdle()
+        assertEquals(false, dev.caraalink.hub.audio.eq.EqPrefs.read(prefs).on)
+        compose.onNodeWithTag("hubset_eq_open").performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("eq_preset_quran").performClick()
+        compose.waitForIdle()
+        assertEquals("quran", dev.caraalink.hub.audio.eq.EqPrefs.read(prefs).preset)
+        compose.onNodeWithTag("eq_panel").captureRoboImage("src/test/screenshots/ws4_phone_eq.png")
+    }
+
     @Test fun phoneSettingsGolden() {
         show()
         compose.onRoot().captureRoboImage("src/test/screenshots/ws4_phone_settings.png")
