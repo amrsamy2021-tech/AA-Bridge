@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
@@ -33,7 +34,7 @@ import dev.caraalink.hub.core.HubNavigator
 import dev.caraalink.hub.core.HubServices
 import dev.caraalink.hub.core.MaintItem
 import dev.caraalink.hub.ui.LocalHubClock
-import dev.caraalink.hub.ui.fuel.FuelStats
+import dev.caraalink.hub.ui.fuel.Refuel
 import dev.caraalink.hub.ui.theme.Hub
 import dev.caraalink.hub.ui.trips.ClayTile
 import dev.caraalink.hub.ui.theme.HubColors
@@ -58,17 +59,31 @@ object MaintColors {
 /** Service reminders: a glass card per item with its progress bar, coloured by how due it is, and "اتعمل" to reset it. */
 @Composable
 fun MaintScreen(nav: HubNavigator) {
-    val items by HubServices.maint.items.collectAsState(initial = emptyList())
+    val loaded by HubServices.maint.items.collectAsState(initial = null)
+    val items = loaded.orEmpty()
     val fills by HubServices.fuel.fills.collectAsState(initial = emptyList())
-    val odometer = FuelStats.odometerKm(fills)
+    val trips by HubServices.trips.trips.collectAsState(initial = emptyList())
+    val odometer = Refuel.odometerKm(fills, trips)
     val now = LocalHubClock.current.millis()
     val scope = rememberCoroutineScope()
     val sorted = items.map { it to MaintStatus.of(it, odometer, now) }.sortedByDescending { it.second.used }
+    // A fresh install has no items: add the four standard ones once, not set up yet (on-device test 2026-12-06).
+    val defaults = MaintDefaults.items(
+        stringResource(R.string.hub_maint_def_oil), stringResource(R.string.hub_maint_def_filter),
+        stringResource(R.string.hub_maint_def_licence), stringResource(R.string.hub_maint_def_insurance),
+    )
+    LaunchedEffect(loaded?.isEmpty()) {
+        if (loaded?.isEmpty() == true) defaults.forEach { HubServices.maint.upsert(it) }
+    }
+    val anyUnset = sorted.any { it.second.level == MaintStatus.Level.UNKNOWN }
 
     Column(Modifier.fillMaxSize().padding(HubDimens.ScreenPadding).testTag("hub_maint")) {
         ScreenHeader(
             stringResource(R.string.hub_title_maint), onBack = { nav.back() },
-            subtitle = odometer?.let { stringResource(R.string.hub_maint_odometer, grouped(it)) },
+            subtitle = listOfNotNull(
+                odometer?.let { stringResource(R.string.hub_maint_odometer, grouped(it)) },
+                if (anyUnset) stringResource(R.string.hub_maint_setup_hint) else null,
+            ).joinToString(" • ").ifEmpty { null },
         )
         LazyVerticalGrid(
             GridCells.Fixed(2), Modifier.fillMaxSize().padding(top = 18.dp),
@@ -175,3 +190,13 @@ private fun maintArt(item: MaintItem): Pair<String, androidx.compose.ui.graphics
         "cal" -> a to HubIcons.Cal
         else -> a to HubIcons.Wrench
     }
+
+/** The four standard items a fresh install starts with (ids 1-4, nothing done yet). */
+object MaintDefaults {
+    fun items(oil: String, filter: String, licence: String, insurance: String): List<MaintItem> = listOf(
+        MaintItem(1, oil, everyKm = 5_000, everyDays = 180, lastKm = null, lastAtMs = null),
+        MaintItem(2, filter, everyKm = 10_000, everyDays = null, lastKm = null, lastAtMs = null),
+        MaintItem(3, licence, everyKm = null, everyDays = 365, lastKm = null, lastAtMs = null),
+        MaintItem(4, insurance, everyKm = null, everyDays = 365, lastKm = null, lastAtMs = null),
+    )
+}

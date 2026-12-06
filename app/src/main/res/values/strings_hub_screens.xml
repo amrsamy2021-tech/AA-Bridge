@@ -164,4 +164,9 @@
     <string name="hub_trips_sum_hours_value">%1$s h</string>
     <string name="hub_trips_sum_fuel">fuel</string>
     <string name="hub_trips_sum_avg">avg km/h</string>
+    <string name="hub_maint_def_oil">Oil change</string>
+    <string name="hub_maint_def_filter">Air filter</string>
+    <string name="hub_maint_def_licence">Licence renewal</string>
+    <string name="hub_maint_def_insurance">Insurance</string>
+    <string name="hub_maint_setup_hint">Tap \"Done\" after the service and the countdown starts</string>
 </resources>
