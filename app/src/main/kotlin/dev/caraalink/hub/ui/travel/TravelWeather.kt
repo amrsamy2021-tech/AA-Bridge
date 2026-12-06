@@ -35,18 +35,19 @@ import dev.caraalink.hub.ui.theme.HubGlass
 import dev.caraalink.hub.ui.theme.HubIcon
 import dev.caraalink.hub.ui.theme.HubIcons
 import dev.caraalink.hub.ui.theme.clayRes
+import dev.caraalink.hub.ui.theme.tightLine
 
 /** "الجو على طريقك": up to four places, each with the forecast for the hour the car gets there. Fog and rain in colour. */
 @Composable
 internal fun WeatherCard(v: TravelView, modifier: Modifier) {
     val c = Hub.colors
     HubGlass(modifier.testTag("travel_weather")) {
-        Column(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 14.dp)) {
-            Text(stringResource(R.string.hub_tr_weather), style = Hub.type.label, color = c.label)
+        Column(Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 12.dp)) {
+            Text(stringResource(R.string.hub_tr_weather), style = Hub.type.caption, color = c.label, modifier = Modifier.tightLine(22.dp))
             val list = v.weather
             if (list.isEmpty()) {
                 val msg = when {
-                    v.mapsOnly -> R.string.hub_tr_maps_only
+                    v.mapsOnly -> R.string.hub_tr_needs_dest
                     v.weatherState == LoadState.LOADING -> R.string.hub_tr_weather_loading
                     else -> R.string.hub_tr_weather_offline
                 }
@@ -55,7 +56,7 @@ internal fun WeatherCard(v: TravelView, modifier: Modifier) {
                 }
                 return@Column
             }
-            Row(Modifier.fillMaxWidth().weight(1f).padding(top = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            Row(Modifier.fillMaxWidth().weight(1f).padding(top = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                 list.take(4).forEach { w -> WeatherPlace(w, v, Modifier.weight(1f)) }
             }
         }
@@ -68,11 +69,11 @@ private fun WeatherPlace(w: RoadWeather, v: TravelView, modifier: Modifier) {
     val sky = w.sky
     Column(modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceEvenly) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            SkyGlyph(sky, 30.dp)
-            Text(" ${w.tempC}°", style = Hub.type.body, color = c.textStrong)
+            SkyGlyph(sky, 28.dp)
+            Text(" ${w.tempC}°", style = Hub.type.body, color = c.textStrong, modifier = Modifier.tightLine(30.dp))
         }
         Text(
-            stringResource(skyText(sky)), style = Hub.type.label, maxLines = 1,
+            stringResource(skyText(sky)), style = Hub.type.label, maxLines = 1, modifier = Modifier.tightLine(24.dp),
             color = when (sky) {
                 RoadSky.FOG -> c.warn
                 RoadSky.RAIN -> RAIN_BLUE
@@ -84,7 +85,7 @@ private fun WeatherPlace(w: RoadWeather, v: TravelView, modifier: Modifier) {
             val km = RouteMath.roadM(r, w.alongM) / 1000 - v.hereM / 1000
             stringResource(R.string.hub_tr_after_km, TravelFormat.roundKm(km.coerceAtLeast(0.0)))
         }.orEmpty()
-        Text(label, style = Hub.type.caption, color = c.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(label, style = Hub.type.caption, color = c.label, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.tightLine(22.dp))
     }
 }
 

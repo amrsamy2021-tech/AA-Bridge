@@ -20,6 +20,7 @@
     <string name="hub_tr_estimate">تقدير من غير نت</string>
     <string name="hub_tr_maps_only">اختار وجهتك عشان تشوف البنزينات والاستراحات والجو</string>
     <string name="hub_tr_pick">اختار الوجهة</string>
+    <string name="hub_tr_needs_dest">هيظهر لما تختار الوجهة</string>
     <string name="hub_tr_arrived">وصلت بالسلامة</string>
     <string name="hub_tr_fuel_in">بنزينة بعد %1$s كم</string>
     <string name="hub_tr_fuel_due">فوّل بعد %1$s كم</string>

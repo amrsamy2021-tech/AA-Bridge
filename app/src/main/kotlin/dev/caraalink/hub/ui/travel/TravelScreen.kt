@@ -124,7 +124,7 @@ private fun Dashboard(v: TravelView, source: TravelSource, nav: HubNavigator, on
             RestCard(v, Modifier.weight(1f).fillMaxHeight())
             WeatherCard(v, Modifier.weight(1f).fillMaxHeight())
         }
-        Buttons(v, source, nav)
+        Buttons(v, source, nav, onPick)
     }
 }
 
@@ -204,7 +204,7 @@ private fun FuelCard(v: TravelView, modifier: Modifier) {
                 ?: stringResource(R.string.hub_tr_in_min, a.minutes.toString())
             stringResource(if (a.due) R.string.hub_tr_fuel_due else R.string.hub_tr_fuel_in, km) to "$name · $tail"
         }
-        v.mapsOnly -> stringResource(R.string.hub_tr_station) to stringResource(R.string.hub_tr_maps_only)
+        v.mapsOnly -> stringResource(R.string.hub_tr_station) to stringResource(R.string.hub_tr_needs_dest)
         v.stopsState == LoadState.LOADING -> stringResource(R.string.hub_tr_station) to stringResource(R.string.hub_tr_fuel_loading)
         v.stopsState == LoadState.OFFLINE -> stringResource(R.string.hub_tr_station) to stringResource(R.string.hub_tr_offline_stops)
         (v.tankPercent ?: 100) < 30 -> stringResource(R.string.hub_tr_fuel_none_low) to ""
@@ -219,7 +219,7 @@ private fun RestCard(v: TravelView, modifier: Modifier) {
     val (title, line) = when {
         a != null -> stringResource(if (a.due) R.string.hub_tr_rest_due else R.string.hub_tr_rest_in, a.minutes.toString()) to
             "${a.stop.name ?: stringResource(R.string.hub_tr_rest)} · ${stringResource(R.string.hub_tr_rest_line)}"
-        v.mapsOnly -> stringResource(R.string.hub_tr_rest) to stringResource(R.string.hub_tr_maps_only)
+        v.mapsOnly -> stringResource(R.string.hub_tr_rest) to stringResource(R.string.hub_tr_needs_dest)
         v.stopsState == LoadState.LOADING -> stringResource(R.string.hub_tr_rest) to stringResource(R.string.hub_tr_fuel_loading)
         v.stopsState == LoadState.OFFLINE -> stringResource(R.string.hub_tr_rest) to stringResource(R.string.hub_tr_offline_stops)
         else -> stringResource(R.string.hub_tr_rest_none) to ""
@@ -249,7 +249,7 @@ private fun StopCard(
 }
 
 @Composable
-private fun Buttons(v: TravelView, source: TravelSource, nav: HubNavigator) {
+private fun Buttons(v: TravelView, source: TravelSource, nav: HubNavigator, onPick: () -> Unit) {
     val ctx = LocalContext.current
     val ticks = LocalHubTicks.current
     val playing by DuaPlayer.playing.collectAsState()
@@ -269,10 +269,12 @@ private fun Buttons(v: TravelView, source: TravelSource, nav: HubNavigator) {
         ) {
             ButtonText(stringResource(R.string.hub_tr_dua), if (playing) HubIcons.Stop else HubIcons.Triangle)
         }
+        // Started by Maps without a destination: the middle button picks one instead (Maps is already navigating).
+        val dest = v.destination
         HubPrimaryButton(
-            onClick = { v.destination?.let { if (TravelServices.openInMaps(ctx, it)) nav.openAndroidAuto() } },
+            onClick = { if (dest == null) onPick() else if (TravelServices.openInMaps(ctx, dest)) nav.openAndroidAuto() },
             color = HubThemes.TileTrips, modifier = Modifier.weight(1f).fillMaxHeight().testTag("travel_maps"),
-        ) { ButtonText(stringResource(R.string.hub_tr_open_maps), HubIcons.Pin) }
+        ) { ButtonText(stringResource(if (dest == null) R.string.hub_tr_pick else R.string.hub_tr_open_maps), HubIcons.Pin) }
         HubPrimaryButton(
             onClick = { if (confirmEnd) { source.end(); nav.back() } else confirmEnd = true },
             color = if (confirmEnd) Hub.colors.hot else Color(0xFF4B5563),
@@ -296,7 +298,10 @@ internal fun DestinationPicker(modifier: Modifier = Modifier, onPick: (Place) ->
     val recent = remember { TravelPrefs(PreferenceManager.getDefaultSharedPreferences(ctx)).recent() }
     val drive by HubServices.drive.state.collectAsState()
     val here = drive.lat?.let { lat -> drive.lon?.let { lon -> GeoPoint(lat, lon) } }
-    val places = remember(recent) { TravelPlaces.forPicker(recent, max = 16) }
+    // Places right where the car is are not trips: left out (needs a fix; otherwise all are shown).
+    val places = remember(recent, here == null) {
+        TravelPlaces.forPicker(recent, max = 24).filter { p -> here == null || RouteMath.distanceM(here, p.point) > NEAR_M }.take(16)
+    }
     val recentNames = remember(recent) { recent.map { it.name }.toSet() }
     Column(modifier.fillMaxSize().testTag("travel_picker"), verticalArrangement = Arrangement.spacedBy(HubDimens.Gap)) {
         places.chunked(PICKER_COLUMNS).forEach { row ->
@@ -312,6 +317,7 @@ internal fun DestinationPicker(modifier: Modifier = Modifier, onPick: (Place) ->
 }
 
 private const val PICKER_COLUMNS = 4
+private const val NEAR_M = 15_000.0
 
 @Composable
 private fun PlaceTile(p: Place, here: GeoPoint?, recent: Boolean, modifier: Modifier, onClick: () -> Unit) {

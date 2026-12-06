@@ -20,6 +20,7 @@
     <string name="hub_tr_estimate">Offline estimate</string>
     <string name="hub_tr_maps_only">Pick your destination for fuel stops and road weather</string>
     <string name="hub_tr_pick">Pick destination</string>
+    <string name="hub_tr_needs_dest">Shows once you pick the destination</string>
     <string name="hub_tr_arrived">You arrived safely</string>
     <string name="hub_tr_fuel_in">Fuel station in %1$s km</string>
     <string name="hub_tr_fuel_due">Fill up in %1$s km</string>
