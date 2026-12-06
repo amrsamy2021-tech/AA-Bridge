@@ -4,6 +4,7 @@ import dev.caraalink.hub.core.HubCarRouting
 import dev.caraalink.hub.core.HubSettings
 import dev.caraalink.hub.core.HubSettings.AaLayout
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertFalse
 import org.junit.Test
 import kotlin.math.abs
@@ -81,5 +82,23 @@ class AaLayoutsTest {
         assertEquals(AaBarSide.LEFT, AaBarSide.of(null))
         assertEquals(AaBarSide.LEFT, AaBarSide.of("nonsense"))
         assertEquals(AaBarSide.RIGHT, AaBarSide.of("right"))
+    }
+
+    @Test
+    fun switchTapsAreDebouncedWhileOneRuns() {
+        AaSwitch.reset()
+        try {
+            assertTrue(AaSwitch.tryBegin(10_000L))
+            assertTrue(AaSwitch.busy(10_500L))
+            // A second tap while the first switch runs, or right after it ended, does nothing.
+            assertFalse(AaSwitch.tryBegin(11_000L))
+            AaSwitch.done()
+            assertFalse(AaSwitch.tryBegin(12_000L))
+            assertTrue(AaSwitch.tryBegin(10_000L + AaSwitch.DEBOUNCE_MS))
+            // Never stuck busy: the overlay gives up after its limit.
+            assertFalse(AaSwitch.busy(10_000L + AaSwitch.DEBOUNCE_MS + AaSwitch.OVERLAY_MAX_MS))
+        } finally {
+            AaSwitch.reset()
+        }
     }
 }

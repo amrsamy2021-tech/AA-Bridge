@@ -60,6 +60,12 @@ object AaLayouts {
     const val BAR_HEIGHT_DP = 80
     const val BAR_INSET_DP = 20
 
+    /**
+     * Extra room on the right edge: Amr's car panel overscans and hides about 2% of the image's right side
+     * (≈40 px of 1920, photo 2026-12-06). In Hub dp, where the screen is 1280 wide, that is 28.
+     */
+    const val SAFE_RIGHT_DP = 28
+
     /** The other one of bar and split, for the switch button on the car (PLAN §8 row 25). */
     fun other(layout: AaLayout): AaLayout = if (layout == AaLayout.SPLIT) AaLayout.FULL_BAR else AaLayout.SPLIT
 
@@ -73,9 +79,62 @@ object AaLayouts {
 enum class AaBarSide(val key: String) {
     LEFT("left"), RIGHT("right");
 
+    fun other(): AaBarSide = if (this == LEFT) RIGHT else LEFT
+
     companion object {
         const val PREF = "hub_aa_bar_side"
+        /** The bar folded down to one round chip in its corner (car-side handle). */
+        const val PREF_COLLAPSED = "hub_aa_bar_collapsed"
         fun of(key: String?): AaBarSide = entries.firstOrNull { it.key == key } ?: LEFT
         fun read(prefs: android.content.SharedPreferences): AaBarSide = of(prefs.getString(PREF, null))
+    }
+}
+
+/**
+ * A bar <-> split switch restarts Android Auto (its margins are fixed for a session), which takes a few seconds.
+ * This keeps the car's switch button from stacking restarts and tells the car screen to show "switching"
+ * until the new session's first frame (PLAN §8 row 26).
+ */
+object AaSwitch {
+    /** Taps closer together than this are ignored. */
+    const val DEBOUNCE_MS = 4_000L
+
+    /** The overlay never stays longer than this, even if no frame ever arrives. */
+    const val OVERLAY_MAX_MS = 15_000L
+
+    private val since = kotlinx.coroutines.flow.MutableStateFlow(0L)
+
+    /** When the switch in progress started (wall clock ms), or 0 when none is. */
+    val busySince: kotlinx.coroutines.flow.StateFlow<Long> = since
+
+    @Volatile private var lastAt = 0L
+
+    fun busy(now: Long): Boolean = since.value != 0L && now - since.value < OVERLAY_MAX_MS
+
+    /** A tap on the car's switch button: true if it may switch now, false while one is still going. */
+    @Synchronized
+    fun tryBegin(now: Long): Boolean {
+        if (busy(now) || (lastAt != 0L && now - lastAt < DEBOUNCE_MS)) return false
+        lastAt = now
+        since.value = now
+        return true
+    }
+
+    /** A switch that did not come from the car button (the phone's settings): show the overlay too. */
+    @Synchronized
+    fun markBusy(now: Long) {
+        if (busy(now)) return
+        lastAt = now
+        since.value = now
+    }
+
+    /** The new session shows video, or gave up: hide the overlay. */
+    fun done() {
+        since.value = 0L
+    }
+
+    internal fun reset() {
+        lastAt = 0L
+        since.value = 0L
     }
 }

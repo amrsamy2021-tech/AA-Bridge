@@ -24,6 +24,8 @@ import dev.caraalink.hub.ui.LocalHubTicks
 import dev.caraalink.hub.ui.speedo.SpeedoStyle
 import dev.caraalink.hub.ui.theme.HubTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -44,19 +46,28 @@ class AaScreenshotTest {
     @Before fun installFakes() {
         HubServices.installFakes(fakes)
         fakes.drive.setSpeed(72f)
+        AaSwitch.reset()
     }
 
+    @After fun idleSwitch() = AaSwitch.reset()
+
     private var switches = 0
+    private var flips = 0
+    private val folds = mutableListOf<Boolean>()
 
     private fun render(
         layout: AaLayout, theme: Int, carWidthPx: Int, onHome: () -> Unit = {}, side: AaBarSide = AaBarSide.LEFT,
+        collapsed: Boolean = false,
     ) {
         val settings = HubSettings.Values(theme = theme, aaLayout = layout)
         compose.setContent {
             CompositionLocalProvider(
                 LocalHubClock provides fakes.clock, LocalHubSettings provides settings, LocalHubTicks provides false,
             ) {
-                HubTheme(theme) { HubCanvas { AaChromePreview(layout, carWidthPx, onHome, side, onSwitchLayout = { switches++ }) } }
+                HubTheme(theme) { HubCanvas { AaChromePreview(
+                    layout, carWidthPx, onHome, side, onSwitchLayout = { switches++ }, barCollapsed = collapsed,
+                    onFlip = { flips++ }, onCollapse = { folds += it },
+                ) } }
             }
         }
         compose.waitForIdle()
@@ -141,6 +152,24 @@ class AaScreenshotTest {
     }
 
     @Test
+    fun flipAndFoldButtonsOnTheBar() {
+        render(AaLayout.FULL_BAR, 0, 1280)
+        compose.onNodeWithTag("aa_bar_flip").performClick()
+        compose.onNodeWithTag("aa_bar_collapse").performClick()
+        assertEquals(1, flips)
+        assertEquals(listOf(true), folds)
+    }
+
+    @Test
+    fun foldedBarIsOneChipThatUnfolds() {
+        render(AaLayout.FULL_BAR, 0, 1280, collapsed = true)
+        compose.onNodeWithTag("aa_overlay_bar").assertDoesNotExist()
+        compose.onRoot().captureRoboImage()
+        compose.onNodeWithTag("aa_bar_chip").performClick()
+        assertEquals(listOf(false), folds)
+    }
+
+    @Test
     fun switchButtonOnTheBar() {
         render(AaLayout.FULL_BAR, 0, 1280)
         compose.onNodeWithTag("aa_switch_layout").performClick()
@@ -166,6 +195,17 @@ class AaScreenshotTest {
         compose.onNodeWithTag("speed_gauge_race").assertExists()
         compose.onNodeWithTag("aa_sidebar_prayer").assertExists()
         compose.onRoot().captureRoboImage()
+    }
+
+    @Test
+    fun switchingShowsAnOverlayUntilVideo() {
+        assertTrue(AaSwitch.tryBegin(100_000L))
+        render(AaLayout.SPLIT, 0, 1280)
+        compose.onNodeWithTag(TAG_SWITCHING).assertExists()
+        compose.onRoot().captureRoboImage()
+        AaSwitch.done()
+        compose.waitForIdle()
+        compose.onNodeWithTag(TAG_SWITCHING).assertDoesNotExist()
     }
 
     @Test

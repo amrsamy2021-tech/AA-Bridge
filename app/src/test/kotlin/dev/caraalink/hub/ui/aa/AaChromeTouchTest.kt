@@ -35,7 +35,10 @@ class AaChromeTouchTest {
     private lateinit var root: FrameLayout
     private lateinit var aa: View
 
-    @Before fun installFakes() = HubServices.installFakes(fakes)
+    @Before fun installFakes() {
+        HubServices.installFakes(fakes)
+        AaSwitch.reset()
+    }
 
     private fun build(layout: AaLayout, settings: HubSettings.Values = HubSettings.Values(aaLayout = layout)): ComposeHost? {
         val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
@@ -96,6 +99,35 @@ class AaChromeTouchTest {
         tap(40f, 40f) // top-left corner, now free for Android Auto
         assertEquals(1, aaTouches)
         tap(bar.left + bar.width / 2f, bar.top + 20f + 40f) // on the pill
+        assertEquals(1, aaTouches)
+    }
+
+    private fun relayout() {
+        shadowOf(Looper.getMainLooper()).idle()
+        root.measure(
+            View.MeasureSpec.makeMeasureSpec(1280, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(720, View.MeasureSpec.EXACTLY),
+        )
+        root.layout(0, 0, 1280, 720)
+        shadowOf(Looper.getMainLooper()).idle()
+    }
+
+    @Test
+    fun barFlipsAndFoldsLiveWithoutRebuilding() {
+        val prefs = androidx.preference.PreferenceManager.getDefaultSharedPreferences(
+            androidx.test.core.app.ApplicationProvider.getApplicationContext<Application>(),
+        )
+        build(AaLayout.FULL_BAR)
+        val bar = hubView()
+        assertEquals(0, bar.left)
+        val fullWidth = bar.width
+        prefs.edit().putString(AaBarSide.PREF, AaBarSide.RIGHT.key).commit()
+        relayout()
+        assertEquals("same view, now in the top-right corner", 1280, hubView().right)
+        prefs.edit().putBoolean(AaBarSide.PREF_COLLAPSED, true).commit()
+        relayout()
+        assertTrue("folded to a chip: ${hubView().width} < $fullWidth", hubView().width < 200)
+        tap(400f, 40f) // where the bar used to be: Android Auto again
         assertEquals(1, aaTouches)
     }
 

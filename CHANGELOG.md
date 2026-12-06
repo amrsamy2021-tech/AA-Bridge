@@ -51,6 +51,12 @@
 - Video (#16): YouTube's mobile site, any time: no parked-only lock and no pause when the car moves. YouTube plays freely on the car screen while driving (Amr's choice, for the kids in the back).
 
 ### WS3 — Android Auto integration
+- Fixes from the car test (PLAN §8 row 26):
+  - Bar: a ⇄ button on the car moves it between the top-left and top-right corners (`hub_aa_bar_side`), and ‹/› folds it into one round Hub chip in its corner (`hub_aa_bar_collapsed`); both apply at once, without restarting Android Auto. Everything outside the bar still goes to Android Auto.
+  - Keyboard search: the app now answers Android Auto's driving-status sensor request and sends DrivingStatus (0 = unrestricted while parked or with no GPS fix, 2 = no keyboard while moving at 5 km/h or more, held 3 s before a change is sent), so Maps' search keyboard works when parked.
+  - The sidebar and a right-side bar keep a 28 dp margin from the right edge, which the car's panel overscans.
+  - Bar <-> split switch: taps are ignored for 4 s and while a switch runs; a «جاري التبديل…» card with a spinner covers the car screen until the new session's first frame (15 s at most) instead of a frozen picture or the Starting screen; the restart stops the old session, waits for its teardown, then opens the new one, and restarts once more if no video comes within 8 s.
+  - Crash fix: the video decoder could fail to start on a restart (no free codec, or the surface already gone) and threw on the main thread; it is now caught and logged. Each AA picture owns its decoder, so a late surface-loss report no longer stops the new picture's decoder and an old decoder is never left running.
 - Bar over Android Auto (layout "full_bar", the default): speed, time, next prayer and a Home button; touches outside the bar go to Android Auto.
 - Split layout: Android Auto draws in the left 880/1280 of the screen, the Hub sidebar (clock and Hijri date, speed gauge, now playing, Home) fills the rest. Changing the layout reconnects Android Auto by itself.
 - Now playing from the phone's media apps and Google Maps' next turn, after the user allows notification access (one phone notification asks).
