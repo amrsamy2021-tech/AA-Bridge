@@ -105,7 +105,7 @@ private const val LOGO_SIZE = 250
 private const val LOGO_SMALL = 0.42f
 private const val LOGO_TOP_Y = 62
 
-/** Test hook: car frames to show instead of decoding `hub_welcome_car` (no MP4 decoding under Robolectric). */
+/** Test hooks: car frames to show instead of decoding a clip (picked or shipped); no MP4 decoding under Robolectric. */
 internal object WelcomeTestHooks {
     var carFrames: List<ImageBitmap>? = null
     /** False in tests that want Welcome without the shipped car (MP4 cannot be decoded under Robolectric). */
