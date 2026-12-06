@@ -93,7 +93,7 @@ class AaScreenshotTest {
     @Test
     fun homeButtonOnTheBarGoesHome() {
         var home = 0
-        render(AaLayout.FULL_BAR, 0, 1280) { home++ }
+        render(AaLayout.FULL_BAR, 0, 1280, onHome = { home++ })
         compose.onNodeWithTag("aa_home").performClick()
         assertEquals(1, home)
     }
@@ -101,7 +101,7 @@ class AaScreenshotTest {
     @Test
     fun sidebarHomeAndPlayPause() {
         var home = 0
-        render(AaLayout.SPLIT, 0, 1280) { home++ }
+        render(AaLayout.SPLIT, 0, 1280, onHome = { home++ })
         compose.onNodeWithTag("aa_home").performClick()
         compose.onNodeWithTag("media_play_pause").performClick()
         assertEquals(1, home)
