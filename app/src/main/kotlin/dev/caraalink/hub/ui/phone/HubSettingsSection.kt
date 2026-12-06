@@ -171,6 +171,8 @@ fun HubSettingsSection(store: HubSettingsStore? = null, liveData: Boolean = stor
     WalletSettingsGroup(liveData)
     // Cameras, limits, bumps and the break reminder (WS7).
     RoadSettingsGroup(liveData)
+    // Voice assistant, driving mode (auto-reply) and guest mode (WS8, FEATURES-v3 F11–F13).
+    VoiceSettingsGroup()
 
     // Prayer and dua
     var duaVoice by remember { mutableStateOf(s.duaVoice()) }

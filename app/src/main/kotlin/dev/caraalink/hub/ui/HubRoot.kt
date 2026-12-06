@@ -34,6 +34,10 @@ import dev.caraalink.R
 import dev.caraalink.hub.ui.eq.EqSheetHost
 import dev.caraalink.hub.ui.theme.HubPlaceholder
 import dev.caraalink.hub.ui.fuel.FuelScreen
+import dev.caraalink.hub.ui.guest.GuestGate
+import dev.caraalink.hub.ui.messages.MessageBanner
+import dev.caraalink.hub.ui.messages.MessagesScreen
+import dev.caraalink.hub.ui.voice.VoiceScreen
 import dev.caraalink.hub.ui.home.HomeScreen
 import dev.caraalink.hub.ui.maint.MaintScreen
 import dev.caraalink.hub.ui.parked.ParkedScreen
@@ -110,7 +114,7 @@ fun HubRoot(
                         // Quick swap (PLAN §8 row 23): Amr taps the Home gauge a lot; the default fade felt slow.
                         transitionSpec = { fadeIn(tween(90)) togetherWith fadeOut(tween(60)) },
                         label = "hub-screen",
-                    ) { s -> HubScreenContent(s, nav) }
+                    ) { s -> GuestGate(s, nav) { HubScreenContent(s, nav) } }
                     // Over-speed warning over every screen (PLAN §8 row 22): glow + banner + tone until "تمام".
                     val ctx = androidx.compose.ui.platform.LocalContext.current
                     LaunchedEffect(Unit) { warmGaugeFaces(ctx) }
@@ -120,6 +124,7 @@ fun HubRoot(
                     if (look.night && settings.nightDimPercent > 0) {
                         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = settings.nightDimPercent / 100f)).testTag("hub_night_dim"))
                     }
+                    MessageBanner(nav)
                     OverSpeedWarning(drive.speedKmh, settings.speedLimitKmh, drive.hasFix, settings.speedAlertSound)
                     // Cameras, bumps, rest alert and the camera-saved toast (WS7), under the over-speed warning.
                     RoadAlertHost()
@@ -151,8 +156,8 @@ fun HubScreenContent(screen: HubScreen, nav: HubNavigator) {
         HubScreen.REPORT -> dev.caraalink.hub.ui.report.ReportScreen(nav)
         HubScreen.PERF -> dev.caraalink.hub.ui.perf.PerfScreen(nav)
         HubScreen.ROAD -> V3Placeholder(R.string.hub_title_road, nav)
-        HubScreen.VOICE -> V3Placeholder(R.string.hub_title_voice, nav)
-        HubScreen.MESSAGES -> V3Placeholder(R.string.hub_title_messages, nav)
+        HubScreen.VOICE -> VoiceScreen(nav)
+        HubScreen.MESSAGES -> MessagesScreen(nav)
         HubScreen.TRAVEL -> V3Placeholder(R.string.hub_title_travel, nav)
         HubScreen.DASHCAM -> V3Placeholder(R.string.hub_title_dashcam, nav)
     }
