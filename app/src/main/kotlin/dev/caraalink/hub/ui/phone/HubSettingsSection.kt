@@ -169,6 +169,8 @@ fun HubSettingsSection(store: HubSettingsStore? = null, liveData: Boolean = stor
     SmartDaySettingsGroup(s, v) { write -> update(write) }
     // Car wallet and monthly report (FEATURES-v3 F5/F6, WS6).
     WalletSettingsGroup(liveData)
+    // Cameras, limits, bumps and the break reminder (WS7).
+    RoadSettingsGroup(liveData)
 
     // Prayer and dua
     var duaVoice by remember { mutableStateOf(s.duaVoice()) }

@@ -39,6 +39,9 @@ import dev.caraalink.hub.core.HubServices
 import dev.caraalink.hub.core.PrayerTime
 import dev.caraalink.hub.ui.LocalHubSettings
 import dev.caraalink.hub.ui.eq.EqButton
+import dev.caraalink.hub.ui.road.LimitSign
+import dev.caraalink.hub.ui.road.RadarPinButton
+import dev.caraalink.hub.ui.road.rememberSpeedLimitKmh
 import dev.caraalink.hub.ui.rememberHubNow
 import dev.caraalink.hub.ui.theme.Hub
 import dev.caraalink.hub.ui.theme.HubGlass
@@ -69,8 +72,11 @@ fun HubOverlayBar(
 ) {
     val drive by HubServices.drive.state.collectAsState()
     val next by HubServices.prayer.next.collectAsState()
+    val road by HubServices.road.road.collectAsState()
+    val s = LocalHubSettings.current
     HubOverlayBarContent(
-        speedKmh = drive.speedKmh, limitKmh = LocalHubSettings.current.speedLimitKmh, now = rememberHubNow(),
+        speedKmh = drive.speedKmh, limitKmh = rememberSpeedLimitKmh(), now = rememberHubNow(),
+        roadLimitKmh = road.limitKmh.takeIf { s.camerasOn }, showPin = s.camerasOn,
         next = next, onHome = onHome, modifier = modifier, onSwitchLayout = onSwitchLayout,
         onFlip = onFlip, onCollapse = onCollapse, side = side, grip = grip,
     )
@@ -168,6 +174,8 @@ fun HubOverlayBarContent(
     onCollapse: (() -> Unit)? = null,
     side: AaBarSide = AaBarSide.LEFT,
     grip: (@Composable () -> Unit)? = null,
+    roadLimitKmh: Int? = null,
+    showPin: Boolean = false,
 ) {
     val c = Hub.colors
     val over = speedKmh > limitKmh
@@ -189,6 +197,8 @@ fun HubOverlayBarContent(
             Text(stringResource(R.string.hub_aa_kmh), style = Hub.type.label.copy(fontSize = 14.sp),
                 color = c.label, modifier = Modifier.padding(bottom = 4.dp))
         }
+        // The road's limit sign (WS7), only when the offline data knows it.
+        roadLimitKmh?.let { LimitSign(it, 46.dp) }
         Divider()
         Text(
             // Same digit system as the rest of the Hub (Arabic-Indic unless the phone picks Latin).
@@ -211,6 +221,8 @@ fun HubOverlayBarContent(
         HomeButton(onHome, Modifier.heightIn(min = 58.dp).height(60.dp), radius = 30.dp, neutral = true)
         onSwitchLayout?.let { LayoutSwitchButton(toSplit = true, onClick = it, size = 60.dp) }
         EqButton(height = 52.dp, showLabel = false)
+        // One touch saves a speed camera here (WS7, agreed with Amr), with a 5 s undo.
+        if (showPin) RadarPinButton(height = 52.dp)
         onFlip?.let { GlyphButton("⇄", R.string.hub_aa_bar_flip, "aa_bar_flip", onClick = it) }
         // The fold handle points to the corner the chip will sit in.
         onCollapse?.let { GlyphButton(if (side == AaBarSide.RIGHT) "›" else "‹", R.string.hub_aa_bar_collapse, "aa_bar_collapse", onClick = it) }

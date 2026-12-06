@@ -1,0 +1,27 @@
+{
+  "version": 0.6,
+  "generator": "Overpass API (trimmed fixture for U-RD-1)",
+  "osm3s": { "timestamp_osm_base": "2026-12-06T18:00:00Z" },
+  "elements": [
+    { "type": "way", "id": 101, "tags": { "highway": "trunk", "maxspeed": "90", "name": "طريق السويس" },
+      "geometry": [ { "lat": 30.0500, "lon": 31.3000 }, { "lat": 30.0550, "lon": 31.3000 }, { "lat": 30.0600, "lon": 31.3000 } ] },
+    { "type": "way", "id": 102, "tags": { "highway": "motorway", "maxspeed": "EG:motorway" },
+      "geometry": [ { "lat": 30.0700, "lon": 31.3100 }, null, { "lat": 30.0750, "lon": 31.3150 } ] },
+    { "type": "way", "id": 103, "tags": { "highway": "primary", "oneway": "yes" },
+      "geometry": [ { "lat": 30.0400, "lon": 31.2900 }, { "lat": 30.0400, "lon": 31.2950 } ] },
+    { "type": "way", "id": 104, "tags": { "highway": "residential", "maxspeed": "30 mph" },
+      "geometry": [ { "lat": 30.0410, "lon": 31.2910 }, { "lat": 30.0420, "lon": 31.2910 } ] },
+    { "type": "way", "id": 105, "tags": { "highway": "footway", "maxspeed": "10" },
+      "geometry": [ { "lat": 30.0410, "lon": 31.2920 }, { "lat": 30.0420, "lon": 31.2920 } ] },
+    { "type": "way", "id": 106, "tags": { "highway": "secondary", "maxspeed": "none" },
+      "geometry": [ { "lat": 30.0430, "lon": 31.2920 }, { "lat": 30.0440, "lon": 31.2920 } ] },
+    { "type": "node", "id": 201, "lat": 30.0560, "lon": 31.3000, "tags": { "highway": "speed_camera", "maxspeed": "80", "direction": "N" } },
+    { "type": "node", "id": 202, "lat": 30.0580, "lon": 31.3001, "tags": { "highway": "speed_camera", "direction": "180" } },
+    { "type": "node", "id": 203, "lat": 30.0590, "lon": 31.3002, "tags": { "highway": "speed_camera", "direction": "forward", "maxspeed": "signals" } },
+    { "type": "node", "id": 301, "lat": 30.0620, "lon": 31.3010, "tags": { "amenity": "fuel", "brand": "Wataniya" } },
+    { "type": "node", "id": 302, "lat": 30.0630, "lon": 31.3010, "tags": { "amenity": "cafe", "name": "Cafe | Corner", "name:ar": "قهوة الطريق" } },
+    { "type": "node", "id": 303, "lat": 30.0640, "lon": 31.3010, "tags": { "shop": "bakery", "name": "ignored" } },
+    { "type": "way", "id": 401, "tags": { "highway": "rest_area", "name": "استراحة الريست" }, "center": { "lat": 30.0900, "lon": 31.3300 } },
+    { "type": "node", "id": 501, "lat": 30.0, "lon": 31.0 }
+  ]
+}

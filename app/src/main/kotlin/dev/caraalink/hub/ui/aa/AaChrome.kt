@@ -51,6 +51,8 @@ import dev.caraalink.hub.ui.LocalHubSettings
 import dev.caraalink.hub.ui.LocalHubTicks
 import dev.caraalink.hub.ui.eq.EqSheetHost
 import dev.caraalink.hub.ui.speedo.OverSpeedWarning
+import dev.caraalink.hub.ui.road.RoadAlertHost
+import dev.caraalink.hub.ui.road.rememberSpeedLimitKmh
 import dev.caraalink.hub.ui.theme.HubTheme
 import dev.caraalink.hub.ui.theme.hubCanvasScale
 import java.time.Clock
@@ -343,5 +345,7 @@ fun AaChromePreview(
 private fun androidx.compose.foundation.layout.BoxScope.OverSpeedHost() {
     val drive by HubServices.drive.state.collectAsState()
     val s = LocalHubSettings.current
-    OverSpeedWarning(drive.speedKmh, s.speedLimitKmh, drive.hasFix, s.speedAlertSound)
+    // Road alerts (WS7) first, so the over-speed warning stays on top; the road's own limit when known.
+    RoadAlertHost(overAndroidAuto = true)
+    OverSpeedWarning(drive.speedKmh, rememberSpeedLimitKmh(), drive.hasFix, s.speedAlertSound)
 }

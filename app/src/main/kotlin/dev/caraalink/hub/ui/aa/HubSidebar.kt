@@ -42,6 +42,8 @@ import dev.caraalink.hub.core.PrayerDay
 import dev.caraalink.hub.core.PrayerTime
 import dev.caraalink.hub.ui.LocalHubSettings
 import dev.caraalink.hub.ui.eq.EqButton
+import dev.caraalink.hub.ui.road.RadarPinButton
+import dev.caraalink.hub.ui.road.rememberSpeedLimitKmh
 import dev.caraalink.hub.ui.prayer.prayerClock
 import dev.caraalink.hub.ui.rememberHubNow
 import dev.caraalink.hub.ui.speedo.GaugeNight
@@ -81,7 +83,7 @@ fun HubSidebar(
     val style = remember(prefs) { SpeedoStyle.of(prefs.getString(SpeedoStyle.PREF, null)) }
     val now = rememberHubNow()
     HubSidebarContent(
-        drive = drive, limitKmh = LocalHubSettings.current.speedLimitKmh, now = now, today = today,
+        drive = drive, limitKmh = rememberSpeedLimitKmh(), now = now, today = today,
         nowPlaying = np, onMedia = HubServices.media::send, onHome = onHome, modifier = modifier,
         next = next, gaugeStyle = style, onSwitchLayout = onSwitchLayout, aaSide = aaSide, onSwapSides = onSwapSides,
         gaugeBrightness = GaugeNight.brightness(today, now, prefs.getFloat(GaugeNight.PREF, GaugeNight.DEFAULT)),
@@ -148,6 +150,10 @@ fun HubSidebarContent(
             HubGlass(Modifier.fillMaxWidth().testTag("aa_sidebar_speed"), contentAlignment = Alignment.Center) {
                 StyledSpeedGauge(gaugeStyle, drive.speedKmh, limitKmh, 240.dp, Modifier.padding(vertical = 8.dp),
                     intro = true, faceBrightness = gaugeBrightness)
+                // Save a speed camera here (WS7), in the gauge card's free corner so the bottom row keeps its room.
+                if (LocalHubSettings.current.camerasOn) {
+                    Box(Modifier.align(Alignment.TopEnd).padding(8.dp)) { RadarPinButton(height = 48.dp) }
+                }
             }
             nowPlaying?.let { NowPlayingCard(it, onMedia, Modifier.fillMaxWidth(), compact = true) }
             next?.let { NextPrayerCard(it, now, Modifier.fillMaxWidth()) }

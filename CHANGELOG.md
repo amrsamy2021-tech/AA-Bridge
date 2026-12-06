@@ -9,6 +9,12 @@
 - Smart Welcome (`hub_welcome_smart`): small cards in the top corners: weather, next prayer (or iftar / suhoor), your usual trip at this hour learned from your saved trips (home / work / usual, typical minutes; no live traffic), and the adhkar of the hour.
 - Parking meter: on the Parked screen (+30 / +60 / +120 min, stop) and on the phone's «عربيتك هنا» notification; a countdown notification on the phone warns before the end (`hub_park_meter_warn_min`, default 10) and again when time is up.
 - Phone settings: new «الثيم والأذكار والركنة» group for all of the above.
+### WS7 — Road safety (v3 Wave 3)
+- Speed cameras and speed limits from OpenStreetMap, offline: road tiles for your usual area are cached on the phone (files, not the database), refreshed weekly on Wi-Fi while charging (`hub_road_auto_refresh`), or at once with «حدّث دلوقتي» (last update shown). No own map: a small card over Android Auto or the Hub shows the camera, its distance and limit, with a chime and an Arabic voice line (`hub_cameras_on`, `hub_camera_warn_m` 300/500/800, `hub_road_voice`).
+- The road's limit sign sits on the bar; the over-speed warning follows the road's limit (OSM `maxspeed`, else a default per road class you can tune, `hub_road_limit_<class>`).
+- Add a camera while driving with 📍 on the bar or sidebar (5 s «تراجع»); your cameras are never overwritten by a refresh. Edit the limit or delete on the phone; optional GPX import.
+- Bumps learned from the phone's motion sensors: a bump hit on two different trips becomes a warning («مطب بعد 120 م»), «مش مطب» removes it (`hub_bumps_on`).
+- Rest reminder, rule based: after 2 h of driving (45 min between midnight and 5 AM) a card suggests the nearest rest area, café or fuel ahead, with «ودّيني» to Google Maps, snooze 30 min or «وقفت» (`hub_fatigue_on`).
 
 ### WS2 — Home, Welcome, Waiting, Prayer
 - Fixes from the on-device test: the Hijri date keeps its order in an English line (Unicode isolate, `bidiIsolate()`), and the Video tile has no lock badge.
