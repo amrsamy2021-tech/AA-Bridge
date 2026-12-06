@@ -108,7 +108,7 @@ object AaChrome {
             root.addView(hub, FrameLayout.LayoutParams(wrap, wrap, corner or Gravity.TOP))
         }
         // Over-speed warning (WS4, PLAN §8 row 22) over the whole car screen, on top of AA and the bar/sidebar.
-        // Full size, but Compose only claims touches on its own button, so everything else still reaches AA.
+        // Full size, but Compose only claims touches on the warning card itself, so everything else still reaches AA.
         val warning = ComposeView(root.context).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
             layoutDirection = View.LAYOUT_DIRECTION_LOCALE
