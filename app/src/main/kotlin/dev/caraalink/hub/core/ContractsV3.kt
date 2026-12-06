@@ -99,7 +99,7 @@ enum class PerfKind { ZERO_100, MID_80_120, QUARTER_MILE_400M, BRAKE_100_0 }
 
 data class SpeedSample(val tMs: Long, val kmh: Float)
 
-/** [result] is seconds, or metres for BRAKE_100_0. [accuracy] is the GPS accuracy in metres during the run. */
+/** [result] is seconds, or metres for BRAKE_100_0. [accuracy] is its ± margin in the same unit as [result]. */
 data class PerfRun(
     val id: Long, val atMs: Long, val kind: PerfKind, val result: Float, val accuracy: Float, val curve: List<SpeedSample>,
 )
