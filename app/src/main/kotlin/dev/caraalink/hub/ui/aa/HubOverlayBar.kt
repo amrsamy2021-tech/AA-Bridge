@@ -1,6 +1,9 @@
 package dev.caraalink.hub.ui.aa
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitTouchSlopOrCancellation
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -62,19 +65,20 @@ fun HubOverlayBar(
     onFlip: (() -> Unit)? = null,
     onCollapse: (() -> Unit)? = null,
     side: AaBarSide = AaBarSide.LEFT,
+    grip: (@Composable () -> Unit)? = null,
 ) {
     val drive by HubServices.drive.state.collectAsState()
     val next by HubServices.prayer.next.collectAsState()
     HubOverlayBarContent(
         speedKmh = drive.speedKmh, limitKmh = LocalHubSettings.current.speedLimitKmh, now = rememberHubNow(),
         next = next, onHome = onHome, modifier = modifier, onSwitchLayout = onSwitchLayout,
-        onFlip = onFlip, onCollapse = onCollapse, side = side,
+        onFlip = onFlip, onCollapse = onCollapse, side = side, grip = grip,
     )
 }
 
 /**
- * The bar as the car shows it: the full bar, or (collapsed) one round clay Hub chip in the same corner.
- * The chip expands the bar again. Both sit inside the corner inset with room for their shadow.
+ * The bar as the car shows it: the full bar, or (collapsed) one round clay Hub chip. The chip expands the bar
+ * again. Both can be dragged anywhere over Android Auto with [drag], the bar by its grip.
  */
 @Composable
 fun HubBarChrome(
@@ -84,11 +88,13 @@ fun HubBarChrome(
     onSwitchLayout: (() -> Unit)? = null,
     onFlip: (() -> Unit)? = null,
     onCollapse: ((Boolean) -> Unit)? = null,
+    drag: BarDrag? = null,
 ) {
-    val pad = AaChrome.barPadding(side)
+    val pad = AaChrome.barPadding()
     if (collapsed && onCollapse != null) {
         HubGlass(
             pad.size(72.dp).testTag("aa_bar_chip")
+                .barDrag(drag)
                 .pointerInput(Unit) { detectTapGestures { onCollapse(false) } },
             radius = 36.dp, contentAlignment = Alignment.Center,
         ) { HubIcon(HubIcons.Home, tint = Hub.colors.textStrong, size = 44.dp) }
@@ -96,7 +102,51 @@ fun HubBarChrome(
         HubOverlayBar(
             onHome, pad, onSwitchLayout = onSwitchLayout, onFlip = onFlip,
             onCollapse = onCollapse?.let { c -> { c(true) } }, side = side,
+            grip = drag?.let { d -> { DragGrip(Modifier.barDrag(d)) } },
         )
+    }
+}
+
+/**
+ * Tells [mover] when a drag on this element starts, moves and ends, and consumes it so Android Auto never sees
+ * it. A touch that never passes the touch slop is left alone, so a tap still works. The mover reads the finger
+ * from [FingerFrame], not from Compose.
+ */
+private fun Modifier.barDrag(mover: BarDrag?): Modifier {
+    if (mover == null) return this
+    return pointerInput(mover) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false)
+            val past = awaitTouchSlopOrCancellation(down.id) { change, _ -> change.consume() } ?: return@awaitEachGesture
+            mover.start()
+            mover.move()
+            // Every event, not only "moved" ones: the bar follows the finger, so in the bar's own coordinates
+            // the finger often seems to stand still (Compose's drag() would skip those).
+            do {
+                val change = awaitPointerEvent().changes.firstOrNull { it.id == past.id } ?: break
+                change.consume()
+                mover.move()
+            } while (change.pressed)
+            mover.end()
+        }
+    }
+}
+
+/** Six dots: hold here to move the bar. */
+@Composable
+private fun DragGrip(modifier: Modifier) {
+    val description = stringResource(R.string.hub_aa_bar_move)
+    val dot = Hub.colors.label
+    Box(
+        modifier.size(width = 34.dp, height = 60.dp).testTag("aa_bar_grip").semantics { contentDescription = description },
+        contentAlignment = Alignment.Center,
+    ) {
+        androidx.compose.foundation.Canvas(Modifier.size(width = 12.dp, height = 22.dp)) {
+            val r = 2.dp.toPx()
+            for (col in 0..1) for (row in 0..2) {
+                drawCircle(dot, r, Offset(r + col * (size.width - 2 * r), r + row * (size.height - 2 * r) / 2))
+            }
+        }
     }
 }
 
@@ -117,6 +167,7 @@ fun HubOverlayBarContent(
     onFlip: (() -> Unit)? = null,
     onCollapse: (() -> Unit)? = null,
     side: AaBarSide = AaBarSide.LEFT,
+    grip: (@Composable () -> Unit)? = null,
 ) {
     val c = Hub.colors
     val over = speedKmh > limitKmh
@@ -124,11 +175,12 @@ fun HubOverlayBarContent(
         modifier.height(AaLayouts.BAR_HEIGHT_DP.dp)
             .drawBehind { frostedPill(if (over) c.hot else null) }
             .pointerInput(Unit) { detectTapGestures { } }
-            .padding(start = 26.dp, end = 8.dp)
+            .padding(start = if (grip != null) 4.dp else 26.dp, end = 8.dp)
             .testTag("aa_overlay_bar"),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(18.dp),
     ) {
+        grip?.invoke()
         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp),
             modifier = Modifier.testTag("aa_bar_speed")) {
             Text(localDigits(speedKmh.roundToInt().toString()),
@@ -159,9 +211,9 @@ fun HubOverlayBarContent(
         HomeButton(onHome, Modifier.heightIn(min = 58.dp).height(60.dp), radius = 30.dp, neutral = true)
         onSwitchLayout?.let { LayoutSwitchButton(toSplit = true, onClick = it, size = 60.dp) }
         EqButton(height = 52.dp, showLabel = false)
-        onFlip?.let { BarIconButton("⇄", R.string.hub_aa_bar_flip, "aa_bar_flip", it) }
+        onFlip?.let { GlyphButton("⇄", R.string.hub_aa_bar_flip, "aa_bar_flip", onClick = it) }
         // The fold handle points to the corner the chip will sit in.
-        onCollapse?.let { BarIconButton(if (side == AaBarSide.RIGHT) "›" else "‹", R.string.hub_aa_bar_collapse, "aa_bar_collapse", it) }
+        onCollapse?.let { GlyphButton(if (side == AaBarSide.RIGHT) "›" else "‹", R.string.hub_aa_bar_collapse, "aa_bar_collapse", onClick = it) }
     }
 }
 
@@ -210,18 +262,6 @@ fun HomeButton(
         HubIcon(HubIcons.Home, tint = Color.White, size = 24.dp)
         Text(stringResource(R.string.hub_aa_home), style = Hub.type.body.copy(fontWeight = FontWeight.Bold, fontSize = 20.sp),
             color = Color.White)
-    }
-}
-
-/** A small round glass button on the bar with a text glyph (flip ⇄, fold ‹ ›); 52 dp, inside the 60 dp bar row. */
-@Composable
-private fun BarIconButton(glyph: String, label: Int, tag: String, onClick: () -> Unit) {
-    val description = stringResource(label)
-    HubGlass(
-        Modifier.size(52.dp).testTag(tag).semantics { contentDescription = description },
-        onClick = onClick, radius = 26.dp, contentAlignment = Alignment.Center,
-    ) {
-        Text(glyph, style = Hub.type.body.copy(fontSize = 24.sp, fontWeight = FontWeight.Bold), color = Hub.colors.textStrong)
     }
 }
 

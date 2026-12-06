@@ -77,6 +77,17 @@ class HubSettingsSectionTest {
         assertEquals("lux", prefs.getString("hub_speedo_style", null))
     }
 
+    @Test fun androidAutoChoicesAreSaved() {
+        show()
+        compose.onNodeWithTag("hubset_keyboard_parked").performScrollTo().performClick()
+        compose.onNodeWithTag("hubset_aa_split").performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("hubset_split_aa_right").performScrollTo().performClick()
+        compose.waitForIdle()
+        assertEquals("parked", prefs.getString("hub_aa_keyboard", null))
+        assertEquals("aa_right", prefs.getString("hub_aa_split_side", null))
+    }
+
     @Test fun hubOffHidesEverythingElse() {
         show()
         compose.onNodeWithTag("hubset_enabled").performClick()

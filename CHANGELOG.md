@@ -54,6 +54,10 @@
 - Video (#16): YouTube's mobile site, any time: no parked-only lock and no pause when the car moves. YouTube plays freely on the car screen while driving (Amr's choice, for the kids in the back).
 
 ### WS3 — Android Auto integration
+- Fixes from car test 3 (PLAN §8 row 29):
+  - Keyboard: driving status is now sent as soon as Android Auto opens the sensor channel, not only when it asks for sensor 13, and every step is logged (`driving_status:` lines). By default it always says UNRESTRICTED, so the keyboard is allowed while driving too; the phone setting «كيبورد أندرويد أوتو» can go back to "only when stopped" (`hub_aa_keyboard` = `always` | `parked`). Android Auto may still block it from the phone's own GPS.
+  - Split: ⇄ in the sidebar's clock card (and a phone setting, `hub_aa_split_side` = `aa_left` | `aa_right`) puts the sidebar on the left and Android Auto on the right, at once and without restarting Android Auto (AA keeps its width; the overscanned right strip moves to AA's side).
+  - Full: the floating bar is dragged anywhere over Android Auto by its grip (the folded chip too), kept on screen and clear of the overscan, and the place is remembered (`hub_aa_bar_pos` = "x,y" fractions). ⇄ snaps it to the other side at the same height; the phone's left/right setting does the same.
 - Equalizer over Android Auto (PLAN §8 row 28): an EQ button in the sidebar's bottom row and on the floating bar opens the equalizer sheet over the car screen.
 - Fixes from the car test (PLAN §8 row 26):
   - Bar: a ⇄ button on the car moves it between the top-left and top-right corners (`hub_aa_bar_side`), and ‹/› folds it into one round Hub chip in its corner (`hub_aa_bar_collapsed`); both apply at once, without restarting Android Auto. Everything outside the bar still goes to Android Auto.

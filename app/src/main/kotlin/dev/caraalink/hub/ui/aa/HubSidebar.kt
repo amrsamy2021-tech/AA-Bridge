@@ -64,7 +64,13 @@ import java.util.Locale
 
 /** The split layout's right-hand column, fed from [HubServices]. */
 @Composable
-fun HubSidebar(onHome: () -> Unit, modifier: Modifier = Modifier, onSwitchLayout: (() -> Unit)? = null) {
+fun HubSidebar(
+    onHome: () -> Unit,
+    modifier: Modifier = Modifier,
+    onSwitchLayout: (() -> Unit)? = null,
+    aaSide: AaSplitSide = AaSplitSide.AA_LEFT,
+    onSwapSides: (() -> Unit)? = null,
+) {
     val drive by HubServices.drive.state.collectAsState()
     val today by HubServices.prayer.today.collectAsState()
     val np by HubServices.media.nowPlaying.collectAsState()
@@ -77,7 +83,7 @@ fun HubSidebar(onHome: () -> Unit, modifier: Modifier = Modifier, onSwitchLayout
     HubSidebarContent(
         drive = drive, limitKmh = LocalHubSettings.current.speedLimitKmh, now = now, today = today,
         nowPlaying = np, onMedia = HubServices.media::send, onHome = onHome, modifier = modifier,
-        next = next, gaugeStyle = style, onSwitchLayout = onSwitchLayout,
+        next = next, gaugeStyle = style, onSwitchLayout = onSwitchLayout, aaSide = aaSide, onSwapSides = onSwapSides,
         gaugeBrightness = GaugeNight.brightness(today, now, prefs.getFloat(GaugeNight.PREF, GaugeNight.DEFAULT)),
     )
 }
@@ -100,18 +106,24 @@ fun HubSidebarContent(
     gaugeStyle: SpeedoStyle = SpeedoStyle.COCKPIT,
     gaugeBrightness: Float = 1f,
     onSwitchLayout: (() -> Unit)? = null,
+    aaSide: AaSplitSide = AaSplitSide.AA_LEFT,
+    onSwapSides: (() -> Unit)? = null,
 ) {
     val c = Hub.colors
+    val aaOnLeft = aaSide == AaSplitSide.AA_LEFT
     val locale = LocalConfiguration.current.locales[0] ?: Locale.getDefault()
     Box(modifier.fillMaxSize()) {
         HubBackground(Modifier.fillMaxSize())
         // Where the sidebar meets Android Auto: a dark seam with a faint lit edge.
-        Box(Modifier.align(AbsoluteAlignment.TopLeft).width(1.dp).fillMaxHeight().background(
+        Box(Modifier.align(if (aaOnLeft) AbsoluteAlignment.TopLeft else AbsoluteAlignment.TopRight).width(1.dp).fillMaxHeight().background(
             Brush.verticalGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.10f), Color.Transparent)),
         ))
         Column(
-            // Right edge keeps clear of the car panel's overscan (AaLayouts.SAFE_RIGHT_DP).
-            Modifier.fillMaxSize().absolutePadding(left = 18.dp, top = 18.dp, right = (18 + AaLayouts.SAFE_RIGHT_DP).dp, bottom = 18.dp)
+            // On the right, the sidebar keeps clear of the car panel's overscan (AaLayouts.SAFE_RIGHT_DP); on the
+            // left, Android Auto's frame does.
+            Modifier.fillMaxSize().absolutePadding(
+                left = 18.dp, top = 18.dp, right = (18 + if (aaOnLeft) AaLayouts.SAFE_RIGHT_DP else 0).dp, bottom = 18.dp,
+            )
                 .testTag("aa_sidebar"),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -125,6 +137,12 @@ fun HubSidebarContent(
                     val date = now.format(DateTimeFormatter.ofPattern("EEEE", locale)) + (today?.let { " " + hijriNoYear(it.hijri) } ?: "")
                     Text(localDigits(date), style = Hub.type.label.copy(fontSize = 16.sp), color = c.label,
                         maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                // Swap sides with Android Auto (PLAN §8 row 29), in the card's corner away from the clock digits.
+                onSwapSides?.let {
+                    Box(Modifier.align(Alignment.TopStart).padding(8.dp)) {
+                        GlyphButton("⇄", R.string.hub_aa_split_swap, "aa_split_swap", size = 40.dp, onClick = it)
+                    }
                 }
             }
             HubGlass(Modifier.fillMaxWidth().testTag("aa_sidebar_speed"), contentAlignment = Alignment.Center) {

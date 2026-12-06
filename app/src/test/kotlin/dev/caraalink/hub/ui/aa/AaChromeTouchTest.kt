@@ -25,6 +25,7 @@ import org.robolectric.Robolectric
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.time.Duration
+import kotlin.math.roundToInt
 
 /**
  * The Hub around Android Auto must not steal AA's touches: outside the bar (or the sidebar) every touch reaches
@@ -33,6 +34,11 @@ import java.time.Duration
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [34], application = Application::class, qualifiers = "ar-w1280dp-h720dp-land-mdpi")
 class AaChromeTouchTest {
+
+    private companion object {
+        /** AaLayouts.SAFE_RIGHT_DP at this test's density (1 dp = 1 px on the 1280-wide car). */
+        const val SAFE = AaLayouts.SAFE_RIGHT_DP
+    }
 
     private val fakes = HubFakes.fixed()
     private var aaTouches = 0
@@ -77,6 +83,30 @@ class AaChromeTouchTest {
 
     private fun hubView(): View = root.findViewWithTag(AaChrome.TAG_HUB_VIEW)
 
+    /** Where the bar's view really ends on screen (it is moved with its translation). */
+    private fun barRight(): Int = (hubView().x + hubView().width).roundToInt()
+
+    private fun prefs() = androidx.preference.PreferenceManager.getDefaultSharedPreferences(
+        androidx.test.core.app.ApplicationProvider.getApplicationContext<Application>(),
+    )
+
+    /** A finger pressing at [x], [y], moving by [dx], [dy] in small steps, and lifting. */
+    private fun drag(x: Float, y: Float, dx: Float, dy: Float, steps: Int = 20): List<Int> {
+        val down = SystemClock.uptimeMillis()
+        val trail = mutableListOf<Int>()
+        fun send(action: Int, at: Long, px: Float, py: Float) {
+            val ev = MotionEvent.obtain(down, at, action, px, py, 0)
+            root.dispatchTouchEvent(ev)
+            ev.recycle()
+            shadowOf(Looper.getMainLooper()).idle()
+            trail += hubView().x.roundToInt()
+        }
+        send(MotionEvent.ACTION_DOWN, down, x, y)
+        for (i in 1..steps) send(MotionEvent.ACTION_MOVE, down + i * 16L, x + dx * i / steps, y + dy * i / steps)
+        send(MotionEvent.ACTION_UP, down + (steps + 1) * 16L, x + dx, y + dy)
+        return trail
+    }
+
     @Test
     fun barTakesOnlyItsOwnTouches() {
         build(AaLayout.FULL_BAR)
@@ -101,10 +131,10 @@ class AaChromeTouchTest {
         ).edit().putString(AaBarSide.PREF, AaBarSide.RIGHT.key).commit()
         build(AaLayout.FULL_BAR)
         val bar = hubView()
-        assertEquals("bar sits in the top-right corner", 1280, bar.right)
+        assertEquals("bar sits in the top-right corner, short of the overscan", 1280 - SAFE, barRight())
         tap(40f, 40f) // top-left corner, now free for Android Auto
         assertEquals(1, aaTouches)
-        tap(bar.left + bar.width / 2f, bar.top + 20f + 40f) // on the pill
+        tap(bar.x + bar.width / 2f, bar.y + 20f + 40f) // on the pill
         assertEquals(1, aaTouches)
     }
 
@@ -136,11 +166,71 @@ class AaChromeTouchTest {
         val fullWidth = bar.width
         prefs.edit().putString(AaBarSide.PREF, AaBarSide.RIGHT.key).commit()
         relayout()
-        assertEquals("same view, now in the top-right corner", 1280, hubView().right)
+        assertEquals("same view, now in the top-right corner", 1280 - SAFE, barRight())
         prefs.edit().putBoolean(AaBarSide.PREF_COLLAPSED, true).commit()
         relayout()
         assertTrue("folded to a chip: ${hubView().width} < $fullWidth", hubView().width < 200)
         tap(400f, 40f) // where the bar used to be: Android Auto again
+        assertEquals(1, aaTouches)
+    }
+
+    @Test
+    fun barIsDraggedByItsGripAndRemembersThePlace() {
+        build(AaLayout.FULL_BAR)
+        val bar = hubView()
+        // The grip leads the row: on the right end of the pill in Arabic (pill = view less 24 px shadow room).
+        val gripX = bar.x + bar.width - 24f - 4f - 17f
+        val gripY = bar.y + 20f + 40f
+        drag(gripX, gripY, dx = -300f, dy = 200f)
+        relayout()
+        val room = AaBarPosition.Room.of(1280, 720, bar.width, bar.height, SAFE)
+        assertTrue("left edge can't go past 0: ${bar.x}", bar.x >= 0f)
+        assertEquals("moved down with the finger", 200f, bar.y, 2f)
+        val saved = AaBarPosition.decode(prefs().getString(AaBarPosition.PREF, null))
+        assertEquals("the place is saved when the finger lifts", bar.y / room.height, saved!!.y, 0.02f)
+        tap(640f, 40f) // where the bar was: Android Auto again
+        assertEquals(1, aaTouches)
+    }
+
+    @Test
+    fun aDragFromThePillMovesTheBarExactlyWithTheFinger() {
+        prefs().edit().putString(AaBarPosition.PREF, "1,0").commit()
+        build(AaLayout.FULL_BAR)
+        val bar = hubView()
+        val startX = bar.x
+        val startWidth = bar.width
+        val trail = drag(bar.x + bar.width - 24f - 4f - 17f, bar.y + 60f, dx = -400f, dy = 0f)
+        relayout()
+        // The bar follows the finger exactly, instead of drifting as its own view moves under it (or re-sizes:
+        // now on the left half, its left edge must stay where the finger left it).
+        assertEquals("width $startWidth -> ${bar.width}, x from $startX: $trail", startX - 400f, bar.x, 2f)
+    }
+
+    @Test
+    fun aTapOnTheGripNeitherMovesTheBarNorReachesAndroidAuto() {
+        build(AaLayout.FULL_BAR)
+        val bar = hubView()
+        val (x, y) = bar.x to bar.y
+        tap(bar.x + bar.width - 24f - 4f - 17f, bar.y + 60f)
+        relayout()
+        assertEquals(x, bar.x, 0f)
+        assertEquals(y, bar.y, 0f)
+        assertEquals(0, aaTouches)
+        assertNull("a tap saves no place", prefs().getString(AaBarPosition.PREF, null))
+    }
+
+    @Test
+    fun splitSidesSwapLiveAndAndroidAutoKeepsItsWidth() {
+        build(AaLayout.SPLIT)
+        prefs().edit().putString(AaSplitSide.PREF, AaSplitSide.AA_RIGHT.key).commit()
+        relayout()
+        assertEquals(880, aa.width)
+        assertEquals("AA on the right, short of the overscan", 1280 - 880 - SAFE, aa.left)
+        assertEquals(0, hubView().left)
+        assertEquals(1280 - 880 - SAFE, hubView().width)
+        tap(1000f, 360f)
+        assertEquals(1, aaTouches)
+        tap(200f, 360f) // the sidebar, now on the left
         assertEquals(1, aaTouches)
     }
 

@@ -57,11 +57,13 @@ class AaScreenshotTest {
 
     private var switches = 0
     private var flips = 0
+    private var swaps = 0
     private val folds = mutableListOf<Boolean>()
 
     private fun render(
         layout: AaLayout, theme: Int, carWidthPx: Int, onHome: () -> Unit = {}, side: AaBarSide = AaBarSide.LEFT,
         collapsed: Boolean = false,
+        splitSide: AaSplitSide = AaSplitSide.AA_LEFT,
     ) {
         val settings = HubSettings.Values(theme = theme, aaLayout = layout)
         compose.setContent {
@@ -71,6 +73,7 @@ class AaScreenshotTest {
                 HubTheme(theme) { HubCanvas { AaChromePreview(
                     layout, carWidthPx, onHome, side, onSwitchLayout = { switches++ }, barCollapsed = collapsed,
                     onFlip = { flips++ }, onCollapse = { folds += it },
+                    splitSide = splitSide, onSwapSides = { swaps++ }, drag = NoDrag,
                 ) } }
             }
         }
@@ -230,6 +233,20 @@ class AaScreenshotTest {
     }
 
     @Test
+    fun splitWithAndroidAutoOnTheRight() {
+        render(AaLayout.SPLIT, 0, 1280, splitSide = AaSplitSide.AA_RIGHT)
+        compose.onRoot().captureRoboImage()
+        compose.onNodeWithTag("aa_split_swap").performClick()
+        assertEquals(1, swaps)
+    }
+
+    @Test
+    fun barHasAGripToMoveIt() {
+        render(AaLayout.FULL_BAR, 0, 1280)
+        compose.onNodeWithTag("aa_bar_grip").assertExists()
+    }
+
+    @Test
     fun sidebarGaugeDefaultsToCockpit() {
         prefs().edit().remove(SpeedoStyle.PREF).commit()
         render(AaLayout.SPLIT, 0, 1280)
@@ -241,5 +258,12 @@ class AaScreenshotTest {
     companion object {
         const val SIZE_1280 = "ar-w1280dp-h720dp-land-mdpi"
         const val SIZE_1024 = "ar-w1024dp-h600dp-land-mdpi"
+    }
+
+    /** Shows the grip; the screenshots don't drag. */
+    private object NoDrag : BarDrag {
+        override fun start() = Unit
+        override fun move() = Unit
+        override fun end() = Unit
     }
 }

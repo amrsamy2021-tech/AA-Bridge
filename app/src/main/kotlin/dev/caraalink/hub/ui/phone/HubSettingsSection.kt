@@ -65,7 +65,9 @@ import androidx.preference.PreferenceManager
 import dev.caraalink.R
 import dev.caraalink.hub.core.HubSettings
 import dev.caraalink.hub.media.NotificationAccess
+import dev.caraalink.aa.AaKeyboard
 import dev.caraalink.hub.ui.aa.AaBarSide
+import dev.caraalink.hub.ui.aa.AaSplitSide
 import dev.caraalink.hub.ui.theme.Hub
 import dev.caraalink.hub.ui.theme.HubTheme
 import dev.caraalink.hub.ui.theme.SpeedGauge
@@ -144,7 +146,7 @@ fun HubSettingsSection(store: HubSettingsStore? = null, liveData: Boolean = stor
                 Chip(stringResource(res), v.aaLayout == layout, "hubset_aa_${layout.key}", Modifier.weight(1f)) { update { s.setAaLayout(layout) } }
             }
         }
-        if (v.aaLayout == HubSettings.AaLayout.FULL_BAR) BarSidePicker()
+        AaChoices(v.aaLayout)
         Divider()
         FuelGrade.entries.forEach { g ->
             Divider()
@@ -762,19 +764,47 @@ private fun ListenerRow() {
 private fun listenerAllowed(context: Context): Boolean =
     NotificationAccess.isGranted(context)
 
-/** Which top corner the bar over Android Auto sits in (WS3, PLAN §8 row 25). Applies at once on the car. */
+/**
+ * One Android Auto choice stored as a string preference (WS3: bar side, split side, keyboard). The car picks it
+ * up at once; [options] are (stored key, label) pairs and [current] the stored key.
+ */
 @Composable
-private fun BarSidePicker() {
+private fun PrefChoice(label: Int, pref: String, current: String, tagPrefix: String, options: List<Pair<String, Int>>) {
     val context = LocalContext.current
     val prefs = remember(context) { androidx.preference.PreferenceManager.getDefaultSharedPreferences(context) }
-    var side by remember { mutableStateOf(AaBarSide.read(prefs)) }
-    Label(stringResource(R.string.hub_set_aa_bar_side))
+    var chosen by remember(current) { mutableStateOf(current) }
+    Label(stringResource(label))
     Row(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        listOf(AaBarSide.RIGHT to R.string.hub_set_aa_bar_right, AaBarSide.LEFT to R.string.hub_set_aa_bar_left).forEach { (option, res) ->
-            Chip(stringResource(res), side == option, "hubset_bar_${option.key}", Modifier.weight(1f)) {
-                prefs.edit().putString(AaBarSide.PREF, option.key).apply()
-                side = option
+        options.forEach { (key, res) ->
+            Chip(stringResource(res), chosen == key, "${tagPrefix}_$key", Modifier.weight(1f)) {
+                prefs.edit().putString(pref, key).apply()
+                chosen = key
             }
         }
     }
+}
+
+/** Bar corner (PLAN §8 row 25), split side and keyboard (row 29): applied on the car without a restart. */
+@Composable
+private fun AaChoices(layout: HubSettings.AaLayout) {
+    val context = LocalContext.current
+    val prefs = remember(context) { androidx.preference.PreferenceManager.getDefaultSharedPreferences(context) }
+    when (layout) {
+        HubSettings.AaLayout.FULL_BAR -> PrefChoice(
+            R.string.hub_set_aa_bar_side, AaBarSide.PREF, AaBarSide.read(prefs).key, "hubset_bar",
+            listOf(AaBarSide.RIGHT.key to R.string.hub_set_aa_bar_right, AaBarSide.LEFT.key to R.string.hub_set_aa_bar_left),
+        )
+        HubSettings.AaLayout.SPLIT -> PrefChoice(
+            R.string.hub_set_aa_split_side, AaSplitSide.PREF, AaSplitSide.read(prefs).key, "hubset_split",
+            listOf(
+                AaSplitSide.AA_LEFT.key to R.string.hub_set_aa_split_aa_left,
+                AaSplitSide.AA_RIGHT.key to R.string.hub_set_aa_split_aa_right,
+            ),
+        )
+        HubSettings.AaLayout.PLAIN -> Unit
+    }
+    PrefChoice(
+        R.string.hub_set_aa_keyboard, AaKeyboard.PREF, AaKeyboard.read(prefs).key, "hubset_keyboard",
+        listOf(AaKeyboard.ALWAYS.key to R.string.hub_set_aa_keyboard_always, AaKeyboard.PARKED.key to R.string.hub_set_aa_keyboard_parked),
+    )
 }
