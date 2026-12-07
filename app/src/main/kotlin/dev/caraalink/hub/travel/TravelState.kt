@@ -28,7 +28,7 @@ data class TravelConfig(
     val autoStart: Boolean = true,
     val autoKm: Int = 80,
     val fallbackLitersPer100: Float = 8f,
-    val tankLiters: Float = 50f,
+    val tankLiters: Float = 40f,
     val reservePercent: Int = 20,
     val autoDua: Boolean = true,
 )

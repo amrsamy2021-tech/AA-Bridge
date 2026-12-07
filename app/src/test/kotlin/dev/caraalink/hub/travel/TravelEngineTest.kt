@@ -217,14 +217,18 @@ class TravelEngineTest {
         assertEquals(2, net.calls.count { it.url.contains("open-meteo") })
     }
 
+    @Test fun default_tank_is_the_baic_x3_40_l() {
+        assertEquals(40f, TravelConfig().tankLiters)
+    }
+
     @Test fun low_tank_marks_the_fuel_stop_due() = runTest {
-        // Last full fill, then 300 GPS km: 50 - 24 = 26 L, 201 km needs 16 L, leaving 10 L < 20 % of 50.
+        // 40 L tank (BAIC X3). Last full fill, then 300 GPS km: 40 - 24 = 16 L, 201 km needs 16 L, leaving 0 L < 20 % of 40.
         val fuel = FuelInputs(8f, listOf(FillRecord(1, 50f, true)), listOf(TripRecord(2, 300f)), 19.25f)
         val e = engine(online(), MutableStateFlow(TravelInputs(here = cairo)), fuel = fuel)
         e.start(alex)
         runCurrent()
         val v = e.view()
-        assertEquals(52, v.tankPercent)
+        assertEquals(40, v.tankPercent)
         assertTrue(v.fuel!!.due)
     }
 }
