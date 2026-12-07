@@ -3,7 +3,7 @@
 ## 2.0.0-alpha1 (unreleased)
 
 ### Light day theme
-- A true light look by day: cool off-white screen, frosted white glass with soft shadows, deep slate text and each theme's accents deepened to hold contrast in the sun. Sunrise to Maghrib in Auto, always in Day mode; night stays the dark cockpit. Ramadan gets a gold light look. Speed and qibla dials, the over-speed card and the Waiting screen stay dark like instruments. The bar and split widgets around Android Auto follow the same look.
+- A true light look by day: cool off-white screen, frosted white glass with airy shadows and soft glows, deep slate text and each theme's accents deepened to hold contrast in the sun. Sunrise to Maghrib in Auto, always in Day mode; night stays the dark cockpit. Ramadan gets a gold light look. Speed and qibla dials, the over-speed card and the Waiting screen stay dark like instruments. The bar and split widgets around Android Auto follow the same look.
 - Phone: «شاشة فاتحة بالنهار» under the theme group (`hub_day_light`, default on); off keeps the dark look all day.
 - Under the hood: the Hub's hard-coded dark colours are now theme tokens (`ink`, `glass`, `numeral`, `map`, `control`, `OnDarkSurface`).
 
