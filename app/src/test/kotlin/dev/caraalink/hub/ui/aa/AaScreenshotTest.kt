@@ -128,11 +128,9 @@ class AaScreenshotTest {
 
     @Test
     fun overSpeedWarningShowsOverAndroidAuto() {
-        val beeps = intArrayOf(0)
         val sound = object : dev.caraalink.hub.ui.speedo.OverSpeedSound {
-            override fun begin() {}
-            override fun beep() { beeps[0]++ }
-            override fun end() {}
+            override fun start() {}
+            override fun stop() {}
         }
         fakes.drive.setSpeed(130f)
         val settings = HubSettings.Values(theme = 0, aaLayout = AaLayout.FULL_BAR, speedLimitKmh = 90)

@@ -36,7 +36,7 @@ object RoadModule {
                 repo = repository(app),
                 hazards = StoreModule.create(app).hazards,
                 prefs = prefs,
-                voice = RoadVoice(app) { RoadPrefs.voice(prefs) },
+                voice = RoadVoice(app, voiceOn = { RoadPrefs.voice(prefs) }),
             )
         }.also { source = it }
     }

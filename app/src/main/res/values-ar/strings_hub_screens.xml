@@ -163,4 +163,13 @@
     <string name="hub_overspeed_title">تخطيت السرعة</string>
     <string name="hub_overspeed_limit">الحد %1$s كم/س</string>
     <string name="hub_overspeed_ok">تمام</string>
+    <string name="hub_overspeed_limit_road">حد الطريق %1$s كم/س</string>
+    <string name="hub_overspeed_my_limit">التزم بحدّي %1$s</string>
+    <string name="hub_overspeed_my_limit_sub">بدل حد الطريق</string>
+    <string name="hub_overspeed_snooze">سكوت %1$s ث</string>
+    <string name="hub_overspeed_snooze_sub">وبعدها يرجع</string>
+    <string name="hub_overspeed_emergency">طوارئ</string>
+    <string name="hub_overspeed_emergency_sub">اقفل كل التنبيهات</string>
+    <string name="hub_overspeed_snoozed">صامت · %1$s</string>
+    <string name="hub_alerts_emergency_on">طوارئ · التنبيهات مقفولة (دوس للرجوع)</string>
 </resources>

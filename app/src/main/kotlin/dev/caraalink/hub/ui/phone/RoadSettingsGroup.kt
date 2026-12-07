@@ -91,6 +91,12 @@ internal fun RoadSettingsGroup(liveData: Boolean) {
                 }
             }
         }
+        if (v.camerasOn) {
+            Divider()
+            // Car test 4: «التزم بحدّي» on the over-speed card turns this off; here it can be turned back on.
+            SwitchRow(stringResource(R.string.hub_set_road_limit_road), stringResource(R.string.hub_set_road_limit_road_sub),
+                v.speedLimitFromRoad, "hubset_road_limit_road") { on -> set { putBoolean(HubSettings.SPEED_LIMIT_FROM_ROAD, on) } }
+        }
         Divider()
         SwitchRow(stringResource(R.string.hub_set_road_voice), stringResource(R.string.hub_set_road_voice_sub), voice, "hubset_road_voice") { on ->
             RoadPrefs.setVoice(prefs, on); voice = on

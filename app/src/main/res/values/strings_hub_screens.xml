@@ -172,4 +172,13 @@
     <string name="hub_overspeed_title">Over the speed limit</string>
     <string name="hub_overspeed_limit">Limit %1$s km/h</string>
     <string name="hub_overspeed_ok">OK</string>
+    <string name="hub_overspeed_limit_road">Road limit %1$s km/h</string>
+    <string name="hub_overspeed_my_limit">Keep to %1$s</string>
+    <string name="hub_overspeed_my_limit_sub">my own limit</string>
+    <string name="hub_overspeed_snooze">Quiet %1$s s</string>
+    <string name="hub_overspeed_snooze_sub">then again</string>
+    <string name="hub_overspeed_emergency">Emergency</string>
+    <string name="hub_overspeed_emergency_sub">all alerts off</string>
+    <string name="hub_overspeed_snoozed">Quiet · %1$s</string>
+    <string name="hub_alerts_emergency_on">Emergency · alerts off (tap to turn on)</string>
 </resources>

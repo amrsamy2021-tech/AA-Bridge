@@ -41,7 +41,11 @@ class RoadRefreshWorker(context: Context, params: WorkerParameters) : CoroutineW
         private const val NOW = "hub_road_now"
         private const val KEY_FORCE = "force"
 
-        /** Weekly refresh on Wi-Fi + charging, or cancelled when the setting is off. Safe to call on every start. */
+        /**
+         * Weekly refresh on any network while the battery is not low, or cancelled when the setting is off. Safe to
+         * call on every start. Car test 4: it used to wait for Wi-Fi *and* a charger, which a phone that lives in the
+         * car on mobile data never sees, so the cameras never downloaded. UPDATE moves old installs to the new rules.
+         */
         fun schedule(context: Context, enabled: Boolean) {
             val wm = WorkManager.getInstance(context)
             if (!enabled) {
@@ -49,13 +53,13 @@ class RoadRefreshWorker(context: Context, params: WorkerParameters) : CoroutineW
                 return
             }
             val constraints = Constraints.Builder()
-                .setRequiredNetworkType(NetworkType.UNMETERED)
-                .setRequiresCharging(true)
+                .setRequiredNetworkType(NetworkType.CONNECTED)
+                .setRequiresBatteryNotLow(true)
                 .build()
             val req = PeriodicWorkRequestBuilder<RoadRefreshWorker>(7, TimeUnit.DAYS)
                 .setConstraints(constraints)
                 .build()
-            wm.enqueueUniquePeriodicWork(WEEKLY, ExistingPeriodicWorkPolicy.KEEP, req)
+            wm.enqueueUniquePeriodicWork(WEEKLY, ExistingPeriodicWorkPolicy.UPDATE, req)
         }
 
         /** «حدّث دلوقتي»: every tile of the region, any network. */

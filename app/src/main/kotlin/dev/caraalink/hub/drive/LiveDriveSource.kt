@@ -22,6 +22,7 @@ import dev.caraalink.hub.core.HubSettings
 import dev.caraalink.hub.core.ParkingRepo
 import dev.caraalink.hub.core.Trip
 import dev.caraalink.hub.core.TripRepo
+import dev.caraalink.hub.alerts.AlertMute
 import dev.caraalink.hub.insights.LiveDriveInsights
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -51,6 +52,8 @@ class LiveDriveSource(
     private val insights: LiveDriveInsights? = null,
     private val prefs: SharedPreferences = PreferenceManager.getDefaultSharedPreferences(context),
     private val now: () -> Long = System::currentTimeMillis,
+    /** «طوارئ» and the over-speed snooze last one drive: cleared when the car link ends. */
+    private val mute: AlertMute = AlertMute.shared,
 ) : DriveSource {
 
     private val app = context.applicationContext
@@ -115,6 +118,7 @@ class LiveDriveSource(
             val end = engine.endSession(now())
             _state.value = engine.state
             insights?.end()
+            mute.reset()
             end.trip?.let(::saveTrip)
             end.parking?.let { spot -> scope.launch { runCatching { parking.save(spot) }.onFailure { log(it) } } }
             updateListening()

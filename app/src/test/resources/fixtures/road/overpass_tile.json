@@ -20,6 +20,9 @@
     { "type": "node", "id": 203, "lat": 30.0590, "lon": 31.3002, "tags": { "highway": "speed_camera", "direction": "forward", "maxspeed": "signals" } },
     { "type": "node", "id": 301, "lat": 30.0620, "lon": 31.3010, "tags": { "amenity": "fuel", "brand": "Wataniya" } },
     { "type": "node", "id": 302, "lat": 30.0630, "lon": 31.3010, "tags": { "amenity": "cafe", "name": "Cafe | Corner", "name:ar": "قهوة الطريق" } },
+    { "type": "node", "id": 601, "lat": 30.0650, "lon": 31.3020, "tags": { "traffic_calming": "bump" } },
+    { "type": "node", "id": 602, "lat": 30.0660, "lon": 31.3020, "tags": { "traffic_calming": "hump", "highway": "crossing" } },
+    { "type": "node", "id": 603, "lat": 30.0670, "lon": 31.3020, "tags": { "traffic_calming": "chicane" } },
     { "type": "node", "id": 303, "lat": 30.0640, "lon": 31.3010, "tags": { "shop": "bakery", "name": "ignored" } },
     { "type": "way", "id": 401, "tags": { "highway": "rest_area", "name": "استراحة الريست" }, "center": { "lat": 30.0900, "lon": 31.3300 } },
     { "type": "node", "id": 501, "lat": 30.0, "lon": 31.0 }
