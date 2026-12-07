@@ -18,7 +18,10 @@ import kotlinx.coroutines.delay
 import java.time.Clock
 import java.time.ZonedDateTime
 
-/** How the car screen looks right now (FEATURES-v3 F1): day or night, Ramadan or not, and the colours that follow. */
+/**
+ * How the car screen looks right now (FEATURES-v3 F1): day or night, Ramadan or not, and the colours that follow.
+ * Day is the light daylight look while `hub_day_light` is on, else the theme's own dark look.
+ */
 @Immutable
 data class DayLook(val phase: DayCycle.Phase, val ramadan: Boolean, val colors: HubColors) {
     val night: Boolean get() = phase == DayCycle.Phase.NIGHT
@@ -28,7 +31,12 @@ data class DayLook(val phase: DayCycle.Phase, val ramadan: Boolean, val colors: 
             val phase = DayCycle.phase(now, day, settings.themeMode)
             val ramadan = settings.ramadanTheme && DayCycle.ramadanDay(now, day, settings.hijriOffsetDays) != null
             val base = if (ramadan) HubThemes.Ramadan else HubThemes.byIndex(settings.theme)
-            return DayLook(phase, ramadan, if (phase == DayCycle.Phase.NIGHT) base.atNight() else base)
+            val colors = when {
+                phase == DayCycle.Phase.NIGHT -> base.atNight()
+                settings.dayLight -> HubThemes.daylight(base)
+                else -> base
+            }
+            return DayLook(phase, ramadan, colors)
         }
     }
 }
@@ -37,12 +45,14 @@ data class DayLook(val phase: DayCycle.Phase, val ramadan: Boolean, val colors: 
 private const val LOOK_CHECK_MS = 30_000L
 
 /**
- * The current [DayLook], re-checked every 30 s while [ticking] (never in screenshot tests).
+ * The current [DayLook], re-checked every 30 s while [ticking] (never in screenshot tests). The Hub and the
+ * chrome around Android Auto both follow it.
  * Its own state, so the whole Hub recomposes only when the look really changes.
  */
 @Composable
 fun rememberDayLook(settings: HubSettings.Values, clock: Clock, ticking: Boolean): DayLook {
-    val day by HubServices.prayer.today.collectAsState()
+    // Without services (e.g. the AA chrome before the Hub starts) the cycle falls back to 06:00-18:00.
+    val day = if (HubServices.installed) HubServices.prayer.today.collectAsState().value else null
     var now by remember(clock) { mutableStateOf(ZonedDateTime.now(clock)) }
     if (ticking) {
         LaunchedEffect(clock) {

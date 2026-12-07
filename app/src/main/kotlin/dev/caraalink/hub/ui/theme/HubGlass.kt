@@ -44,7 +44,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.caraalink.hub.ui.LocalHubTicks
 
-// "Night cockpit" building blocks (PLAN §9). Every Hub screen builds from these.
+// "Night cockpit" building blocks (PLAN §9), drawn from the look's tokens so the daylight look shares them.
+// Every Hub screen builds from these.
 
 /** True when the user turned animations off (Settings → Accessibility): no sweeps, sheens or breathing. */
 @Composable
@@ -103,7 +104,7 @@ fun DrawScope.drawHubBackground(c: HubColors) {
         w * 0.42f, Offset(w * 0.92f, -h * 0.05f))
     drawCircle(Brush.radialGradient(listOf(c.poolTopLeft, Color.Transparent), Offset(w * 0.05f, 0f), w * 0.45f),
         w * 0.45f, Offset(w * 0.05f, 0f))
-    // Dot grid, 1 px white 5.5 % every 24 px, fading out toward the edges.
+    // Dot grid, 1 px ink 5.5 % every 24 px, fading out toward the edges.
     val cx = w / 2
     val cy = h / 2
     val reach = maxOf(w, h) * 0.62f
@@ -113,7 +114,7 @@ fun DrawScope.drawHubBackground(c: HubColors) {
         while (x < w) {
             val d = kotlin.math.hypot(x - cx, y - cy) / reach
             val a = 0.055f * (1f - d).coerceIn(0f, 1f)
-            if (a > 0.004f) drawRect(Color.White.copy(alpha = a), Offset(x, y), Size(1f, 1f))
+            if (a > 0.004f) drawRect(c.ink.copy(alpha = a), Offset(x, y), Size(1f, 1f))
             x += 24f
         }
         y += 24f
@@ -134,37 +135,36 @@ fun HubGlass(
     contentAlignment: Alignment = Alignment.TopStart,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    var m = modifier.glass(hot, radius)
+    var m = modifier.glass(Hub.colors.glass, hot, radius)
     if (onClick != null) m = m.hubClickable(onClick = onClick)
     Box(m, contentAlignment = contentAlignment, content = content)
 }
 
-/** The glass look as a modifier, for widgets that need their own layout. */
-fun Modifier.glass(hot: Color? = null, radius: Dp = HubDimens.CardRadius): Modifier = drawWithContent {
+/** The glass look as a modifier, for widgets that need their own layout; [style] is `Hub.colors.glass`. */
+fun Modifier.glass(style: HubGlassStyle, hot: Color? = null, radius: Dp = HubDimens.CardRadius): Modifier = drawWithContent {
     val r = minOf(radius.toPx(), size.minDimension / 2)
     val cr = CornerRadius(r)
-    // Shadows: 0 22 44 -18 black 85 % and 0 2 6 black 40 %; a hot panel also glows in its colour.
-    softShadow(Color.Black.copy(alpha = 0.85f), r, blur = 22.dp.toPx(), offsetY = 22.dp.toPx(), spread = -18.dp.toPx())
-    softShadow(Color.Black.copy(alpha = 0.40f), r, blur = 3.dp.toPx(), offsetY = 2.dp.toPx())
-    if (hot != null) softShadow(hot.copy(alpha = 0.45f), r, blur = 18.dp.toPx(), spread = 2.dp.toPx())
+    // Shadows: 0 22 44 -18 deep and 0 2 6 contact; a hot panel also glows in its colour.
+    softShadow(style.shadowDeep, r, blur = 22.dp.toPx(), offsetY = 22.dp.toPx(), spread = -18.dp.toPx())
+    softShadow(style.shadowContact, r, blur = 3.dp.toPx(), offsetY = 2.dp.toPx())
+    if (hot != null) softShadow(hot.copy(alpha = 0.45f * style.glowStrength), r, blur = 18.dp.toPx(), spread = 2.dp.toPx())
     val fill = if (hot != null) Brush.verticalGradient(listOf(hot.copy(alpha = 0.30f), hot.copy(alpha = 0.06f)))
-    else Brush.verticalGradient(0f to Color.White.copy(alpha = 0.07f), 0.55f to Color.White.copy(alpha = 0.018f), 1f to Color.White.copy(alpha = 0.03f))
-    // A dark base under the fill keeps panels readable over bright photos.
-    drawRoundRect(Color(0xFF0A1016).copy(alpha = 0.55f), cornerRadius = cr)
+    else Brush.verticalGradient(0f to style.fillTop, 0.55f to style.fillMid, 1f to style.fillBottom)
+    // A solid base under the fill keeps panels readable over photos.
+    drawRoundRect(style.base, cornerRadius = cr)
     drawRoundRect(fill, cornerRadius = cr)
     val clip = Path().apply { addRoundRect(RoundRect(0f, 0f, size.width, size.height, cr)) }
     clipPath(clip) { this@drawWithContent.drawContent() }
     val rim = if (hot != null) Brush.linearGradient(listOf(hot.copy(alpha = 0.55f), hot.copy(alpha = 0.35f)))
     else Brush.linearGradient(
-        0f to Color.White.copy(alpha = 0.26f), 0.35f to Color.White.copy(alpha = 0.05f),
-        0.7f to Color.White.copy(alpha = 0.02f), 1f to Color.White.copy(alpha = 0.10f),
+        0f to style.rim[0], 0.35f to style.rim[1], 0.7f to style.rim[2], 1f to style.rim[3],
         start = Offset.Zero, end = Offset(size.width, size.height),
     )
     val sw = 1.dp.toPx()
     drawRoundRect(rim, Offset(sw / 2, sw / 2), Size(size.width - sw, size.height - sw), CornerRadius(r - sw / 2), style = Stroke(sw))
     // Inner top highlight.
     drawLine(
-        Brush.horizontalGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.10f), Color.Transparent)),
+        Brush.horizontalGradient(listOf(Color.Transparent, style.highlight, Color.Transparent)),
         Offset(r, sw * 1.5f), Offset(size.width - r, sw * 1.5f), sw,
     )
 }
@@ -231,10 +231,11 @@ fun HubGlyphIcon(glyph: HubGlyph, modifier: Modifier = Modifier, size: Dp = 28.d
 
 @Composable
 private fun HubChipFrame(color: Color, modifier: Modifier, size: Dp, glyph: @Composable () -> Unit) {
+    val glow = Hub.colors.glass.glowStrength
     Box(
         modifier.size(size).drawBehind {
             val r = this.size.minDimension * 0.32f
-            softShadow(color.copy(alpha = 0.8f), r, blur = this.size.minDimension * 0.28f, offsetY = this.size.minDimension * 0.12f, spread = -this.size.minDimension * 0.08f)
+            softShadow(color.copy(alpha = 0.8f * glow), r, blur = this.size.minDimension * 0.28f, offsetY = this.size.minDimension * 0.12f, spread = -this.size.minDimension * 0.08f)
             drawRoundRect(
                 Brush.radialGradient(
                     0f to lerp(color, Color.White, 0.25f), 0.55f to color, 1f to lerp(color.copy(alpha = 1f), Color.Black, 0.45f),
@@ -264,6 +265,7 @@ fun HubPrimaryButton(
     sheen: Boolean = true,
     content: @Composable RowScope.() -> Unit,
 ) {
+    val glass = Hub.colors.glass
     val moving = sheen && rememberAmbientMotion()
     val phase = if (moving) {
         rememberInfiniteTransition(label = "sheen").animateFloat(
@@ -275,10 +277,10 @@ fun HubPrimaryButton(
             .defaultMinSize(minWidth = HubDimens.MinTouch, minHeight = HubDimens.MinTouch)
             .drawWithContent {
                 val r = minOf(radius.toPx(), size.minDimension / 2)
-                softShadow(color.copy(alpha = 0.55f), r, blur = 20.dp.toPx(), offsetY = 8.dp.toPx(), spread = -6.dp.toPx())
+                softShadow(color.copy(alpha = 0.55f * glass.glowStrength), r, blur = 20.dp.toPx(), offsetY = 8.dp.toPx(), spread = -6.dp.toPx())
                 drawRoundRect(
                     Brush.radialGradient(
-                        0f to lerp(color, Color.White, 0.30f), 0.5f to color, 1f to lerp(color, Color.Black, 0.60f),
+                        0f to lerp(color, Color.White, 0.30f), 0.5f to color, 1f to lerp(color, Color.Black, glass.buttonShade),
                         center = Offset(size.width, 0f), radius = maxOf(size.width, size.height) * 1.1f,
                     ),
                     cornerRadius = CornerRadius(r),

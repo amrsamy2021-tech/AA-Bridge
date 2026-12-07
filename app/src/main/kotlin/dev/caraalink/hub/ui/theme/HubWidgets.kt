@@ -116,6 +116,13 @@ object GaugeIntro {
     fun reset() { played = false }
 }
 
+/**
+ * The dark instrument well behind every dial and the Welcome medallion: dark in every look, like the styled
+ * gauge faces, so the lit ticks and the value arc read the same by day and by night.
+ */
+fun dialWell(center: Offset, radius: Float): Brush =
+    Brush.radialGradient(0f to Color(0xFF16222E), 0.6f to Color(0xFF070B10), 1f to Color(0xFF030508), center = center, radius = radius)
+
 private const val GAUGE_START = 135f
 private const val GAUGE_SPAN = 270f
 
@@ -125,11 +132,15 @@ private const val GAUGE_SPAN = 270f
  * glowing a1→a2 value arc with a white tip, and a red limit tick outside the ring. [intro] = do the startup
  * sweep 0 → 160 → current (0.6 s, ease-out) the first time after link-up.
  */
-@OptIn(ExperimentalTextApi::class)
 @Composable
 fun SpeedGauge(
     speedKmh: Float, limitKmh: Int, size: Dp, modifier: Modifier = Modifier, maxKmh: Float = 160f, intro: Boolean = false,
-) {
+) = OnDarkSurface { SpeedDial(speedKmh, limitKmh, size, modifier, maxKmh, intro) }
+
+/** [SpeedGauge]'s dial, always in the dark look: an instrument well, on the light screen too. */
+@OptIn(ExperimentalTextApi::class)
+@Composable
+private fun SpeedDial(speedKmh: Float, limitKmh: Int, size: Dp, modifier: Modifier, maxKmh: Float, intro: Boolean) {
     val c = Hub.colors
     val over = speedKmh > limitKmh
     val animate = intro && LocalHubTicks.current && !rememberReducedMotion() && !GaugeIntro.played
@@ -154,7 +165,7 @@ fun SpeedGauge(
             val r = this.size.minDimension / 2
             val ctr = center
             // Dial and bezel.
-            drawCircle(Brush.radialGradient(0f to Color(0xFF16222E), 0.6f to Color(0xFF070B10), 1f to Color(0xFF030508), center = ctr, radius = r), r * 0.98f, ctr)
+            drawCircle(dialWell(ctr, r), r * 0.98f, ctr)
             drawCircle(
                 Brush.sweepGradient(listOf(Color.White.copy(alpha = 0.22f), Color.White.copy(alpha = 0.04f), Color.White.copy(alpha = 0.16f), Color.White.copy(alpha = 0.03f), Color.White.copy(alpha = 0.22f)), ctr),
                 r * 0.98f, ctr, style = Stroke(r * 0.012f),
@@ -229,9 +240,13 @@ fun SpeedGauge(
  * Compass on the gauge's dial (PLAN §9): 72 ticks, N on top, gold needle with glow, Kaaba marker on the rim
  * at [bearingDeg] (degrees from true north).
  */
+@Composable
+fun CompassDial(bearingDeg: Double, size: Dp, modifier: Modifier = Modifier) = OnDarkSurface { Compass(bearingDeg, size, modifier) }
+
+/** [CompassDial]'s face, always in the dark look like the speed dial. */
 @OptIn(ExperimentalTextApi::class)
 @Composable
-fun CompassDial(bearingDeg: Double, size: Dp, modifier: Modifier = Modifier) {
+private fun Compass(bearingDeg: Double, size: Dp, modifier: Modifier) {
     val c = Hub.colors
     val measurer = rememberTextMeasurer()
     val nStyle = Hub.type.label.copy(fontSize = (size.value * 0.09f).sp, color = c.label)
@@ -239,7 +254,7 @@ fun CompassDial(bearingDeg: Double, size: Dp, modifier: Modifier = Modifier) {
     Canvas(modifier.size(size).testTag("compass_dial")) {
         val r = this.size.minDimension / 2
         val ctr = center
-        drawCircle(Brush.radialGradient(0f to Color(0xFF16222E), 0.6f to Color(0xFF070B10), 1f to Color(0xFF030508), center = ctr, radius = r), r * 0.98f, ctr)
+        drawCircle(dialWell(ctr, r), r * 0.98f, ctr)
         drawCircle(Brush.sweepGradient(listOf(Color.White.copy(alpha = 0.22f), Color.White.copy(alpha = 0.04f), Color.White.copy(alpha = 0.22f)), ctr), r * 0.98f, ctr, style = Stroke(r * 0.015f))
         for (i in 0 until 72) {
             val ang = Math.toRadians(i * 5.0 - 90)
@@ -267,7 +282,7 @@ fun CompassDial(bearingDeg: Double, size: Dp, modifier: Modifier = Modifier) {
     }
 }
 
-/** Glass capsule for the next-prayer line and status chips: dark glass with an [accent] ring and glow. */
+/** Glass capsule for the next-prayer line and status chips: the look's pill glass with an [accent] ring and glow. */
 @Composable
 fun Pill(
     modifier: Modifier = Modifier,
@@ -275,10 +290,11 @@ fun Pill(
     onClick: (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
+    val glass = Hub.colors.glass
     var m = modifier.drawWithContent {
         val r = size.height / 2
-        softShadow(accent.copy(alpha = 0.35f), r, blur = 16.dp.toPx())
-        drawRoundRect(Color(0xFF071017).copy(alpha = 0.8f), cornerRadius = CornerRadius(r))
+        softShadow(accent.copy(alpha = 0.35f * glass.glowStrength), r, blur = 16.dp.toPx())
+        drawRoundRect(glass.pill, cornerRadius = CornerRadius(r))
         drawRoundRect(Brush.verticalGradient(listOf(accent.copy(alpha = 0.16f), accent.copy(alpha = 0.04f))), cornerRadius = CornerRadius(r))
         drawRoundRect(accent.copy(alpha = 0.5f), cornerRadius = CornerRadius(r), style = Stroke(1.dp.toPx()))
         drawContent()

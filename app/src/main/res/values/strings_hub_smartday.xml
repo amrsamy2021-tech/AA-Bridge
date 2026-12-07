@@ -47,6 +47,8 @@
     <string name="hub_sd_mode_day">Day</string>
     <string name="hub_sd_mode_night">Night</string>
     <string name="hub_sd_mode_hint">Auto turns to night from Maghrib until sunrise</string>
+    <string name="hub_sd_day_light">Light screen by day</string>
+    <string name="hub_sd_day_light_hint">White and clear in the sun; back to dark at Maghrib</string>
     <string name="hub_sd_ramadan">Ramadan theme by itself</string>
     <string name="hub_sd_ramadan_hint">Gold in Ramadan, with iftar and suhoor countdowns</string>
     <string name="hub_sd_night_dim">Dim the screen at night</string>

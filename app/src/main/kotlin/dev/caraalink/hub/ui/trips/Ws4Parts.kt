@@ -30,15 +30,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.caraalink.hub.ui.theme.BackButton
 import dev.caraalink.hub.ui.theme.Hub
+import dev.caraalink.hub.ui.theme.HubMapColors
 import dev.caraalink.hub.ui.theme.numerals
 import dev.caraalink.hub.ui.theme.tightLine
-
-/** Shared bits of the WS4 screens in the PLAN §9 "Night cockpit" style. */
-object Ws4 {
-    val MapBase = Color(0xFF0C131B)
-    val MapRoad = Color(0xFF18232E)
-    val MapPark = Color(0xFF0F1F17)
-}
 
 /** Title (and an optional line under it) on the reading side, back card on the far side. */
 @Composable
@@ -73,29 +67,29 @@ fun BigValue(value: String, unit: String?, size: Int = 44, hot: Boolean = false,
     }
 }
 
-/** Dark street map: base colour, a few slanted roads, optional park blocks. Fills the draw scope. */
-fun DrawScope.darkStreets(parks: Boolean = false) {
-    drawRect(Ws4.MapBase)
+/** Street map in the look's [map] colours: base, a few slanted roads, optional park blocks. Fills the draw scope. */
+fun DrawScope.streetMap(map: HubMapColors, parks: Boolean = false) {
+    drawRect(map.base)
     val w = size.width
     val h = size.height
     if (parks) {
-        drawRoundRect(Ws4.MapPark, Offset(w * 0.27f, h * 0.25f), Size(w * 0.12f, h * 0.17f), androidx.compose.ui.geometry.CornerRadius(14f))
-        drawRoundRect(Ws4.MapPark, Offset(w * 0.73f, h * 0.56f), Size(w * 0.16f, h * 0.12f), androidx.compose.ui.geometry.CornerRadius(14f))
+        drawRoundRect(map.park, Offset(w * 0.27f, h * 0.25f), Size(w * 0.12f, h * 0.17f), androidx.compose.ui.geometry.CornerRadius(14f))
+        drawRoundRect(map.park, Offset(w * 0.73f, h * 0.56f), Size(w * 0.16f, h * 0.12f), androidx.compose.ui.geometry.CornerRadius(14f))
     }
     val road = 14.dp.toPx()
     listOf(0.29f to 0.2f, 0.65f to 0.06f, 0.88f to -0.03f).forEach { (x, skew) ->
-        drawLine(Ws4.MapRoad, Offset(w * x, 0f), Offset(w * (x - skew * 0.5f) + w * skew * 0.2f, h), road)
+        drawLine(map.road, Offset(w * x, 0f), Offset(w * (x - skew * 0.5f) + w * skew * 0.2f, h), road)
     }
     listOf(0.2f to -0.06f, 0.48f to 0.03f, 0.78f to -0.05f).forEach { (y, tilt) ->
-        drawLine(Ws4.MapRoad, Offset(0f, h * (y - tilt)), Offset(w, h * (y + tilt)), road)
+        drawLine(map.road, Offset(0f, h * (y - tilt)), Offset(w, h * (y + tilt)), road)
     }
 }
 
 /**
  * A glowing route: wide soft strokes under a crisp one, gradient from [from] (start) to [to] (end),
- * hollow rings at both ends.
+ * hollow rings at both ends punched in [hole] (the map's base colour).
  */
-fun DrawScope.glowRoute(xy: List<Pair<Float, Float>>, from: Color, to: Color, width: Float = 10f) {
+fun DrawScope.glowRoute(xy: List<Pair<Float, Float>>, from: Color, to: Color, hole: Color, width: Float = 10f) {
     if (xy.size < 2) return
     val path = Path().apply {
         moveTo(xy[0].first, xy[0].second)
@@ -117,7 +111,7 @@ fun DrawScope.glowRoute(xy: List<Pair<Float, Float>>, from: Color, to: Color, wi
     drawPath(path, brush, style = Stroke(w * 0.8f, cap = StrokeCap.Round, join = StrokeJoin.Round))
     listOf(s to from, e to to).forEach { (o, c) ->
         drawCircle(c.copy(alpha = 0.25f), w * 1.9f, o)
-        drawCircle(Ws4.MapBase, w * 1.2f, o)
+        drawCircle(hole, w * 1.2f, o)
         drawCircle(c, w * 1.2f, o, style = Stroke(w * 0.5f))
     }
 }
@@ -141,7 +135,7 @@ fun ClayTile(
     androidx.compose.foundation.layout.Box(
         modifier.size(size)
             .background(bg, androidx.compose.foundation.shape.RoundedCornerShape(radius))
-            .border(1.dp, Color.White.copy(alpha = 0.06f), androidx.compose.foundation.shape.RoundedCornerShape(radius))
+            .border(1.dp, Hub.colors.ink.copy(alpha = 0.06f), androidx.compose.foundation.shape.RoundedCornerShape(radius))
             .testTag("clay_$name"),
         contentAlignment = Alignment.Center,
     ) {

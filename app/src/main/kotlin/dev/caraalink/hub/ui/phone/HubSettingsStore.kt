@@ -33,6 +33,7 @@ class HubSettingsStore(private val p: SharedPreferences) {
     // Smart day (FEATURES-v3 wave 1).
     fun setThemeMode(mode: HubSettings.ThemeMode) = p.edit().putString(HubSettings.THEME_MODE, mode.key).apply()
     fun setRamadanTheme(on: Boolean) = p.edit().putBoolean(HubSettings.RAMADAN_THEME, on).apply()
+    fun setDayLight(on: Boolean) = p.edit().putBoolean(HubSettings.DAY_LIGHT, on).apply()
     fun setNightDim(percent: Int) = p.edit().putInt(HubSettings.NIGHT_DIM_PERCENT, percent.coerceIn(0, 50)).apply()
     fun setAdhkar(on: Boolean) = p.edit().putBoolean(HubSettings.ADHKAR_ON, on).apply()
     fun setWelcomeSmart(on: Boolean) = p.edit().putBoolean(HubSettings.WELCOME_SMART, on).apply()

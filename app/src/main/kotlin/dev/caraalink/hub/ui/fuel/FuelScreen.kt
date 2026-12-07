@@ -138,7 +138,7 @@ private fun SpendBars(months: List<Pair<YearMonth, Float>>, modifier: Modifier) 
         Canvas(Modifier.fillMaxSize().padding(bottom = 34.dp)) {
             for (k in 1..5) {
                 val y = size.height * k / 6f
-                drawLine(Color.White.copy(alpha = 0.04f), Offset(0f, y), Offset(size.width, y), 1f)
+                drawLine(c.ink.copy(alpha = 0.04f), Offset(0f, y), Offset(size.width, y), 1f)
             }
         }
         Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(28.dp)) {

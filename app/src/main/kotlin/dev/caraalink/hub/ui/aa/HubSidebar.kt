@@ -118,7 +118,7 @@ fun HubSidebarContent(
         HubBackground(Modifier.fillMaxSize())
         // Where the sidebar meets Android Auto: a dark seam with a faint lit edge.
         Box(Modifier.align(if (aaOnLeft) AbsoluteAlignment.TopLeft else AbsoluteAlignment.TopRight).width(1.dp).fillMaxHeight().background(
-            Brush.verticalGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.10f), Color.Transparent)),
+            Brush.verticalGradient(listOf(Color.Transparent, c.ink.copy(alpha = 0.10f), Color.Transparent)),
         ))
         Column(
             // On the right, the sidebar keeps clear of the car panel's overscan (AaLayouts.SAFE_RIGHT_DP); on the

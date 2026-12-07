@@ -87,6 +87,7 @@ import dev.caraalink.hub.ui.LocalHubSettings
 import dev.caraalink.hub.ui.LocalHubTicks
 import dev.caraalink.hub.ui.rememberHubNow
 import dev.caraalink.hub.ui.theme.Hub
+import dev.caraalink.hub.ui.theme.dialWell
 import dev.caraalink.hub.ui.theme.numerals
 import java.io.File
 import kotlinx.coroutines.Dispatchers
@@ -267,7 +268,7 @@ private fun DuaButton(playing: Boolean, sound: Boolean, onClick: () -> Unit) {
     val state = stringResource(if (playing) R.string.hub_on else R.string.hub_off)
     Row(
         Modifier.height(64.dp).clip(RoundedCornerShape(32.dp))
-            .glass(hot = if (playing) c.accent2 else null, radius = 32.dp)
+            .glass(c.glass, hot = if (playing) c.accent2 else null, radius = 32.dp)
             .semantics { contentDescription = label; stateDescription = state }
             .clickable(onClick = onClick)
             .padding(horizontal = 26.dp)
@@ -277,8 +278,8 @@ private fun DuaButton(playing: Boolean, sound: Boolean, onClick: () -> Unit) {
     ) {
         if (playing) SoundBars(active = sound)
         Text(label, style = Hub.type.heading.copy(fontWeight = FontWeight.Bold), color = c.textStrong)
-        Box(Modifier.size(38.dp).clip(CircleShape).background(if (playing) c.accent2 else Color.White.copy(alpha = 0.12f)), contentAlignment = Alignment.Center) {
-            HubIcon(if (playing) HubIcons.Stop else HubIcons.Triangle, tint = Color.White, size = 20.dp)
+        Box(Modifier.size(38.dp).clip(CircleShape).background(if (playing) c.accent2 else c.ink.copy(alpha = 0.12f)), contentAlignment = Alignment.Center) {
+            HubIcon(if (playing) HubIcons.Stop else HubIcons.Triangle, tint = if (playing) Color.White else c.textStrong, size = 20.dp)
         }
     }
 }
@@ -371,7 +372,7 @@ private fun LogoCircle(logoPath: String, size: Dp, animate: Boolean) {
         Canvas(Modifier.fillMaxSize()) {
             val r = this.size.minDimension / 2
             drawCircle(Brush.radialGradient(listOf(glow.copy(alpha = 0.35f), Color.Transparent), center, r), r)
-            drawCircle(Brush.radialGradient(0f to Color(0xFF16222E), 0.6f to Color(0xFF070B10), 1f to Color(0xFF030508), center = center, radius = r * 0.84f), r * 0.84f)
+            drawCircle(dialWell(center, r * 0.84f), r * 0.84f)
             if (logo != null) drawCircle(Brush.radialGradient(listOf(LogoRed.copy(alpha = 0.22f), Color.Transparent), center, r * 0.6f), r * 0.6f)
             drawCircle(glow.copy(alpha = 0.18f), r * 0.84f, style = Stroke(3f))
             rotate(orbit) {

@@ -42,6 +42,7 @@ import androidx.savedstate.SavedStateRegistry
 import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
+import dev.caraalink.hub.ui.rememberDayLook
 import dev.caraalink.hub.core.HubGraph
 import dev.caraalink.hub.core.HubServices
 import dev.caraalink.hub.core.HubSettings
@@ -230,7 +231,7 @@ object AaChrome {
         CompositionLocalProvider(
             LocalDensity provides density, LocalHubSettings provides settings,
             LocalHubClock provides clock, LocalHubTicks provides ticking,
-        ) { HubTheme(settings.theme) { content() } }
+        ) { HubTheme(colors = rememberDayLook(settings, clock, ticking).colors) { content() } }
     }
 
     /** Hub settings from the app's preferences, as CarSession reads them. */

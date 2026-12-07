@@ -185,12 +185,13 @@ private fun ScoreCard(report: MonthReport, modifier: Modifier) {
 /** The score ring: a dim track and a glowing arc from twelve o'clock, clockwise. */
 @Composable
 fun ScoreRing(score: Int?, color: Color, modifier: Modifier) {
+    val track = Hub.colors.ink.copy(alpha = 0.07f)
     Canvas(modifier) {
         val w = 22.dp.toPx()
         val inset = w / 2 + 14.dp.toPx()
         val tl = Offset(inset, inset)
         val sz = Size(size.width - 2 * inset, size.height - 2 * inset)
-        drawArc(Color.White.copy(alpha = 0.07f), 0f, 360f, false, tl, sz, style = Stroke(w))
+        drawArc(track, 0f, 360f, false, tl, sz, style = Stroke(w))
         val sweep = 360f * ((score ?: 0) / 100f)
         if (sweep <= 0f) return@Canvas
         listOf(2.2f to 0.10f, 1.6f to 0.16f).forEach { (k, a) ->

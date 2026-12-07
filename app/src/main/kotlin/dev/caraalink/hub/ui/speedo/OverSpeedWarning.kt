@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.sp
 import dev.caraalink.R
 import dev.caraalink.hub.ui.LocalHubTicks
 import dev.caraalink.hub.ui.theme.Hub
+import dev.caraalink.hub.ui.theme.OnDarkSurface
 import dev.caraalink.hub.ui.theme.HubGlass
 import dev.caraalink.hub.ui.theme.localDigits
 import dev.caraalink.hub.ui.theme.tightLine
@@ -113,9 +114,9 @@ private fun BoxScope.OverSpeedGlow(alpha: Float) {
     }
 }
 
-/** "تخطيت السرعة": current speed, the limit, and a big "تمام" that silences it. */
+/** "تخطيت السرعة": current speed, the limit, and a big "تمام" that silences it. A dark alert card in every look. */
 @Composable
-private fun BoxScope.OverSpeedBanner(speedKmh: Float, limitKmh: Int, onOk: () -> Unit) {
+private fun BoxScope.OverSpeedBanner(speedKmh: Float, limitKmh: Int, onOk: () -> Unit) = OnDarkSurface {
     val c = Hub.colors
     HubGlass(
         // Near-opaque backing so the screen behind (e.g. the big gauge numerals) doesn't show through the glass.

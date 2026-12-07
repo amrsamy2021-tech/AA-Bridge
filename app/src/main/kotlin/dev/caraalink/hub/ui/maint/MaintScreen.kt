@@ -131,7 +131,7 @@ private fun MaintCard(item: MaintItem, status: MaintStatus, onDone: () -> Unit) 
             }
             Canvas(Modifier.fillMaxWidth().height(10.dp)) {
                 val r = CornerRadius(size.height / 2)
-                drawRoundRect(Color.White.copy(alpha = 0.07f), cornerRadius = r)
+                drawRoundRect(c.ink.copy(alpha = 0.07f), cornerRadius = r)
                 val w = size.width * status.used.coerceIn(0f, 1f)
                 if (w <= 0f) return@Canvas
                 // Bars fill from the reading side: right in Arabic.

@@ -53,8 +53,9 @@ import dev.caraalink.hub.ui.theme.HubThemes
 import dev.caraalink.hub.ui.theme.localDigits
 import java.time.LocalDate
 
-/** Tile behind the clay route art of past trips (PLAN §8 row 17: #ffffff0d). */
-private val PastTile = Color(0x0DFFFFFF)
+/** Tile behind the clay route art of past trips (PLAN §8 row 17: ink at 5 %, #ffffff0d on the dark look). */
+private const val PAST_TILE_ALPHA = 0x0D / 255f
+
 
 /** "رحلاتي": drives newest first (the one in progress on top), the selected drive's route on the side. */
 @Composable
@@ -134,7 +135,7 @@ private fun TripRow(t: Trip, selected: Boolean, onClick: () -> Unit) {
         Modifier.fillMaxWidth().height(96.dp).testTag("trip_${t.id}"), onClick = onClick,
         hot = if (selected) Hub.colors.accent2.copy(alpha = 0.35f) else null, radius = HubDimens.CardRadiusSmall,
     ) {
-        TripRowContent({ ClayTile("trips", HubIcons.Route, PastTile) }, title, line, km(t.km))
+        TripRowContent({ ClayTile("trips", HubIcons.Route, Hub.colors.ink.copy(alpha = PAST_TILE_ALPHA)) }, title, line, km(t.km))
     }
 }
 
@@ -152,7 +153,7 @@ private fun TripRowContent(chip: @Composable () -> Unit, title: String, line: St
     }
 }
 
-/** Dark street map with the route glowing from blue (start) to green (end); label pill in the corner. */
+/** Street map with the route glowing from blue (start) to green (end); label pill in the corner. */
 @Composable
 private fun RouteMap(trip: Trip?) {
     val c = Hub.colors
@@ -162,10 +163,10 @@ private fun RouteMap(trip: Trip?) {
         val homeArt = remember { clayRes(ctx, "home") }.takeIf { it != 0 }?.let { ImageBitmap.imageResource(it) }
         val pinArt = remember { clayRes(ctx, "pin") }.takeIf { it != 0 }?.let { ImageBitmap.imageResource(it) }
         Canvas(Modifier.fillMaxSize()) {
-            darkStreets()
+            streetMap(c.map)
             if (points.size >= 2) {
                 val xy = Polyline.project(points, size.width, size.height, pad = 90f)
-                glowRoute(xy, c.accent2, c.accent1)
+                glowRoute(xy, c.accent2, c.accent1, hole = c.map.base)
                 // Clay markers standing on the route ends (PLAN §8 row 17): home at the start, pin at the end.
                 val m = 56.dp.toPx()
                 homeArt?.let { marker(it, xy.first(), m) }
