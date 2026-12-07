@@ -147,7 +147,7 @@ fun Modifier.glass(style: HubGlassStyle, hot: Color? = null, radius: Dp = HubDim
     // Shadows: 0 22 44 -18 deep and 0 2 6 contact; a hot panel also glows in its colour.
     softShadow(style.shadowDeep, r, blur = 22.dp.toPx(), offsetY = 22.dp.toPx(), spread = -18.dp.toPx())
     softShadow(style.shadowContact, r, blur = 3.dp.toPx(), offsetY = 2.dp.toPx())
-    if (hot != null) softShadow(hot.copy(alpha = 0.45f), r, blur = 18.dp.toPx(), spread = 2.dp.toPx())
+    if (hot != null) softShadow(hot.copy(alpha = 0.45f * style.glowStrength), r, blur = 18.dp.toPx(), spread = 2.dp.toPx())
     val fill = if (hot != null) Brush.verticalGradient(listOf(hot.copy(alpha = 0.30f), hot.copy(alpha = 0.06f)))
     else Brush.verticalGradient(0f to style.fillTop, 0.55f to style.fillMid, 1f to style.fillBottom)
     // A solid base under the fill keeps panels readable over photos.
@@ -231,10 +231,11 @@ fun HubGlyphIcon(glyph: HubGlyph, modifier: Modifier = Modifier, size: Dp = 28.d
 
 @Composable
 private fun HubChipFrame(color: Color, modifier: Modifier, size: Dp, glyph: @Composable () -> Unit) {
+    val glow = Hub.colors.glass.glowStrength
     Box(
         modifier.size(size).drawBehind {
             val r = this.size.minDimension * 0.32f
-            softShadow(color.copy(alpha = 0.8f), r, blur = this.size.minDimension * 0.28f, offsetY = this.size.minDimension * 0.12f, spread = -this.size.minDimension * 0.08f)
+            softShadow(color.copy(alpha = 0.8f * glow), r, blur = this.size.minDimension * 0.28f, offsetY = this.size.minDimension * 0.12f, spread = -this.size.minDimension * 0.08f)
             drawRoundRect(
                 Brush.radialGradient(
                     0f to lerp(color, Color.White, 0.25f), 0.55f to color, 1f to lerp(color.copy(alpha = 1f), Color.Black, 0.45f),
@@ -264,6 +265,7 @@ fun HubPrimaryButton(
     sheen: Boolean = true,
     content: @Composable RowScope.() -> Unit,
 ) {
+    val glass = Hub.colors.glass
     val moving = sheen && rememberAmbientMotion()
     val phase = if (moving) {
         rememberInfiniteTransition(label = "sheen").animateFloat(
@@ -275,10 +277,10 @@ fun HubPrimaryButton(
             .defaultMinSize(minWidth = HubDimens.MinTouch, minHeight = HubDimens.MinTouch)
             .drawWithContent {
                 val r = minOf(radius.toPx(), size.minDimension / 2)
-                softShadow(color.copy(alpha = 0.55f), r, blur = 20.dp.toPx(), offsetY = 8.dp.toPx(), spread = -6.dp.toPx())
+                softShadow(color.copy(alpha = 0.55f * glass.glowStrength), r, blur = 20.dp.toPx(), offsetY = 8.dp.toPx(), spread = -6.dp.toPx())
                 drawRoundRect(
                     Brush.radialGradient(
-                        0f to lerp(color, Color.White, 0.30f), 0.5f to color, 1f to lerp(color, Color.Black, 0.60f),
+                        0f to lerp(color, Color.White, 0.30f), 0.5f to color, 1f to lerp(color, Color.Black, glass.buttonShade),
                         center = Offset(size.width, 0f), radius = maxOf(size.width, size.height) * 1.1f,
                     ),
                     cornerRadius = CornerRadius(r),

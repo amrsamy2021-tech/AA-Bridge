@@ -234,7 +234,7 @@ fun HubOverlayBarContent(
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.frostedPill(style: HubGlassStyle, glow: Color?) {
     val r = size.height / 2
     softShadow(style.barShadow, r, blur = 24.dp.toPx(), offsetY = 12.dp.toPx(), spread = -8.dp.toPx())
-    if (glow != null) softShadow(glow.copy(alpha = 0.5f), r, blur = 18.dp.toPx(), spread = 2.dp.toPx())
+    if (glow != null) softShadow(glow.copy(alpha = 0.5f * style.glowStrength), r, blur = 18.dp.toPx(), spread = 2.dp.toPx())
     drawRoundRect(style.bar, cornerRadius = CornerRadius(r))
     drawRoundRect(Brush.verticalGradient(0f to style.sheen.copy(alpha = 0.07f), 0.6f to style.sheen.copy(alpha = 0.015f)),
         cornerRadius = CornerRadius(r))

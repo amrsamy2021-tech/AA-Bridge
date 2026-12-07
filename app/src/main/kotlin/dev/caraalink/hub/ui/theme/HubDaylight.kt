@@ -12,10 +12,13 @@ private val Ink = Color(0xFF0E1D2A)
 /** Blue-grey of the soft shadows under daylight glass. */
 private val ShadowSlate = Color(0xFF1B2B3B)
 
-/** Frosted white glass with soft slate shadows, so panels lift off a light screen without a dark edge. */
+/**
+ * Frosted white glass that lifts off the light screen with a faint, airy shadow and a crisp hairline rim, rather
+ * than a dark drop shadow (Amr: the first shadows were harsh and not clean).
+ */
 private val DaylightGlass = HubGlassStyle(
-    shadowDeep = ShadowSlate.copy(alpha = 0.20f),
-    shadowContact = ShadowSlate.copy(alpha = 0.10f),
+    shadowDeep = ShadowSlate.copy(alpha = 0.07f),
+    shadowContact = ShadowSlate.copy(alpha = 0.05f),
     base = Color.White.copy(alpha = 0.80f),
     fillTop = Color.White.copy(alpha = 0.75f),
     fillMid = Color.White.copy(alpha = 0.40f),
@@ -24,9 +27,11 @@ private val DaylightGlass = HubGlassStyle(
     highlight = Color.White,
     pill = Color.White.copy(alpha = 0.90f),
     bar = Color.White.copy(alpha = 0.86f),
-    barShadow = ShadowSlate.copy(alpha = 0.28f),
+    barShadow = ShadowSlate.copy(alpha = 0.10f),
     barRing = Ink.copy(alpha = 0.10f),
     sheen = Color.White,
+    glowStrength = 0.35f,
+    buttonShade = 0.25f,
 )
 
 private val DaylightMap = HubMapColors(

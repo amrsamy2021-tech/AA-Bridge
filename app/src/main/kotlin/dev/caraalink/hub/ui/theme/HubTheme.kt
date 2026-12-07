@@ -109,6 +109,10 @@ data class HubGlassStyle(
     val barShadow: Color,
     val barRing: Color,
     val sheen: Color,
+    /** Scales every coloured glow (hot panels, pills, buttons, chips): soft halos on a light screen read as smudges. */
+    val glowStrength: Float = 1f,
+    /** How far a glossy button's far corner falls toward black; a lighter fall keeps colours clean on white. */
+    val buttonShade: Float = 0.60f,
 ) {
     companion object {
         val Dark = HubGlassStyle(

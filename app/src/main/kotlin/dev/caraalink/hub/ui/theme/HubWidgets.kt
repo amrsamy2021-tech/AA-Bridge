@@ -290,11 +290,11 @@ fun Pill(
     onClick: (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
-    val base = Hub.colors.glass.pill
+    val glass = Hub.colors.glass
     var m = modifier.drawWithContent {
         val r = size.height / 2
-        softShadow(accent.copy(alpha = 0.35f), r, blur = 16.dp.toPx())
-        drawRoundRect(base, cornerRadius = CornerRadius(r))
+        softShadow(accent.copy(alpha = 0.35f * glass.glowStrength), r, blur = 16.dp.toPx())
+        drawRoundRect(glass.pill, cornerRadius = CornerRadius(r))
         drawRoundRect(Brush.verticalGradient(listOf(accent.copy(alpha = 0.16f), accent.copy(alpha = 0.04f))), cornerRadius = CornerRadius(r))
         drawRoundRect(accent.copy(alpha = 0.5f), cornerRadius = CornerRadius(r), style = Stroke(1.dp.toPx()))
         drawContent()
