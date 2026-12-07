@@ -2,6 +2,11 @@
 
 ## 2.0.0-alpha1 (unreleased)
 
+### Light day theme
+- A true light look by day: cool off-white screen, frosted white glass with soft shadows, deep slate text and each theme's accents deepened to hold contrast in the sun. Sunrise to Maghrib in Auto, always in Day mode; night stays the dark cockpit. Ramadan gets a gold light look. Speed and qibla dials, the over-speed card and the Waiting screen stay dark like instruments. The bar and split widgets around Android Auto follow the same look.
+- Phone: «شاشة فاتحة بالنهار» under the theme group (`hub_day_light`, default on); off keeps the dark look all day.
+- Under the hood: the Hub's hard-coded dark colours are now theme tokens (`ink`, `glass`, `numeral`, `map`, `control`, `OnDarkSurface`).
+
 ### WS5 — Smart day (FEATURES-v3 wave 1)
 - Day / night look: after Maghrib the cockpit goes darker with softer light pools, plus an optional whole-screen dim at night (`hub_night_dim_percent`, default 15 %). `hub_theme_mode` = auto (sunrise to Maghrib from the prayer times) / day / night. The day look is exactly the approved theme.
 - Ramadan theme: gold lantern colours all month by themselves (`hub_ramadan_theme`), from the Hijri calendar with your day offset (Ramadan starts at the Maghrib before day 1); Welcome shows «الفطار بعد …» before Maghrib and «السحور لحد الفجر …» after it.
