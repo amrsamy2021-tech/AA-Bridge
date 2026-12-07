@@ -45,7 +45,9 @@ class RoadVoice(
         })
     }
 
-    fun say(text: String) {
+    /** [alert] = a warning (camera, bump, rest), silent in emergency mode; false = feedback the driver asked for. */
+    fun say(text: String, alert: Boolean = true) {
+        if (alert && mute.emergency) return
         chime.chime()
         val speak = ready && voiceOn()
         if (speak) {
