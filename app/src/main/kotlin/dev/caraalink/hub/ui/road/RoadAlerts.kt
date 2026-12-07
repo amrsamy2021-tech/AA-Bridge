@@ -32,6 +32,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import kotlinx.coroutines.delay
+import androidx.compose.foundation.border
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
@@ -67,6 +70,7 @@ import dev.caraalink.hub.core.RestStopKind
 import dev.caraalink.hub.core.RoadState
 import dev.caraalink.hub.road.RoadPhrases
 import dev.caraalink.hub.ui.LocalHubSettings
+import dev.caraalink.hub.ui.speedo.LocalAlertMute
 import dev.caraalink.hub.ui.theme.Hub
 import dev.caraalink.hub.ui.theme.HubGlass
 import dev.caraalink.hub.ui.theme.HubIcon
@@ -85,25 +89,16 @@ import java.util.Locale
 /** Amber for bumps and the rest alert (the mockups' warning colour). */
 private val Amber = Color(0xFFF5A623)
 
-/** The limit the over-speed warning uses: the road's own when known (and the feature is on), else the setting. */
-@Composable
-fun rememberSpeedLimitKmh(): Int {
-    val s = LocalHubSettings.current
-    val road by HubServices.road.road.collectAsState()
-    return effectiveLimitKmh(road, s.camerasOn, s.speedLimitKmh)
-}
-
-/** Pure part of [rememberSpeedLimitKmh]. */
-fun effectiveLimitKmh(road: RoadState, camerasOn: Boolean, settingKmh: Int): Int =
-    road.limitKmh?.takeIf { camerasOn } ?: settingKmh
-
 /**
  * Every road alert, drawn inside a Box that fills the screen, under the over-speed warning: camera and bump
  * cards at the top, the rest alert in the middle, the "saved" toast with «تراجع» at the bottom.
  */
 @Composable
 fun BoxScope.RoadAlertHost(overAndroidAuto: Boolean = false) {
-    val road by HubServices.road.road.collectAsState()
+    val live by HubServices.road.road.collectAsState()
+    // «طوارئ» (car test 4): no camera, bump or rest card; the "saved" toast still confirms a pin the driver tapped.
+    val emergency = LocalAlertMute.current.state.collectAsState().value.emergency
+    val road = if (emergency) RoadState(justAddedCameraId = live.justAddedCameraId) else live
     val s = LocalHubSettings.current
     val scope = rememberCoroutineScope()
     val ctx = LocalContext.current
@@ -200,7 +195,8 @@ fun BumpCard(ahead: HazardAhead, modifier: Modifier = Modifier, onNotABump: () -
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 DistanceTitle(stringResource(R.string.hub_road_bump_in), ahead.distanceM)
                 Text(
-                    stringResource(R.string.hub_road_bump_learned, localDigits(ahead.hazard.confirmations.toString())),
+                    if (ahead.hazard.source == HazardSource.OSM) stringResource(R.string.hub_road_bump_osm)
+                    else stringResource(R.string.hub_road_bump_learned, localDigits(ahead.hazard.confirmations.toString())),
                     style = Hub.type.label, color = c.label,
                 )
             }
@@ -288,20 +284,48 @@ fun SavedToast(modifier: Modifier = Modifier, onUndo: () -> Unit) {
 
 /**
  * The pin that saves a camera where the car is (agreed with Amr: one touch on our floating bar). The car says
- * «اتحفظ الرادار» and shows the 5 s undo toast.
+ * «اتحفظ الرادار» and shows the 5 s undo toast; without GPS it says so instead.
+ *
+ * Car test 4: the old 48 dp circle needed several taps and gave no sign it had been touched. Now it is a bigger
+ * target ([height], [width]) that lights up the moment a finger lands, before the save even starts.
  */
 @Composable
-fun RadarPinButton(modifier: Modifier = Modifier, height: Dp = 52.dp) {
+fun RadarPinButton(modifier: Modifier = Modifier, height: Dp = 64.dp, width: Dp = height) {
     val scope = rememberCoroutineScope()
     val label = stringResource(R.string.hub_road_add_camera)
-    Box(
-        modifier.size(height).clip(CircleShape).background(Hub.colors.ink.copy(alpha = 0.07f))
-            .hubClickable { scope.launch { HubServices.road.addCameraHere() } }
-            .testTag("road_pin")
-            .semantics { contentDescription = label },
-        contentAlignment = Alignment.Center,
-    ) { CameraGlyph(height * 0.62f, tint = Hub.colors.hot) }
+    var lit by remember { mutableStateOf(false) }
+    var noFix by remember { mutableStateOf(false) }
+    LaunchedEffect(lit) { if (lit) { delay(PIN_FLASH_MS); lit = false } }
+    LaunchedEffect(noFix) { if (noFix) { delay(PIN_NO_FIX_MS); noFix = false } }
+    val c = Hub.colors
+    val shape = RoundedCornerShape(height * 0.32f)
+    Box(modifier, contentAlignment = Alignment.Center) {
+        Box(
+            Modifier.size(width, height).clip(shape)
+                .background(if (lit) c.hot.copy(alpha = 0.55f) else c.ink.copy(alpha = 0.09f))
+                .border(2.dp, c.hot.copy(alpha = if (lit || noFix) 0.9f else 0.35f), shape)
+                .hubClickable {
+                    lit = true
+                    scope.launch { noFix = HubServices.road.addCameraHere() == null }
+                }
+                .testTag("road_pin")
+                .semantics { contentDescription = label },
+            contentAlignment = Alignment.Center,
+        ) { CameraGlyph(minOf(width, height) * 0.66f, tint = if (lit) Color.White else c.hot) }
+        // No GPS: say so right on the pin instead of silently doing nothing.
+        if (noFix) {
+            Text(
+                stringResource(R.string.hub_road_pin_no_fix), style = Hub.type.label.copy(fontWeight = FontWeight.Bold),
+                color = Color.White, maxLines = 1,
+                modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(c.hot).padding(horizontal = 10.dp, vertical = 4.dp)
+                    .testTag("road_pin_no_fix"),
+            )
+        }
+    }
 }
+
+private const val PIN_FLASH_MS = 700L
+private const val PIN_NO_FIX_MS = 2_500L
 
 /** Round European-style limit sign: red ring, white face, black number. */
 @Composable

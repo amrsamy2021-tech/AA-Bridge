@@ -46,6 +46,10 @@ class RoadDataTest {
         assertEquals("قهوة الطريق", pois.getValue(302).name) // Arabic name preferred
         assertEquals(RestStopKind.REST_AREA, pois.getValue(401).kind)
         assertEquals(30.09, pois.getValue(401).lat, 1e-9)
+
+        // Car test 4: mapped bumps (a chicane is not one).
+        assertEquals(listOf(601L, 602L), t.bumps.map { it.osmId })
+        assertEquals(TileCodec.FORMAT, t.format)
     }
 
     @Test fun not_overpass_is_null() {
@@ -64,6 +68,8 @@ class RoadDataTest {
         assertEquals(t.cameras, back.cameras)
         assertEquals(t.pois.map { it.id to it.kind }, back.pois.map { it.id to it.kind })
         assertEquals("قهوة الطريق", back.pois.first { it.id == 302L }.name)
+        assertEquals(t.bumps, back.bumps)
+        assertEquals(TileCodec.FORMAT, back.format)
     }
 
     @Test fun osm_cameras_become_osm_hazards() {

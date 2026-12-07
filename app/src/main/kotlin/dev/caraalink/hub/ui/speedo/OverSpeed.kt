@@ -29,12 +29,15 @@ class OverSpeed(private val rearmBelowKmh: Float = 5f) {
     }
 }
 
-/** Plays the warning tone; swapped for a fake in tests. */
+/**
+ * Plays the warning tone; swapped for a fake in tests. The player repeats the tone every [OVERSPEED_BEEP_MS] on its
+ * own thread between [start] and [stop], so a busy screen can never stretch or bunch the beeps (car test 4).
+ */
 interface OverSpeedSound {
-    /** Takes transient audio focus (music ducks) for the whole alert. */
-    fun begin()
-    fun beep()
-    fun end()
+    /** Takes transient audio focus (music ducks) and starts the repeating tone. Calling it again does nothing. */
+    fun start()
+    /** Stops the tone and gives the focus back. Safe to call when not started. */
+    fun stop()
 }
 
 /** Seconds between warning tones. */

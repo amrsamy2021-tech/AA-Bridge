@@ -152,7 +152,7 @@ fun HubSidebarContent(
                     intro = true, faceBrightness = gaugeBrightness)
                 // Save a speed camera here (WS7), in the gauge card's free corner so the bottom row keeps its room.
                 if (LocalHubSettings.current.camerasOn) {
-                    Box(Modifier.align(Alignment.TopEnd).padding(8.dp)) { RadarPinButton(height = 48.dp) }
+                    Box(Modifier.align(Alignment.TopEnd).padding(6.dp)) { RadarPinButton(height = 72.dp) }
                 }
             }
             nowPlaying?.let { NowPlayingCard(it, onMedia, Modifier.fillMaxWidth(), compact = true) }

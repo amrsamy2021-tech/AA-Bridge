@@ -34,6 +34,8 @@ object HubSettings {
     const val DOC_REMIND_DAYS = "hub_doc_remind_days"
     // WS7 road safety
     const val CAMERAS_ON = "hub_cameras_on"
+    /** Car test 4: false = the over-speed warning keeps to [SPEED_LIMIT_KMH] even where the road has its own limit. */
+    const val SPEED_LIMIT_FROM_ROAD = "hub_speed_limit_road"
     const val CAMERA_WARN_M = "hub_camera_warn_m"
     const val BUMPS_ON = "hub_bumps_on"
     const val FATIGUE_ON = "hub_fatigue_on"
@@ -82,10 +84,11 @@ object HubSettings {
         val walletOn: Boolean = true,
         val docRemindDays: Int = 14,
         val camerasOn: Boolean = true,
+        val speedLimitFromRoad: Boolean = true,
         val cameraWarnM: Int = 500,
         val bumpsOn: Boolean = true,
         val fatigueOn: Boolean = true,
-        /** Weekly OSM refresh of the user's region, on Wi-Fi while charging. */
+        /** Weekly OSM refresh of the user's region, on any network while the battery is not low. */
         val roadAutoRefresh: Boolean = true,
         val voiceOn: Boolean = true,
         val autoReplyOn: Boolean = false,
@@ -130,6 +133,7 @@ object HubSettings {
         walletOn = p.getBoolean(WALLET_ON, DEFAULTS.walletOn),
         docRemindDays = p.getInt(DOC_REMIND_DAYS, DEFAULTS.docRemindDays).coerceIn(0, 90),
         camerasOn = p.getBoolean(CAMERAS_ON, DEFAULTS.camerasOn),
+        speedLimitFromRoad = p.getBoolean(SPEED_LIMIT_FROM_ROAD, DEFAULTS.speedLimitFromRoad),
         cameraWarnM = p.getInt(CAMERA_WARN_M, DEFAULTS.cameraWarnM).coerceIn(100, 2000),
         bumpsOn = p.getBoolean(BUMPS_ON, DEFAULTS.bumpsOn),
         fatigueOn = p.getBoolean(FATIGUE_ON, DEFAULTS.fatigueOn),

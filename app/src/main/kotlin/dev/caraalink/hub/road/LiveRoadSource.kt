@@ -32,6 +32,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
  * The live road features (FEATURES-v3 F8–F10): GPS fixes through [RoadEngine] against the offline data, bump
@@ -51,6 +53,7 @@ class LiveRoadSource(
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val engine = RoadEngine(defaults = { RoadPrefs.defaultLimit(prefs, it) })
     private val fatigue = FatigueMonitor()
+    private val limits = LimitSmoother()
 
     private val _road = MutableStateFlow(RoadState())
     override val road: StateFlow<RoadState> = _road.asStateFlow()
@@ -59,12 +62,14 @@ class LiveRoadSource(
     private var tripId = 0L
     private var parkedSinceMs: Long? = null
     private var undoJob: Job? = null
+    private val pinLock = Mutex()
+    @Volatile private var lastPinned: Hazard? = null
 
     init {
         scope.launch {
             repo.load()
             _road.subscriptionCount.map { it > 0 }.distinctUntilChanged().collectLatest { watched ->
-                if (watched) run() else { engine.reset(); _road.value = RoadState() }
+                if (watched) run() else { engine.reset(); limits.reset(); _road.value = RoadState() }
             }
         }
     }
@@ -91,10 +96,13 @@ class LiveRoadSource(
         val set = HubSettings.read(prefs)
         val r = engine.onFix(lat, lon, s.bearing.takeIf { s.moving }, now(), repo.index.value,
             RoadEngine.Settings(set.camerasOn, set.cameraWarnM, set.bumpsOn))
-        _road.update { it.copy(limitKmh = r.limit?.kmh, limitSource = r.limit?.source ?: it.limitSource, nextCamera = r.camera, nextBump = r.bump) }
+        val limitKmh = limits.update(r.limit?.kmh, now())
+        _road.update { it.copy(limitKmh = limitKmh, limitSource = r.limit?.source ?: it.limitSource, nextCamera = r.camera, nextBump = r.bump) }
         r.sayCamera?.let { voice?.say(RoadPhrases.camera(it.stage, it.ahead.distanceM, it.ahead.hazard.limitKmh)) }
         r.sayBump?.let { voice?.say(RoadPhrases.bump(it.ahead.distanceM)) }
-        if (set.camerasOn || set.fatigueOn) scope.launch { runCatching { repo.ensureTile(lat, lon) } }
+        // Car test 4: a missing tile downloads only while the car stands (lights, traffic, parked): parsing a big
+        // Cairo tile mid-drive competed with the car screen for the phone's CPU.
+        if ((set.camerasOn || set.fatigueOn) && !s.moving) scope.launch { runCatching { repo.ensureTile(lat, lon) } }
     }
 
     /** A new drive starts when the car moves after 10 min parked: bumps count once per drive. */
@@ -141,20 +149,29 @@ class LiveRoadSource(
         }
     }
 
-    override suspend fun addCameraHere(): Long? {
+    override suspend fun addCameraHere(): Long? = pinLock.withLock { pinCamera() }
+
+    private suspend fun pinCamera(): Long? {
         val s = last
-        val lat = s.lat ?: return null
-        val lon = s.lon ?: return null
-        if (!s.hasFix) return null
+        val lat = s.lat
+        val lon = s.lon
+        // No fix: null, and the caller says so (the pin turns red, the voice assistant answers).
+        if (!s.hasFix || lat == null || lon == null) return null
+        val bearing = s.bearing.takeIf { s.moving }
+        // The index catches up with the database a moment later, so the last pin counts too (fast double taps).
+        val nearby = repo.index.value.camerasNear(lat, lon, CameraPins.SAME_SPOT_M) + listOfNotNull(lastPinned)
+        // Already known (a double tap): nothing new to save or undo.
+        CameraPins.existing(lat, lon, bearing, nearby)?.let { return it.id }
         val h = Hazard(
             id = 0, kind = HazardKind.CAMERA, source = HazardSource.USER, lat = lat, lon = lon,
             // The car's heading: the camera then warns only on this side of the road. Parked = both ways.
-            bearingDeg = s.bearing.takeIf { s.moving }, limitKmh = _road.value.limitKmh, confirmations = 0,
+            bearingDeg = bearing, limitKmh = _road.value.limitKmh, confirmations = 0,
             createdMs = now(), note = null,
         )
         val id = hazards.upsert(h)
+        lastPinned = h.copy(id = id)
         _road.update { it.copy(justAddedCameraId = id) }
-        voice?.say(RoadPhrases.CAMERA_SAVED)
+        voice?.say(RoadPhrases.CAMERA_SAVED, alert = false)
         undoJob?.cancel()
         undoJob = scope.launch {
             delay(UNDO_MS)
@@ -164,13 +181,14 @@ class LiveRoadSource(
     }
 
     override suspend fun undoAddCamera(id: Long) {
+        if (lastPinned?.id == id) lastPinned = null
         hazards.delete(id)
         _road.update { if (it.justAddedCameraId == id) it.copy(justAddedCameraId = null) else it }
     }
 
     override suspend fun notABump(id: Long) {
-        val h = hazards.all.first().firstOrNull { it.id == id && it.kind == HazardKind.BUMP } ?: return
-        hazards.upsert(BumpLearner.dismiss(h))
+        // A mapped OSM bump (negative id) is not stored here: «مش مطب» just hides this card.
+        hazards.all.first().firstOrNull { it.id == id && it.kind == HazardKind.BUMP }?.let { hazards.upsert(BumpLearner.dismiss(it)) }
         _road.update { if (it.nextBump?.hazard?.id == id) it.copy(nextBump = null) else it }
     }
 

@@ -8,6 +8,7 @@
     <string name="hub_road_camera_user">رادار انت ضفته</string>
     <string name="hub_road_bump_in">مطب بعد</string>
     <string name="hub_road_bump_learned">اتعلّمته من %1$s مشاوير</string>
+    <string name="hub_road_bump_osm">من الخريطة</string>
     <string name="hub_road_not_bump">مش مطب</string>
     <string name="hub_road_rest_driving">بقالك</string>
     <string name="hub_road_rest_hours">ساعة سايق</string>
@@ -23,6 +24,7 @@
     <string name="hub_road_saved">اتحفظ الرادار</string>
     <string name="hub_road_undo">تراجع</string>
     <string name="hub_road_add_camera">رادار هنا</string>
+    <string name="hub_road_pin_no_fix">مفيش GPS</string>
 
     <!-- Phone settings -->
     <string name="hub_set_road">الرادارات والطريق</string>
@@ -44,7 +46,9 @@
     <string name="hub_set_road_update_now">حدّث دلوقتي</string>
     <string name="hub_set_road_updating">بيحدّث…</string>
     <string name="hub_set_road_auto">تحديث كل أسبوع</string>
-    <string name="hub_set_road_auto_sub">على الواي فاي وهو بيشحن بس</string>
+    <string name="hub_set_road_auto_sub">مرة كل أسبوع، على أي نت</string>
+    <string name="hub_set_road_limit_road">تنبيه السرعة على حد الطريق</string>
+    <string name="hub_set_road_limit_road_sub">لو مقفول: دايمًا حدّك انت من إعدادات السرعة</string>
     <string name="hub_set_road_import">استورد ملف GPX</string>
     <string name="hub_set_road_imported">اتضاف %1$d رادار</string>
     <string name="hub_set_road_mine">راداراتي ومطباتي</string>

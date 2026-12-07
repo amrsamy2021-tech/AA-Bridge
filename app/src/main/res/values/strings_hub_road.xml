@@ -8,6 +8,7 @@
     <string name="hub_road_camera_user">A camera you added</string>
     <string name="hub_road_bump_in">Bump in</string>
     <string name="hub_road_bump_learned">Learned from %1$s drives</string>
+    <string name="hub_road_bump_osm">From the map (OpenStreetMap)</string>
     <string name="hub_road_not_bump">Not a bump</string>
     <string name="hub_road_rest_driving">Driving for</string>
     <string name="hub_road_rest_hours">hours</string>
@@ -23,6 +24,7 @@
     <string name="hub_road_saved">Camera saved</string>
     <string name="hub_road_undo">Undo</string>
     <string name="hub_road_add_camera">Camera here</string>
+    <string name="hub_road_pin_no_fix">No GPS</string>
 
     <!-- Phone settings -->
     <string name="hub_set_road">Cameras and the road</string>
@@ -44,7 +46,9 @@
     <string name="hub_set_road_update_now">Update now</string>
     <string name="hub_set_road_updating">Updating…</string>
     <string name="hub_set_road_auto">Weekly update</string>
-    <string name="hub_set_road_auto_sub">Only on Wi-Fi while charging</string>
+    <string name="hub_set_road_auto_sub">Once a week, on any network</string>
+    <string name="hub_set_road_limit_road">Speed warning follows the road limit</string>
+    <string name="hub_set_road_limit_road_sub">Off = always your own limit from the speed settings</string>
     <string name="hub_set_road_import">Import GPX</string>
     <string name="hub_set_road_imported">%1$d cameras added</string>
     <string name="hub_set_road_mine">My cameras and bumps</string>

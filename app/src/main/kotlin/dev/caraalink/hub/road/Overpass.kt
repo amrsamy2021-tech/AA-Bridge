@@ -19,10 +19,12 @@ object Overpass {
     )
 
     private const val MAIN_ROADS = "^(motorway|trunk|primary|secondary|tertiary)(_link)?$"
+    private const val BUMPS = "^(bump|hump|table|cushion|yes)$"
+    private val BUMP_TAGS = setOf("bump", "hump", "table", "cushion", "yes")
 
     /**
-     * Main roads (for the default limit by type), any road that has `maxspeed`, speed cameras, and places to
-     * rest (fuel, cafés, rest areas; areas come back as their centre). Small streets without a limit are left
+     * Main roads (for the default limit by type), any road that has `maxspeed`, speed cameras, mapped speed
+     * bumps, and places to rest (fuel, cafés, rest areas; areas come back as their centre). Small streets without a limit are left
      * out on purpose: they would make a Cairo tile ten times bigger and add nothing.
      */
     fun query(tile: TileKey): String {
@@ -31,7 +33,7 @@ object Overpass {
             [out:json][timeout:90][bbox:$bbox];
             (way["highway"~"$MAIN_ROADS"];way["highway"]["maxspeed"];)->.roads;
             .roads out tags geom qt;
-            (node["highway"="speed_camera"];node["amenity"~"^(fuel|cafe)$"];node["highway"~"^(rest_area|services)$"];)->.pts;
+            (node["highway"="speed_camera"];node["traffic_calming"~"$BUMPS"];node["amenity"~"^(fuel|cafe)$"];node["highway"~"^(rest_area|services)$"];)->.pts;
             .pts out tags qt;
             (way["amenity"~"^(fuel|cafe)$"];way["highway"~"^(rest_area|services)$"];)->.areas;
             .areas out tags center qt;
@@ -45,6 +47,7 @@ object Overpass {
         val ways = ArrayList<RoadWay>()
         val cameras = ArrayList<Camera>()
         val pois = ArrayList<Poi>()
+        val bumps = ArrayList<OsmBump>()
         for (i in 0 until elements.length()) {
             val e = elements.optJSONObject(i) ?: continue
             val tags = e.optJSONObject("tags") ?: continue
@@ -60,13 +63,15 @@ object Overpass {
                     if (lat.isNaN() || lon.isNaN()) continue
                     if (tags.optString("highway") == "speed_camera") {
                         cameras += Camera(id, lat, lon, direction(tags.optString("direction")), maxspeedKmh(tags.optString("maxspeed")))
+                    } else if (tags.optString("traffic_calming") in BUMP_TAGS) {
+                        bumps += OsmBump(id, lat, lon)
                     } else {
                         poi(id, tags, e)?.let(pois::add)
                     }
                 }
             }
         }
-        return TileData(ways, cameras, pois)
+        return TileData(ways, cameras, pois, bumps)
     }
 
     private fun road(id: Long, tags: JSONObject, geometry: JSONArray?): RoadWay? {

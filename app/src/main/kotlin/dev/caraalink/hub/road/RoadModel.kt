@@ -45,8 +45,32 @@ data class Camera(val osmId: Long, val lat: Double, val lon: Double, val directi
 
 data class Poi(val id: Long, val kind: RestStopKind, val name: String?, val lat: Double, val lon: Double)
 
-/** Everything one tile holds. */
-data class TileData(val ways: List<RoadWay>, val cameras: List<Camera>, val pois: List<Poi>) {
+/**
+ * A speed bump mapped in OpenStreetMap (`traffic_calming` = bump / hump / table / cushion). Car test 4: learned
+ * bumps need two drives, so these give warnings from the very first drive where the map has them.
+ */
+data class OsmBump(val osmId: Long, val lat: Double, val lon: Double) {
+    /**
+     * As a hazard for the index only (never stored): already confirmed, both directions, and a negative id so it
+     * can never collide with a database row.
+     */
+    fun toHazard() = Hazard(
+        id = -osmId, kind = HazardKind.BUMP, source = HazardSource.OSM, lat = lat, lon = lon, bearingDeg = null,
+        limitKmh = null, confirmations = BumpLearner.CONFIRM_TRIPS, createdMs = 0, note = "osm:$osmId",
+    )
+}
+
+/**
+ * Everything one tile holds. [format] = the [TileCodec] version it was saved with; older tiles lack the OSM bumps
+ * and are downloaded again.
+ */
+data class TileData(
+    val ways: List<RoadWay>,
+    val cameras: List<Camera>,
+    val pois: List<Poi>,
+    val bumps: List<OsmBump> = emptyList(),
+    val format: Int = TileCodec.FORMAT,
+) {
     companion object { val EMPTY = TileData(emptyList(), emptyList(), emptyList()) }
 }
 

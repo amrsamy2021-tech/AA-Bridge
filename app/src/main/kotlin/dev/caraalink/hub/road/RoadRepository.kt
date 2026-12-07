@@ -62,7 +62,7 @@ class RoadRepository(
             tiles = t.size,
             osmCameras = h.count { it.kind == HazardKind.CAMERA && it.source == HazardSource.OSM },
             userCameras = h.count { it.kind == HazardKind.CAMERA && it.source == HazardSource.USER },
-            bumps = h.count(BumpLearner::isConfirmed),
+            bumps = h.count(BumpLearner::isConfirmed) + t.values.sumOf { it.bumps.size },
             failedTiles = bad,
         )
     }.stateIn(scope, SharingStarted.Eagerly, Status())
@@ -81,7 +81,7 @@ class RoadRepository(
         try {
             val polylines = runCatching { trips.trips.first().map { it.polyline } }.getOrDefault(emptyList())
             val wanted = RoadRegion.tilesFor(polylines, here)
-            val todo = wanted.filter { force || RoadRegion.isStale(store.fetchedAt(it), now()) }
+            val todo = wanted.filter { force || isOld(it) || RoadRegion.isStale(store.fetchedAt(it), now()) }
             var bad = 0
             for (key in todo) if (!download(key)) bad++
             failed.value = bad
@@ -99,7 +99,7 @@ class RoadRepository(
      */
     suspend fun ensureTile(lat: Double, lon: Double, retryMs: Long = 10 * 60_000L) {
         val key = TileKey.of(lat, lon)
-        if (key in tiles.value) return
+        if (key in tiles.value && !isOld(key)) return
         val last = synchronized(tileTries) { tileTries[key] }
         if (last != null && now() - last < retryMs) return
         synchronized(tileTries) { tileTries[key] = now() }
@@ -120,6 +120,9 @@ class RoadRepository(
         }
         return added
     }
+
+    /** Saved by an older app, without what the current format adds (OSM bumps): fetched again once. */
+    private fun isOld(key: TileKey): Boolean = (tiles.value[key]?.format ?: TileCodec.FORMAT) < TileCodec.FORMAT
 
     private suspend fun download(key: TileKey): Boolean {
         val data = client.fetch(key) ?: return false

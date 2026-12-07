@@ -2,6 +2,13 @@
 
 ## 2.0.0-alpha1 (unreleased)
 
+### Car test 4 fixes (lag, road alerts, 📍, over-speed answers)
+- Over-speed card: three new answers next to «تمام». «التزم بحدّي» keeps the warning on your own limit instead of the road's (`hub_speed_limit_road`, switch it back on the phone under road safety); «سكوت ٣٠ ث» silences it for 30 s with a countdown pill, then it rings again if you are still over; «طوارئ» turns every alert off (over-speed, cameras, bumps, rest, their voice) until you tap the red strip at the top or the car link ends.
+- Over-speed tone: same sound as before, but repeated on its own audio thread instead of by the screen, so a busy screen can no longer stretch or bunch the beeps. The road's limit must hold 5 s before a lower one applies (a higher one applies at once), so junctions and side streets no longer make the warning ring, stop and ring again. Road alerts chime a little higher on their own stream and never cut the over-speed tone.
+- Lag: the drive-report motion sensor (about 50 Hz) moved off the main thread that takes the car's touches; missing map tiles download only while the car stands; a watchdog logs how late the main thread answers (`HubPerf` in the log) so a laggy drive shows up with numbers.
+- Road data: the weekly refresh runs on any network while the battery is not low (it waited for Wi-Fi *and* a charger before, which a phone that lives in the car never sees). Speed bumps mapped in OpenStreetMap warn from the first drive («من الخريطة»); learned bumps still need two drives. Cached tiles from before this are fetched again once.
+- 📍: bigger (72 dp on the sidebar, 96x66 dp on the bar), lights up the moment it is touched, shows «مفيش GPS» on the pin when there is no fix, and a repeat tap within 50 m (same direction) no longer saves a second camera.
+
 ### Light day theme
 - A true light look by day: cool off-white screen, frosted white glass with airy shadows and soft glows, deep slate text and each theme's accents deepened to hold contrast in the sun. Sunrise to Maghrib in Auto, always in Day mode; night stays the dark cockpit. Ramadan gets a gold light look. Speed and qibla dials, the over-speed card and the Waiting screen stay dark like instruments. The bar and split widgets around Android Auto follow the same look.
 - Phone: «شاشة فاتحة بالنهار» under the theme group (`hub_day_light`, default on); off keeps the dark look all day.

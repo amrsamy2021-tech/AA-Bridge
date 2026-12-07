@@ -47,7 +47,9 @@ class RoadIndex(
             }
             pois += t.pois
         }
-        for (h in hazards) {
+        // Mapped OSM bumps (car test 4) sit with the learned ones; a bump on a tile edge comes back twice.
+        val osmBumps = tiles.asSequence().flatMap { it.bumps }.distinctBy { it.osmId }.map { it.toHazard() }
+        for (h in hazards.asSequence() + osmBumps) {
             val map = if (h.kind == HazardKind.CAMERA) cams else bumpCells
             map.getOrPut(cell(h.lat, h.lon)) { ArrayList() } += h
         }

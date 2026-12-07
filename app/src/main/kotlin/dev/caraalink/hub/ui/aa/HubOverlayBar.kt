@@ -223,7 +223,7 @@ fun HubOverlayBarContent(
         onSwitchLayout?.let { LayoutSwitchButton(toSplit = true, onClick = it, size = 60.dp) }
         EqButton(height = 52.dp, showLabel = false)
         // One touch saves a speed camera here (WS7, agreed with Amr), with a 5 s undo.
-        if (showPin) RadarPinButton(height = 52.dp)
+        if (showPin) RadarPinButton(height = 66.dp, width = 96.dp)
         onFlip?.let { GlyphButton("⇄", R.string.hub_aa_bar_flip, "aa_bar_flip", onClick = it) }
         // The fold handle points to the corner the chip will sit in.
         onCollapse?.let { GlyphButton(if (side == AaBarSide.RIGHT) "›" else "‹", R.string.hub_aa_bar_collapse, "aa_bar_collapse", onClick = it) }

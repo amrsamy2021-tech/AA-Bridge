@@ -7,6 +7,7 @@ import android.media.AudioManager
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.util.Log
+import dev.caraalink.hub.alerts.AlertMute
 import dev.caraalink.hub.ui.speedo.SoundPoolOverSpeedSound
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicInteger
@@ -16,7 +17,11 @@ import java.util.concurrent.atomic.AtomicInteger
  * row 22), then the phrase through Android's text-to-speech as navigation guidance, with its own transient
  * may-duck focus so music ducks. Without an Arabic voice on the phone, or with voice off, the chime alone plays.
  */
-class RoadVoice(context: Context, private val voiceOn: () -> Boolean) {
+class RoadVoice(
+    context: Context,
+    private val voiceOn: () -> Boolean,
+    private val mute: AlertMute = AlertMute.shared,
+) {
     private val chime = SoundPoolOverSpeedSound.shared(context)
     private val audio = context.getSystemService(AudioManager::class.java)
     private val attrs = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
@@ -41,7 +46,7 @@ class RoadVoice(context: Context, private val voiceOn: () -> Boolean) {
     }
 
     fun say(text: String) {
-        chime.beep()
+        chime.chime()
         val speak = ready && voiceOn()
         if (speak) {
             runCatching { audio?.requestAudioFocus(focus) }
